@@ -3,7 +3,7 @@ import { db } from "../../db/index.js";
 import { postsTable } from "../../db/schema/posts.js";
 import { usersTable } from "../../db/schema/users.js";
 
-/* 📋 Pending posts */
+/* Pending posts */
 export const getPendingPosts = async () => {
   return db
     .select({
@@ -28,7 +28,7 @@ export const getPendingPosts = async () => {
     .orderBy(desc(postsTable.createdAt));
 };
 
-/* 🔍 Single post with files */
+/* Single post with files */
 export const getPostForReview = async (postId: number) => {
   const post = await db.query.postsTable.findFirst({
     where: eq(postsTable.id, postId),
@@ -43,7 +43,7 @@ export const getPostForReview = async (postId: number) => {
   return post;
 };
 
-/* ✅ Verify post */
+/* Verify post */
 export const verifyPost = async (postId: number) => {
   const [post] = await db
     .update(postsTable)
@@ -60,7 +60,7 @@ export const verifyPost = async (postId: number) => {
   return post;
 };
 
-/* ❌ Reject post */
+/* Reject post */
 export const rejectPost = async (postId: number, reason?: string) => {
   const [post] = await db
     .update(postsTable)

@@ -1,6 +1,9 @@
 import { eq } from "drizzle-orm";
 import { db } from "../../db/index.js";
+import { emailVerificationTokensTable } from "../../db/schema/email-verification.js";
 import { usersTable } from "../../db/schema/index.js";
+import { generateEmailVerificationToken } from "../../utils/email-token.js";
+import { sendVerificationEmail } from "../../utils/email.js";
 import { comparePassword, hashPassword } from "../../utils/hash.js";
 
 export const registerUser = async (
@@ -9,12 +12,30 @@ export const registerUser = async (
   email: string,
   password: string
 ) => {
-  const passwordHash: string = await hashPassword(password);
+  const passwordHash = await hashPassword(password);
 
   const [user] = await db
     .insert(usersTable)
-    .values({ username, name, email, passwordHash })
+    .values({
+      username,
+      name,
+      email,
+      passwordHash,
+      isEmailVerified: false,
+    })
     .returning();
+
+  if (!user) throw new Error("User creation failed");
+
+  const { token, tokenHash } = generateEmailVerificationToken();
+
+  await db.insert(emailVerificationTokensTable).values({
+    userId: user.id,
+    tokenHash,
+    expiresAt: new Date(Date.now() + 1000 * 60 * 60 * 24), // 24h
+  });
+
+  await sendVerificationEmail(user.email, token);
 
   return user;
 };

@@ -1,4 +1,9 @@
+import crypto from "crypto";
+import { and, eq, gt } from "drizzle-orm";
 import { type Request, type Response } from "express";
+import { db } from "../../db/index.js";
+import { emailVerificationTokensTable } from "../../db/schema/email-verification.js";
+import { usersTable } from "../../db/schema/users.js";
 import { AuthRequest } from "../../middleware/auth.middleware.js";
 import { signToken } from "../../utils/jwt.js";
 import { authenticateUser, getUserById, registerUser } from "./auth.service.js";
@@ -45,4 +50,40 @@ export const me = async (req: AuthRequest, res: Response) => {
   }
 
   res.json(user);
+};
+
+export const verifyEmail = async (req: Request, res: Response) => {
+  const token = req.query.token;
+
+  if (!token || typeof token !== "string") {
+    return res.status(400).json({ message: "Invalid token" });
+  }
+
+  const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+
+  const record = await db.query.emailVerificationTokensTable.findFirst({
+    where: and(
+      eq(emailVerificationTokensTable.tokenHash, tokenHash),
+      gt(emailVerificationTokensTable.expiresAt, new Date())
+    ),
+  });
+
+  if (!record) {
+    return res.status(400).json({
+      message: "Token expired or invalid",
+    });
+  }
+
+  await db.transaction(async (tx) => {
+    await tx
+      .update(usersTable)
+      .set({ isEmailVerified: true })
+      .where(eq(usersTable.id, record.userId));
+
+    await tx
+      .delete(emailVerificationTokensTable)
+      .where(eq(emailVerificationTokensTable.id, record.id));
+  });
+
+  res.json({ message: "Email verified successfully" });
 };

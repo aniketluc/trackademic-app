@@ -43,6 +43,13 @@
       "when": 1766330280527,
       "tag": "0005_square_wolverine",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1766341063479,
+      "tag": "0006_chunky_krista_starr",
+      "breakpoints": true
     }
   ]
 }
