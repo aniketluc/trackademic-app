@@ -33,3 +33,12 @@ export const authenticateUser = async (email: string, password: string) => {
 
   return user;
 };
+
+export const getUserById = async (userId: number) => {
+  return db.query.usersTable.findFirst({
+    where: eq(usersTable.id, userId),
+    columns: {
+      passwordHash: false, // never expose
+    },
+  });
+};
