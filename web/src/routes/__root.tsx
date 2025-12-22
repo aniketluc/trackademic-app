@@ -1,19 +1,29 @@
-import { Outlet, createRootRoute } from "@tanstack/react-router";
-import { NavLink } from "./-components/nav-link";
+import HeaderNavigation from "@/components/header-navigation";
+import type { QueryClient } from "@tanstack/react-query";
+import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+import { Outlet, createRootRouteWithContext } from "@tanstack/react-router";
+import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 
-export const Route = createRootRoute({
-  component: RootComponent,
-});
+export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
+  {
+    component: RootComponent,
+  }
+);
 
 function RootComponent() {
   return (
-    <div className="container mx-auto max-w-xl">
-      <div className="space-x-2">
-        <NavLink to="/">Main Page</NavLink>
-        <NavLink to="/about">About Page</NavLink>
-      </div>
+    <>
+      <div className="flex min-h-screen flex-col">
+        <HeaderNavigation />
 
-      <Outlet />
-    </div>
+        <main className="container mx-auto grow p-4">
+          <Outlet />
+        </main>
+
+        <footer>footer</footer>
+      </div>
+      <TanStackRouterDevtools />
+      <ReactQueryDevtools />
+    </>
   );
 }
