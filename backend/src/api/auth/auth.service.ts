@@ -46,13 +46,19 @@ export const authenticateUser = async (email: string, password: string) => {
   });
 
   if (!user || !user.isActive) {
-    return null;
+    return { error: "INVALID_CREDENTIALS" };
   }
 
   const valid = await comparePassword(password, user.passwordHash);
-  if (!valid) return null;
+  if (!valid) {
+    return { error: "INVALID_CREDENTIALS" };
+  }
 
-  return user;
+  if (!user.isEmailVerified) {
+    return { error: "EMAIL_NOT_VERIFIED", user };
+  }
+
+  return { user };
 };
 
 export const getUserById = async (userId: number) => {
@@ -62,4 +68,29 @@ export const getUserById = async (userId: number) => {
       passwordHash: false, // never expose
     },
   });
+};
+
+export const resendVerificationEmail = async (email: string) => {
+  const user = await db.query.usersTable.findFirst({
+    where: eq(usersTable.email, email),
+  });
+
+  if (!user) return;
+
+  if (user.isEmailVerified) return;
+
+  // delete old tokens
+  await db
+    .delete(emailVerificationTokensTable)
+    .where(eq(emailVerificationTokensTable.userId, user.id));
+
+  const { token, tokenHash } = generateEmailVerificationToken();
+
+  await db.insert(emailVerificationTokensTable).values({
+    userId: user.id,
+    tokenHash,
+    expiresAt: new Date(Date.now() + 1000 * 60 * 60 * 24),
+  });
+
+  await sendVerificationEmail(user.email, token);
 };

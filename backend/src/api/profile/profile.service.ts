@@ -38,3 +38,31 @@ export const getMyProfile = async (userId: number) => {
     posts,
   };
 };
+
+export const getPublicProfile = async (username: string) => {
+  const user = await db.query.usersTable.findFirst({
+    where: eq(usersTable.username, username),
+    columns: {
+      id: true,
+      username: true,
+      name: true,
+      createdAt: true,
+    },
+  });
+
+  if (!user) throw new Error("User not found");
+
+  const posts = await db.query.postsTable.findMany({
+    where: and(
+      eq(postsTable.authorId, user.id),
+      eq(postsTable.visibility, "public"),
+      eq(postsTable.isDeleted, false)
+    ),
+    orderBy: desc(postsTable.createdAt),
+  });
+
+  return {
+    user,
+    posts,
+  };
+};

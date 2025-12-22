@@ -6,7 +6,12 @@ import { emailVerificationTokensTable } from "../../db/schema/email-verification
 import { usersTable } from "../../db/schema/users.js";
 import { AuthRequest } from "../../middleware/auth.middleware.js";
 import { signToken } from "../../utils/jwt.js";
-import { authenticateUser, getUserById, registerUser } from "./auth.service.js";
+import {
+  authenticateUser,
+  getUserById,
+  registerUser,
+  resendVerificationEmail,
+} from "./auth.service.js";
 
 export const register = async (req: Request, res: Response) => {
   const { username, name, email, password } = req.body;
@@ -23,16 +28,27 @@ export const register = async (req: Request, res: Response) => {
 export const login = async (req: Request, res: Response) => {
   const { email, password } = req.body;
 
-  const user = await authenticateUser(email, password);
+  const result = await authenticateUser(email, password);
 
-  if (!user) {
-    return res.status(401).json({ message: "Invalid credentials" });
+  if ("error" in result) {
+    if (result.error === "EMAIL_NOT_VERIFIED") {
+      return res.status(403).json({
+        message: "Email not verified",
+        code: "EMAIL_NOT_VERIFIED",
+      });
+    }
+
+    return res.status(401).json({
+      message: "Invalid credentials",
+    });
   }
 
-  const token = signToken({ id: user.id, role: user.role });
+  const { user } = result;
 
-  console.log("Generated token", token);
-  console.log("User found ", user);
+  const token = signToken({
+    id: user.id,
+    role: user.role,
+  });
 
   res.json({ token });
 };
@@ -86,4 +102,19 @@ export const verifyEmail = async (req: Request, res: Response) => {
   });
 
   res.json({ message: "Email verified successfully" });
+};
+
+export const resendVerification = async (req: Request, res: Response) => {
+  const { email } = req.body;
+
+  if (!email) {
+    return res.status(400).json({ message: "Email is required" });
+  }
+
+  await resendVerificationEmail(email);
+
+  // IMPORTANT: do NOT reveal if email exists
+  res.json({
+    message: "If this email exists, a verification link has been sent",
+  });
 };

@@ -52,7 +52,12 @@ export const verifyPost = async (postId: number) => {
       verifiedBy: "admin",
       updatedAt: new Date(),
     })
-    .where(eq(postsTable.id, postId))
+    .where(
+      and(
+        eq(postsTable.id, postId),
+        eq(postsTable.verificationStatus, "pending")
+      )
+    )
     .returning();
 
   if (!post) throw new Error("Verification failed");
@@ -69,7 +74,12 @@ export const rejectPost = async (postId: number, reason?: string) => {
       verifiedBy: "admin",
       updatedAt: new Date(),
     })
-    .where(eq(postsTable.id, postId))
+    .where(
+      and(
+        eq(postsTable.id, postId),
+        eq(postsTable.verificationStatus, "rejected")
+      )
+    )
     .returning();
 
   if (!post) throw new Error("Rejection failed");
