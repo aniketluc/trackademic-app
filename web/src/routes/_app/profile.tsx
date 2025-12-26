@@ -1,3 +1,4 @@
+import CreatePostDialog from "@/components/createpost-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -205,6 +206,7 @@ export default function ProfilePage() {
                 </a>
               </div>
             </div>
+            <CreatePostDialog />
           </div>
         </div>
       </div>

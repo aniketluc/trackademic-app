@@ -2,12 +2,15 @@ import { Button } from "@/components/ui/button";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Bookmark,
+  Eye,
   FileSearch,
   GraduationCap,
+  Heart,
   Plus,
   TrendingUp,
 } from "lucide-react";
-import { motion } from "motion/react"; // Add this import
+import { AnimatePresence, motion } from "motion/react"; // Add this import
+import { useState } from "react";
 
 export const Route = createFileRoute("/_app/")({
   component: HomeComponent,
@@ -183,6 +186,38 @@ function Metric({ label, value }: { label: string; value: string }) {
 }
 
 function FeedItem({ author, dept, time, title, abstract }: any) {
+  // States to track both counts and "active" status
+  const [likeState, setLikeState] = useState({
+    count: 128,
+    active: false,
+    dir: "up" as "up" | "down",
+  });
+  const [saveState, setSaveState] = useState({
+    count: 45,
+    active: false,
+    dir: "up" as "up" | "down",
+  });
+  const views = 902;
+
+  const toggleAction = (
+    state: { count: number; active: boolean; dir: "up" | "down" },
+    setter: React.Dispatch<
+      React.SetStateAction<{
+        count: number;
+        active: boolean;
+        dir: "up" | "down";
+      }>
+    >
+  ) => {
+    if (state.active) {
+      // Revert action (Slide Down)
+      setter({ count: state.count - 1, active: false, dir: "down" });
+    } else {
+      // Perform action (Slide Up)
+      setter({ count: state.count + 1, active: true, dir: "up" });
+    }
+  };
+
   return (
     <motion.div
       // Animation logic
@@ -206,14 +241,106 @@ function FeedItem({ author, dept, time, title, abstract }: any) {
       <p className="text-sm text-zinc-600 leading-relaxed line-clamp-3 font-serif italic">
         "{abstract}"
       </p>
-      <div className="flex gap-6 pt-2">
-        <button className="text-[10px] font-bold uppercase tracking-widest hover:text-zinc-900 text-zinc-400 border-b border-transparent hover:border-zinc-900 pb-1 transition-all">
-          Read Abstract
-        </button>
-        <button className="text-[10px] font-bold uppercase tracking-widest hover:text-zinc-900 text-zinc-400 border-b border-transparent hover:border-zinc-900 pb-1 transition-all">
-          Cite
-        </button>
+      <div className="flex justify-between pt-2">
+        <div className="flex gap-2">
+          <button className="text-[10px] font-bold uppercase tracking-widest hover:text-zinc-900 text-zinc-400 border-b border-transparent hover:border-zinc-900 pb-1 transition-all">
+            Read Abstract
+          </button>
+          <button className="text-[10px] font-bold uppercase tracking-widest hover:text-zinc-900 text-zinc-400 border-b border-transparent hover:border-zinc-900 pb-1 transition-all">
+            Cite
+          </button>
+        </div>
+        <div className="flex items-center gap-4 select-none">
+          {/* LIKE TOGGLE */}
+          <button
+            onClick={() => toggleAction(likeState, setLikeState)}
+            className="group flex items-center gap-1.5 transition-colors"
+          >
+            <Heart
+              className={`size-4 transition-all duration-300 ${
+                likeState.active
+                  ? "text-red-500 fill-red-500 scale-110"
+                  : "text-zinc-400 group-hover:text-red-400"
+              }`}
+            />
+            <RollingNumber value={likeState.count} direction={likeState.dir} />
+          </button>
+
+          {/* SAVE TOGGLE */}
+          <button
+            onClick={() => toggleAction(saveState, setSaveState)}
+            className="group flex items-center gap-1.5 transition-colors"
+          >
+            <Bookmark
+              className={`size-4 transition-all duration-300 ${
+                saveState.active
+                  ? "text-blue-500 fill-blue-500 scale-110"
+                  : "text-zinc-400 group-hover:text-blue-400"
+              }`}
+            />
+            <RollingNumber value={saveState.count} direction={saveState.dir} />
+          </button>
+
+          {/* VIEWS (STATIC) */}
+          <div className="flex items-center gap-1.5">
+            <Eye className="size-4 text-zinc-400" />
+            <RollingNumber value={views} direction="up" />
+          </div>
+        </div>
       </div>
     </motion.div>
+  );
+}
+
+function AnimatedDigit({
+  digit,
+  direction,
+}: {
+  digit: string;
+  direction: "up" | "down";
+}) {
+  return (
+    <div className="relative h-[14px] w-[7px] overflow-hidden">
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.span
+          key={digit}
+          initial={{ y: direction === "up" ? 14 : -14, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: direction === "up" ? -14 : 14, opacity: 0 }}
+          transition={{
+            type: "spring",
+            stiffness: 400,
+            damping: 30,
+            mass: 0.8,
+          }}
+          className="absolute inset-0 flex items-center justify-center text-[11px] font-bold leading-none text-zinc-600 tabular-nums"
+        >
+          {digit}
+        </motion.span>
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function RollingNumber({
+  value,
+  direction,
+}: {
+  value: number;
+  direction: "up" | "down";
+}) {
+  return (
+    <div className="flex">
+      {value
+        .toString()
+        .split("")
+        .map((digit, i) => (
+          <AnimatedDigit
+            key={`${i}-${digit}`}
+            digit={digit}
+            direction={direction}
+          />
+        ))}
+    </div>
   );
 }
