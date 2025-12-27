@@ -5,6 +5,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import { useUser } from "@/hooks/use-user";
 import { ChatCircleDotsIcon } from "@phosphor-icons/react/dist/csr/ChatCircleDots";
 import { CompassIcon } from "@phosphor-icons/react/dist/csr/Compass";
 import { HouseIcon } from "@phosphor-icons/react/dist/csr/House";
@@ -13,8 +14,10 @@ import { Link } from "@tanstack/react-router";
 import { Search } from "lucide-react";
 
 const NavHeader = () => {
+  const { data: user } = useUser();
+
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-white dark:bg-zinc-950">
+    <header className="sticky top-0 z-50 w-full border-b bg-white dark:bg-zinc-900">
       <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
         {/* Left: Logo and Search */}
         <div className="flex gap-2 items-center flex-1">
@@ -65,16 +68,27 @@ const NavHeader = () => {
             </div>
 
             {/* Profile Dropdown Simulation */}
-            <Link
-              to="/profile"
-              className="flex gap-1 items-center justify-center min-w-16 cursor-pointer border-l pl-4 hover:text-black text-muted-foreground transition-colors"
-            >
-              <Avatar className="size-8 border">
-                <AvatarImage src="https://github.com/shadcn.png" />
-                <AvatarFallback>JD</AvatarFallback>
-              </Avatar>
-              <span className="text-[12px] hidden sm:block mt-1">Me</span>
-            </Link>
+            {user && (
+              <Link
+                to={`/profile/@${user.username}` as any}
+                className="flex gap-1 items-center justify-center min-w-16 cursor-pointer border-l pl-4 hover:text-black text-muted-foreground transition-colors"
+              >
+                <Avatar className="size-8 border">
+                  <AvatarImage
+                    src={user.image || "https://github.com/shadcn.png"}
+                    className="object-cover"
+                  />
+                  <AvatarFallback className="uppercase">
+                    {user.name
+                      .split(" ")
+                      .map((n) => n[0])
+                      .join("")
+                      .substring(0, 2)}
+                  </AvatarFallback>
+                </Avatar>
+                <span className="text-[12px] hidden sm:block mt-1">Me</span>
+              </Link>
+            )}
           </ul>
         </nav>
       </div>

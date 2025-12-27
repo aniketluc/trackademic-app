@@ -31,13 +31,13 @@ export const Route = createFileRoute("/_app/profile/$username")({
   component: ProfilePage,
 });
 
-function timeAgo(dateString?: string) {
+function getLastActiveText(dateString?: string) {
   if (!dateString) return "Offline";
   const date = new Date(dateString);
   const now = new Date();
   const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
 
-  if (seconds < 60) return "Just now";
+  if (seconds < 300) return "Online";
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return `${minutes}m ago`;
   const hours = Math.floor(minutes / 60);
@@ -208,7 +208,16 @@ function ProfilePage() {
                     <MapPin size={12} /> {profileUser.location || "Unknown Location"}
                   </span>
                   <span className="flex items-center gap-1">
-                    <Clock size={12} /> Last active: {timeAgo(profileUser.lastActiveAt)}
+                    {getLastActiveText(profileUser.lastActiveAt) === "Online" ? (
+                      <div className="size-2 rounded-full bg-emerald-500 animate-pulse" />
+                    ) : (
+                      <Clock size={12} />
+                    )}
+                    {getLastActiveText(profileUser.lastActiveAt) === "Online" ? (
+                      <span className="text-emerald-600 font-bold">Online</span>
+                    ) : (
+                      `Last active: ${getLastActiveText(profileUser.lastActiveAt)}`
+                    )}
                   </span>
                   {/* VIEWER ACTIVITY */}
                   <span className="flex items-center gap-1 text-emerald-500 bg-emerald-50 px-2 py-0.5">
