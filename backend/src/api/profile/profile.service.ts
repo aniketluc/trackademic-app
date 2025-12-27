@@ -11,7 +11,10 @@ export const getMyProfile = async (userId: number) => {
       username: true,
       name: true,
       email: true,
+      image: true,
       createdAt: true,
+      location: true,
+      lastActiveAt: true,
     },
   });
 
@@ -46,7 +49,12 @@ export const getPublicProfile = async (username: string) => {
       id: true,
       username: true,
       name: true,
+      image: true,
       createdAt: true,
+      isEmailVerified: true,
+      role: true,
+      location: true,
+      lastActiveAt: true,
     },
   });
 
@@ -65,4 +73,14 @@ export const getPublicProfile = async (username: string) => {
     user,
     posts,
   };
+};
+
+export const updateProfileImage = async (userId: number, imageUrl: string) => {
+  const [updated] = await db
+    .update(usersTable)
+    .set({ image: imageUrl })
+    .where(eq(usersTable.id, userId))
+    .returning();
+  
+  return updated;
 };

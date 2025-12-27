@@ -1,3 +1,4 @@
+import { useRef, type ChangeEvent } from "react";
 import CreatePostDialog from "@/components/createpost-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import {
   FileJson,
   FileSpreadsheet,
   Heart,
+  Loader2,
   Lock,
   LogOut,
   MapPin,
@@ -49,6 +51,35 @@ function ProfilePage() {
   const { data: currentUser } = useUser();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const uploadMutation = useMutation({
+    mutationFn: async (file: File) => {
+      const formData = new FormData();
+      formData.append("image", file);
+      const response = await api.post("/profile/avatar", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      return response.data;
+    },
+    onSuccess: (updatedUser) => {
+      queryClient.setQueryData(
+        ["profile", `@${currentUser?.username}`],
+        (old: any) => {
+          if (!old) return old;
+          return { ...old, user: { ...old.user, image: updatedUser.image } };
+        }
+      );
+      queryClient.invalidateQueries({ queryKey: ["me"] });
+    },
+  });
+
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files?.[0]) {
+      uploadMutation.mutate(e.target.files[0]);
+    }
+  };
 
   const {
     data: profileData,
@@ -124,17 +155,34 @@ function ProfilePage() {
           <div className="col-span-3">
             <div className="aspect-square bg-zinc-100 border border-zinc-200 relative group">
               <Avatar className="w-full h-full rounded-none">
-                <AvatarImage src="https://github.com/shadcn.png" />
+                <AvatarImage
+                  src={profileUser.image || "https://github.com/shadcn.png"}
+                  className="object-cover"
+                />
                 <AvatarFallback className="rounded-none font-serif italic text-4xl uppercase">
                   {profileUser.name.substring(0, 2)}
                 </AvatarFallback>
               </Avatar>
               {/* EDIT PROFILE PIC */}
               {isOwnProfile && (
-                <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
-                  <Pencil size={24} className="text-white" />
+                <div
+                  onClick={() => fileInputRef.current?.click()}
+                  className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer z-10"
+                >
+                  {uploadMutation.isPending ? (
+                    <Loader2 size={24} className="text-white animate-spin" />
+                  ) : (
+                    <Pencil size={24} className="text-white" />
+                  )}
                 </div>
               )}
+              <input
+                type="file"
+                ref={fileInputRef}
+                className="hidden"
+                accept="image/*"
+                onChange={handleFileChange}
+              />
             </div>
           </div>
 
