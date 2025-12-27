@@ -12,12 +12,12 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
-import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppMynetworkRouteImport } from './routes/_app/mynetwork'
 import { Route as AppMessagesRouteImport } from './routes/_app/messages'
 import { Route as AppExploreRouteImport } from './routes/_app/explore'
 import { Route as authRegisterRouteImport } from './routes/(auth)/register'
 import { Route as authLoginRouteImport } from './routes/(auth)/login'
+import { Route as AppProfileUsernameRouteImport } from './routes/_app/profile.$username'
 
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
@@ -31,11 +31,6 @@ const AppRoute = AppRouteImport.update({
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppProfileRoute = AppProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
   getParentRoute: () => AppRoute,
 } as any)
 const AppMynetworkRoute = AppMynetworkRouteImport.update({
@@ -63,6 +58,11 @@ const authLoginRoute = authLoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppProfileUsernameRoute = AppProfileUsernameRouteImport.update({
+  id: '/profile/$username',
+  path: '/profile/$username',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
@@ -71,8 +71,8 @@ export interface FileRoutesByFullPath {
   '/explore': typeof AppExploreRoute
   '/messages': typeof AppMessagesRoute
   '/mynetwork': typeof AppMynetworkRoute
-  '/profile': typeof AppProfileRoute
   '/': typeof AppIndexRoute
+  '/profile/$username': typeof AppProfileUsernameRoute
 }
 export interface FileRoutesByTo {
   '/about': typeof AboutRoute
@@ -81,8 +81,8 @@ export interface FileRoutesByTo {
   '/explore': typeof AppExploreRoute
   '/messages': typeof AppMessagesRoute
   '/mynetwork': typeof AppMynetworkRoute
-  '/profile': typeof AppProfileRoute
   '/': typeof AppIndexRoute
+  '/profile/$username': typeof AppProfileUsernameRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -93,8 +93,8 @@ export interface FileRoutesById {
   '/_app/explore': typeof AppExploreRoute
   '/_app/messages': typeof AppMessagesRoute
   '/_app/mynetwork': typeof AppMynetworkRoute
-  '/_app/profile': typeof AppProfileRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/profile/$username': typeof AppProfileUsernameRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -105,8 +105,8 @@ export interface FileRouteTypes {
     | '/explore'
     | '/messages'
     | '/mynetwork'
-    | '/profile'
     | '/'
+    | '/profile/$username'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/about'
@@ -115,8 +115,8 @@ export interface FileRouteTypes {
     | '/explore'
     | '/messages'
     | '/mynetwork'
-    | '/profile'
     | '/'
+    | '/profile/$username'
   id:
     | '__root__'
     | '/_app'
@@ -126,8 +126,8 @@ export interface FileRouteTypes {
     | '/_app/explore'
     | '/_app/messages'
     | '/_app/mynetwork'
-    | '/_app/profile'
     | '/_app/'
+    | '/_app/profile/$username'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -158,13 +158,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AppIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/profile': {
-      id: '/_app/profile'
-      path: '/profile'
-      fullPath: '/profile'
-      preLoaderRoute: typeof AppProfileRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/mynetwork': {
@@ -202,6 +195,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof authLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/profile/$username': {
+      id: '/_app/profile/$username'
+      path: '/profile/$username'
+      fullPath: '/profile/$username'
+      preLoaderRoute: typeof AppProfileUsernameRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -209,16 +209,16 @@ interface AppRouteChildren {
   AppExploreRoute: typeof AppExploreRoute
   AppMessagesRoute: typeof AppMessagesRoute
   AppMynetworkRoute: typeof AppMynetworkRoute
-  AppProfileRoute: typeof AppProfileRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppProfileUsernameRoute: typeof AppProfileUsernameRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppExploreRoute: AppExploreRoute,
   AppMessagesRoute: AppMessagesRoute,
   AppMynetworkRoute: AppMynetworkRoute,
-  AppProfileRoute: AppProfileRoute,
   AppIndexRoute: AppIndexRoute,
+  AppProfileUsernameRoute: AppProfileUsernameRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

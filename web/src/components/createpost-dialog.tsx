@@ -10,10 +10,27 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@/components/ui/drawer";
+import { Input } from "@/components/ui/input";
+import { Kbd } from "@/components/ui/kbd";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { useUser } from "@/hooks/use-user";
+import { api } from "@/lib/api";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowRight,
   FileIcon,
   Globe,
+  Loader2,
   Lock,
   Plus,
   ShieldCheck,
@@ -23,18 +40,8 @@ import {
 } from "lucide-react";
 import { motion, type Variants } from "motion/react";
 import * as React from "react";
-import { Input } from "./ui/input";
-import { Kbd } from "./ui/kbd";
-import { Label } from "./ui/label";
-import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "./ui/select";
-import { Textarea } from "./ui/textarea";
+import { Controller, useForm } from "react-hook-form";
+import { z } from "zod";
 
 // High-end Spring Physics
 const transition = {
@@ -43,8 +50,6 @@ const transition = {
   damping: 30,
   mass: 0.8,
 } as const;
-
-// Stagger Logic for the "Cascade" effect
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -62,48 +67,148 @@ const itemVariants: Variants = {
   visible: { y: 0, opacity: 1, transition },
 };
 
-export default function CreatePostDialog() {
+const postSchema = z.object({
+  title: z.string().min(1, "Title is required"),
+  description: z.string().optional(),
+  type: z.enum(["research", "achievement"]),
+  visibility: z.enum(["public", "private"]),
+});
+
+type PostFormData = z.infer<typeof postSchema>;
+
+interface CreatePostDialogProps {
+  className?: string;
+  post?: any; // The post object to edit
+  trigger?: React.ReactNode;
+}
+
+export default function CreatePostDialog({
+  className,
+  post,
+  trigger,
+}: CreatePostDialogProps) {
   const [isOpen, setIsOpen] = React.useState(false);
+  const [files, setFiles] = React.useState<File[]>([]);
+  const queryClient = useQueryClient();
+  const { data: user } = useUser();
 
-  const [files, setFiles] = React.useState<
-    { id: string; name: string; size: string }[]
-  >([]);
+  const {
+    register,
+    handleSubmit,
+    control,
+    reset,
+    formState: { errors },
+  } = useForm<PostFormData>({
+    resolver: zodResolver(postSchema as any),
+    defaultValues: {
+      title: post?.title || "",
+      description: post?.description || "",
+      type: post?.type || "research",
+      visibility: post?.visibility || "public",
+    },
+  });
 
-  // Compact handle for file simulation
+  React.useEffect(() => {
+    if (isOpen) {
+      reset({
+        title: post?.title || "",
+        description: post?.description || "",
+        type: post?.type || "research",
+        visibility: post?.visibility || "public",
+      });
+      setFiles([]);
+    }
+  }, [isOpen, post, reset]);
+
+  const mutation = useMutation({
+    mutationFn: async (data: PostFormData) => {
+      const formData = new FormData();
+      formData.append("title", data.title);
+      if (data.description) formData.append("description", data.description);
+      formData.append("type", data.type);
+      formData.append("visibility", data.visibility);
+
+      files.forEach((file) => {
+        formData.append("files", file);
+      });
+
+      if (post) {
+        // Edit mode
+        const response = await api.put(`/posts/${post.id}`, formData, {
+          headers: { "Content-Type": "multipart/form-data" },
+        });
+        return response.data;
+      } else {
+        // Create mode
+        const response = await api.post("/posts", formData, {
+          headers: { "Content-Type": "multipart/form-data" },
+        });
+        return response.data;
+      }
+    },
+    onSuccess: (updatedPost) => {
+      setIsOpen(false);
+      // Directly update the cache for an instant UI change
+      queryClient.setQueryData(
+        ["profile", `@${user?.username}`],
+        (oldData: any) => {
+          if (!oldData) return oldData;
+          // If we are editing, find and replace the post
+          if (post) {
+            const newPosts = oldData.posts.map((p: any) =>
+              p.id === updatedPost.id ? updatedPost : p
+            );
+            return { ...oldData, posts: newPosts };
+          } else {
+            // If we are creating, add the new post to the top
+            return { ...oldData, posts: [updatedPost, ...oldData.posts] };
+          }
+        }
+      );
+    },
+    onError: () => {
+      // If the mutation fails, invalidate to be safe and refetch from server
+      queryClient.invalidateQueries({ queryKey: ["profile", `@${user?.username}`] });
+    }
+  });
 
   const handleUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
-      const newFiles = Array.from(e.target.files).map((f) => ({
-        id: Math.random().toString(36),
-        name: f.name,
-        size: (f.size / 1024 / 1024).toFixed(2) + "MB",
-      }));
-
+      const newFiles = Array.from(e.target.files);
       setFiles((prev) => [...prev, ...newFiles]);
     }
+  };
+
+  const onSubmit = (data: PostFormData) => {
+    mutation.mutate(data);
   };
 
   return (
     <Drawer open={isOpen} onOpenChange={setIsOpen}>
       <DrawerTrigger asChild>
-        <Button>
-          <Plus
-            size={14}
-            className="group-hover:rotate-90 transition-transform duration-300"
-          />
-          New Publication
-        </Button>
+        {trigger ? (
+          trigger
+        ) : (
+          <Button className={className}>
+            <Plus
+              size={14}
+              className="mr-2 group-hover:rotate-90 transition-transform duration-300"
+            />
+            New Publication
+          </Button>
+        )}
       </DrawerTrigger>
 
       <DrawerPortal>
         <DrawerOverlay className="fixed inset-0 bg-zinc-950/40 backdrop-blur-[2px] z-50" />
 
-        <DrawerContent className="mx-auto max-w-2xl bg-white border-t border-zinc-200 rounded-t-[32px] shadow-2xl outline-none">
-          <motion.div
+        <DrawerContent className="mx-auto max-w-2xl bg-white border-t border-zinc-200 rounded-t-[32px] shadow-2xl outline-none max-h-[90vh]">
+          <motion.form
             variants={containerVariants}
             initial="hidden"
             animate={isOpen ? "visible" : "hidden"}
-            className="p-8 pb-12 space-y-8 overflow-y-scroll"
+            className="p-8 pb-12 space-y-8 overflow-y-auto h-full"
+            onSubmit={handleSubmit(onSubmit)}
           >
             {/* HEADER SECTION */}
             <motion.div
@@ -115,17 +220,19 @@ export default function CreatePostDialog() {
                   <Sparkles size={12} className="text-zinc-400" />
 
                   <DrawerTitle className="text-[10px] font-black uppercase tracking-wide text-zinc-400">
-                    Archive / New_Index
+                    {post ? "Archive / Edit_Index" : "Archive / New_Index"}
                   </DrawerTitle>
                 </div>
 
                 <p className="text-2xl font-serif font-bold text-zinc-900 leading-none">
-                  Upload Research Publication/Achievement
+                  {post
+                    ? "Edit Research Publication"
+                    : "Upload Research Publication"}
                 </p>
               </div>
 
               <DrawerClose asChild>
-                <div className="flex flex-col items-center gap-4">
+                <div className="flex flex-col items-center gap-4 cursor-pointer">
                   <p className="text-muted-foreground text-sm">
                     <Kbd>Esc</Kbd>
                   </p>
@@ -133,8 +240,7 @@ export default function CreatePostDialog() {
               </DrawerClose>
             </motion.div>
 
-            {/* FORM BODY: STAGGERED ELEMENTS */}
-
+            {/* FORM BODY */}
             <div className="space-y-6">
               <div className="grid grid-cols-2 gap-4">
                 <motion.div variants={itemVariants} className="space-y-2">
@@ -142,19 +248,28 @@ export default function CreatePostDialog() {
                     Publication Type
                   </label>
 
-                  <Select>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Post" />
-                    </SelectTrigger>
-
-                    <SelectContent>
-                      <SelectItem value="research">
-                        Research Publication
-                      </SelectItem>
-
-                      <SelectItem value="achievement">Achievement</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <Controller
+                    control={control}
+                    name="type"
+                    render={({ field }) => (
+                      <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                      >
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Select Type" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="research">
+                            Research Publication
+                          </SelectItem>
+                          <SelectItem value="achievement">
+                            Achievement
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
                 </motion.div>
 
                 <motion.div variants={itemVariants} className="space-y-3">
@@ -162,86 +277,67 @@ export default function CreatePostDialog() {
                     Security Visibility
                   </label>
 
-                  <RadioGroup
-                    defaultValue="public"
-                    className="grid grid-cols-2 gap-4"
-                  >
-                    {/* PUBLIC OPTION */}
-
-                    <div className="relative group">
-                      <RadioGroupItem
-                        value="public"
-                        id="public"
-                        className="peer sr-only"
-                      />
-
-                      <Label
-                        htmlFor="public"
-                        className="flex items-center justify-between p-2.5 border border-zinc-200 cursor-pointer transition-all duration-200
-
-        peer-data-[state=checked]:border-zinc-900 peer-data-[state=checked]:bg-zinc-50/50 rounded-md"
+                  <Controller
+                    control={control}
+                    name="visibility"
+                    render={({ field }) => (
+                      <RadioGroup
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                        className="grid grid-cols-2 gap-4"
                       >
-                        <div className="flex items-center gap-3">
-                          <Globe
-                            size={16}
-                            className="text-zinc-400 peer-data-[state=checked]:text-zinc-900"
+                        <div className="relative group">
+                          <RadioGroupItem
+                            value="public"
+                            id="public"
+                            className="peer sr-only"
                           />
-
-                          <span className="text-[11px] font-bold uppercase tracking-tight">
-                            Public
-                          </span>
+                          <Label
+                            htmlFor="public"
+                            className="flex items-center justify-between p-2.5 border border-zinc-200 cursor-pointer transition-all duration-200 peer-data-[state=checked]:border-zinc-900 peer-data-[state=checked]:bg-zinc-50/50 rounded-md"
+                          >
+                            <div className="flex items-center gap-3">
+                              <Globe
+                                size={16}
+                                className="text-zinc-400 peer-data-[state=checked]:text-zinc-900"
+                              />
+                              <span className="text-[11px] font-bold uppercase tracking-tight">
+                                Public
+                              </span>
+                            </div>
+                            <div className="size-4 rounded-full border border-zinc-300 flex items-center justify-center peer-data-[state=checked]:border-zinc-900 peer-data-[state=checked]:bg-white transition-all">
+                              <div className="size-2 rounded-full bg-zinc-900 scale-0 peer-data-[state=checked]:scale-100 transition-transform duration-200" />
+                            </div>
+                          </Label>
                         </div>
 
-                        {/* THE FILLED RADIO INDICATOR */}
-
-                        <div
-                          className="size-4 rounded-full border border-zinc-300 flex items-center justify-center
-
-          peer-data-[state=checked]:border-zinc-900 peer-data-[state=checked]:bg-white transition-all"
-                        >
-                          <div className="size-2 rounded-full bg-zinc-900 scale-0 peer-data-[state=checked]:scale-100 transition-transform duration-200" />
-                        </div>
-                      </Label>
-                    </div>
-
-                    {/* PRIVATE OPTION */}
-
-                    <div className="relative group">
-                      <RadioGroupItem
-                        value="private"
-                        id="private"
-                        className="peer sr-only"
-                      />
-
-                      <Label
-                        htmlFor="private"
-                        className="flex items-center justify-between p-2.5 border border-zinc-200 cursor-pointer transition-all duration-200
-
-        peer-data-[state=checked]:border-zinc-900 peer-data-[state=checked]:bg-zinc-50/50 rounded-md"
-                      >
-                        <div className="flex items-center gap-3">
-                          <Lock
-                            size={16}
-                            className="text-zinc-400 peer-data-[state=checked]:text-zinc-900"
+                        <div className="relative group">
+                          <RadioGroupItem
+                            value="private"
+                            id="private"
+                            className="peer sr-only"
                           />
-
-                          <span className="text-[11px] font-bold uppercase tracking-tight">
-                            Private
-                          </span>
+                          <Label
+                            htmlFor="private"
+                            className="flex items-center justify-between p-2.5 border border-zinc-200 cursor-pointer transition-all duration-200 peer-data-[state=checked]:border-zinc-900 peer-data-[state=checked]:bg-zinc-50/50 rounded-md"
+                          >
+                            <div className="flex items-center gap-3">
+                              <Lock
+                                size={16}
+                                className="text-zinc-400 peer-data-[state=checked]:text-zinc-900"
+                              />
+                              <span className="text-[11px] font-bold uppercase tracking-tight">
+                                Private
+                              </span>
+                            </div>
+                            <div className="size-4 rounded-full border border-zinc-300 flex items-center justify-center peer-data-[state=checked]:border-zinc-900 peer-data-[state=checked]:bg-white transition-all">
+                              <div className="size-2 rounded-full bg-zinc-900 scale-0 peer-data-[state=checked]:scale-100 transition-transform duration-200" />
+                            </div>
+                          </Label>
                         </div>
-
-                        {/* THE FILLED RADIO INDICATOR */}
-
-                        <div
-                          className="size-4 rounded-full border border-zinc-300 flex items-center justify-center
-
-          peer-data-[state=checked]:border-zinc-900 peer-data-[state=checked]:bg-white transition-all"
-                        >
-                          <div className="size-2 rounded-full bg-zinc-900 scale-0 peer-data-[state=checked]:scale-100 transition-transform duration-200" />
-                        </div>
-                      </Label>
-                    </div>
-                  </RadioGroup>
+                      </RadioGroup>
+                    )}
+                  />
                 </motion.div>
               </div>
 
@@ -249,22 +345,25 @@ export default function CreatePostDialog() {
                 <label className="text-[12px] font-bold uppercase tracking-wide text-zinc-500">
                   Full Publication Title
                 </label>
-
                 <Input
                   placeholder="e.g. Decentralized Identity Protocols..."
-                  className="w-full "
+                  className="w-full"
+                  {...register("title")}
                 />
+                {errors.title && (
+                  <p className="text-xs text-red-500">{errors.title.message}</p>
+                )}
               </motion.div>
 
               <motion.div variants={itemVariants} className="space-y-2">
                 <label className="text-[12px] font-bold uppercase tracking-wide text-zinc-500">
                   Abstract Summary
                 </label>
-
                 <Textarea
                   rows={3}
                   placeholder="Briefly state the research impact..."
                   className="w-full leading-relaxed font-medium resize-none"
+                  {...register("description")}
                 />
               </motion.div>
 
@@ -280,13 +379,11 @@ export default function CreatePostDialog() {
                     className="absolute inset-0 opacity-0 cursor-pointer"
                     onChange={handleUpload}
                   />
-
                   <div className="flex flex-col items-center gap-1">
                     <UploadCloud
                       size={20}
                       className="text-zinc-400 group-hover:text-zinc-900 transition-colors"
                     />
-
                     <p className="text-[11px] font-medium text-zinc-500">
                       Drop manuscripts or{" "}
                       <span className="text-zinc-900 font-bold underline">
@@ -297,12 +394,11 @@ export default function CreatePostDialog() {
                 </div>
 
                 {/* COMPACT FILE LIST */}
-
                 {files.length > 0 && (
                   <div className="grid grid-cols-2 gap-2 mt-3">
-                    {files.map((file) => (
+                    {files.map((file, i) => (
                       <div
-                        key={file.id}
+                        key={i}
                         className="flex items-center justify-between p-2 bg-white border border-zinc-100 rounded-lg"
                       >
                         <div className="flex items-center gap-2 overflow-hidden">
@@ -310,21 +406,19 @@ export default function CreatePostDialog() {
                             size={14}
                             className="text-zinc-400 shrink-0"
                           />
-
                           <div className="truncate text-[10px]">
                             <p className="font-bold truncate text-zinc-700">
                               {file.name}
                             </p>
-
                             <p className="text-zinc-400 tracking-tighter">
-                              {file.size}
+                              {(file.size / 1024 / 1024).toFixed(2)} MB
                             </p>
                           </div>
                         </div>
-
                         <button
+                          type="button"
                           onClick={() =>
-                            setFiles((f) => f.filter((x) => x.id !== file.id))
+                            setFiles((f) => f.filter((_, idx) => idx !== i))
                           }
                           className="text-zinc-300 hover:text-red-500 transition-colors"
                         >
@@ -338,7 +432,6 @@ export default function CreatePostDialog() {
             </div>
 
             {/* FOOTER ACTIONS */}
-
             <motion.div
               variants={itemVariants}
               className="flex items-center justify-between pt-6 border-t border-zinc-50"
@@ -350,19 +443,30 @@ export default function CreatePostDialog() {
 
               <div className="flex gap-3">
                 <DrawerClose asChild>
-                  <Button variant="ghost">Cancel</Button>
+                  <Button variant="ghost" type="button">
+                    Cancel
+                  </Button>
                 </DrawerClose>
 
-                <Button className="flex items-center gap-2 group ">
-                  Commit Entry{" "}
-                  <ArrowRight
-                    size={14}
-                    className="group-hover:translate-x-1 transition-transform"
-                  />
+                <Button
+                  type="submit"
+                  className="flex items-center gap-2 group"
+                  disabled={mutation.isPending}
+                >
+                  {mutation.isPending ? (
+                    <Loader2 size={14} className="animate-spin" />
+                  ) : null}
+                  {post ? "Update Entry" : "Commit Entry"}{" "}
+                  {!mutation.isPending && (
+                    <ArrowRight
+                      size={14}
+                      className="group-hover:translate-x-1 transition-transform"
+                    />
+                  )}
                 </Button>
               </div>
             </motion.div>
-          </motion.div>
+          </motion.form>
         </DrawerContent>
       </DrawerPortal>
     </Drawer>
