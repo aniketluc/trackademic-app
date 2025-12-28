@@ -6,6 +6,9 @@ import {
   timestamp,
   varchar,
 } from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
+import { postsTable } from "./posts";
+import { followsTable } from "./follows";
 
 export const usersTable = pgTable("users", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
@@ -25,3 +28,9 @@ export const usersTable = pgTable("users", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
+
+export const usersRelations = relations(usersTable, ({ many }) => ({
+  posts: many(postsTable),
+  followers: many(followsTable, { relationName: "followers" }),
+  following: many(followsTable, { relationName: "following" }),
+}));

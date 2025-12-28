@@ -71,6 +71,13 @@
       "when": 1766856470450,
       "tag": "0009_left_quentin_quire",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1766946265389,
+      "tag": "0010_brief_krista_starr",
+      "breakpoints": true
     }
   ]
 }

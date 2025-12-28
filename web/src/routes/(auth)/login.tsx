@@ -1,14 +1,67 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
+import { api, isAuthenticated } from "@/lib/api";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation } from "@tanstack/react-query";
+import {
+  createFileRoute,
+  Link,
+  redirect,
+  useNavigate,
+} from "@tanstack/react-router";
+import { AxiosError } from "axios";
+import { ArrowLeft, Loader2 } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
 
 export const Route = createFileRoute("/(auth)/login")({
+  beforeLoad: () => {
+    if (isAuthenticated()) {
+      throw redirect({
+        to: "/",
+      });
+    }
+  },
   component: LoginComponent,
 });
 
+const loginSchema = z.object({
+  email: z.string().email("Invalid email address"),
+  password: z.string().min(1, "Password is required"),
+});
+
+type LoginFormData = z.infer<typeof loginSchema>;
+
 function LoginComponent() {
+  const navigate = useNavigate();
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<LoginFormData>({
+    resolver: zodResolver(loginSchema as any),
+  });
+
+  const {
+    mutate: login,
+    isPending,
+    error,
+  } = useMutation({
+    mutationFn: async (data: LoginFormData) => {
+      const response = await api.post("/auth/login", data);
+      return response.data;
+    },
+    onSuccess: (data) => {
+      localStorage.setItem("token", data.token);
+      navigate({ to: "/" });
+    },
+  });
+
+  const onSubmit = (data: LoginFormData) => {
+    login(data);
+  };
+
   return (
     <div className="min-h-screen w-full flex flex-col md:flex-row bg-[#F9F9F8] dark:bg-zinc-950">
       {/* Left Side: Editorial/Branding (Unique Researcher Identity) */}
@@ -71,7 +124,14 @@ function LoginComponent() {
             </p>
           </div>
 
-          <form className="space-y-5">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+            {error && (
+              <div className="p-3 text-sm text-red-500 bg-red-50 border border-red-200 rounded-md">
+                {(error as AxiosError<{ message: string }>).response?.data
+                  ?.message || "Something went wrong"}
+              </div>
+            )}
+
             <div className="space-y-1.5">
               <Label
                 htmlFor="email"
@@ -84,7 +144,11 @@ function LoginComponent() {
                 type="email"
                 placeholder="user@university.edu"
                 className="rounded-none border-x-0 border-t-0 border-b-2 bg-transparent px-0 focus-visible:ring-0 focus-visible:border-zinc-900 transition-all placeholder:text-zinc-300"
+                {...register("email")}
               />
+              {errors.email && (
+                <p className="text-xs text-red-500">{errors.email.message}</p>
+              )}
             </div>
 
             <div className="space-y-1.5">
@@ -103,11 +167,23 @@ function LoginComponent() {
                 id="password"
                 type="password"
                 className="rounded-none border-x-0 border-t-0 border-b-2 bg-transparent px-0 focus-visible:ring-0 focus-visible:border-zinc-900 transition-all"
+                {...register("password")}
               />
+              {errors.password && (
+                <p className="text-xs text-red-500">
+                  {errors.password.message}
+                </p>
+              )}
             </div>
 
-            <Button className="w-full h-12 text-sm uppercase tracking-wide font-bold">
-              Authenticate
+            <Button
+              className="w-full h-12 text-sm uppercase tracking-wide font-bold"
+              disabled={isPending}
+            >
+              {isPending ? (
+                <Loader2 className="mr-2 size-4 animate-spin" />
+              ) : null}
+              {isPending ? "Authenticating..." : "Authenticate"}
             </Button>
           </form>
 

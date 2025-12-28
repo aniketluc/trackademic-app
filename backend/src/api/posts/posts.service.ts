@@ -1,7 +1,10 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { postFilesTable } from "../../db/schema/post-files.js";
 import { postsTable } from "../../db/schema/posts.js";
+import { postLikesTable } from "../../db/schema/post-likes.js";
+import { postSavesTable } from "../../db/schema/post-saves.js";
+import { postViewsTable } from "../../db/schema/post-views.js";
 
 type PostFileType = "pdf" | "docx" | "image";
 
@@ -48,10 +51,83 @@ export const createPost = async (
   return post;
 };
 
-export const getPostById = async (postId: number) => {
-  return db.query.postsTable.findFirst({
+import { signUrl } from "../../utils/s3.js";
+
+export const getPostById = async (postId: number, userId?: number) => {
+  const post = await db.query.postsTable.findFirst({
     where: and(eq(postsTable.id, postId), eq(postsTable.isDeleted, false)),
+    with: {
+      author: {
+        columns: {
+          passwordHash: false,
+        },
+      },
+      files: true,
+    },
   });
+
+  if (post) {
+    if (post.author && post.author.image) {
+      post.author.image = await signUrl(post.author.image);
+    }
+    if (post.files) {
+      post.files = await Promise.all(
+        post.files.map(async (file) => ({
+          ...file,
+          fileUrl: (await signUrl(file.fileUrl)) || file.fileUrl,
+        }))
+      );
+    }
+  }
+
+  if (!post) return null;
+
+  const [stats] = await db
+    .select({
+      likes: sql<number>`count(distinct ${postLikesTable.id})`,
+      saves: sql<number>`count(distinct ${postSavesTable.id})`,
+      views: sql<number>`count(distinct ${postViewsTable.id})`,
+      isLiked: userId
+        ? sql<boolean>`EXISTS (SELECT 1 FROM ${postLikesTable} pl WHERE pl.post_id = ${postsTable.id} AND pl.user_id = ${userId})`
+        : sql<boolean>`false`,
+      isSaved: userId
+        ? sql<boolean>`EXISTS (SELECT 1 FROM ${postSavesTable} ps WHERE ps.post_id = ${postsTable.id} AND ps.user_id = ${userId})`
+        : sql<boolean>`false`,
+    })
+    .from(postsTable)
+    .leftJoin(postLikesTable, eq(postLikesTable.postId, postsTable.id))
+    .leftJoin(postSavesTable, eq(postSavesTable.postId, postsTable.id))
+    .leftJoin(postViewsTable, eq(postViewsTable.postId, postsTable.id))
+    .where(eq(postsTable.id, postId))
+    .groupBy(postsTable.id);
+
+  return {
+    ...post,
+    stats: {
+      likes: Number(stats?.likes || 0),
+      saves: Number(stats?.saves || 0),
+      views: Number(stats?.views || 0),
+    },
+    isLiked: stats?.isLiked || false,
+    isSaved: stats?.isSaved || false,
+  };
+};
+
+export const recordView = async (
+  postId: number,
+  userId?: number,
+  ipAddress?: string
+) => {
+  try {
+    await db.insert(postViewsTable).values({
+      postId,
+      userId,
+      ipAddress,
+    });
+  } catch (err) {
+    // Ignore errors (e.g. if we add unique constraints later)
+    console.error("Failed to record view", err);
+  }
 };
 
 export const updatePost = async (

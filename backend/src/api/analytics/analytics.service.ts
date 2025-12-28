@@ -2,7 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { postLikesTable } from "../../db/schema/post-likes.js";
 import { postSavesTable } from "../../db/schema/post-saves.js";
-import { postViewsTable } from "../../db/schema/post-veiws.js";
+import { postViewsTable } from "../../db/schema/post-views.js";
 
 /* ---------- VIEWS ---------- */
 export const trackView = async (

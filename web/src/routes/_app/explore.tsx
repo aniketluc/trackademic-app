@@ -6,14 +6,49 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { createFileRoute } from "@tanstack/react-router";
-import { Filter, Globe, Library, Sparkles } from "lucide-react";
+import { api } from "@/lib/api";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import {
+  Filter,
+  Globe,
+  Library,
+  Sparkles,
+  Loader2,
+  ArrowRight,
+  Heart,
+  Bookmark,
+  Eye,
+  User as UserIcon,
+} from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { useEffect } from "react";
+import { RollingNumber } from "@/components/ui/rolling-number";
+import { motion } from "motion/react";
+import { useDispatch, useSelector } from "react-redux";
+import type { RootState } from "@/store";
+import { initializePost, toggleLike, toggleSave } from "@/store/interactions-slice";
 
 export const Route = createFileRoute("/_app/explore")({
   component: ExploreComponent,
 });
 
 function ExploreComponent() {
+  const { data: posts, isLoading } = useQuery({
+    queryKey: ["posts", "explore"],
+    queryFn: async () => {
+      const response = await api.get("/explore");
+      return response.data;
+    },
+    refetchOnWindowFocus: false,
+    staleTime: 1000 * 60 * 5, // 5 minutes
+  });
+
   return (
     <div className="min-h-screen bg-[#F9F9F8] dark:bg-zinc-950 text-zinc-900">
       <div className="max-w-6xl mx-auto px-4 py-8">
@@ -48,12 +83,21 @@ function ExploreComponent() {
                 </div>
               </nav>
             </div>
+
+            <Link to="/library">
+              <Button
+                variant="outline"
+                className="w-full justify-start text-[10px] font-bold uppercase tracking-widest border-zinc-200 h-10"
+              >
+                <Library size={14} className="mr-2" /> My Library
+              </Button>
+            </Link>
           </aside>
 
           {/* CENTER: DISCOVERY STREAM */}
           <div className="md:col-span-6 space-y-12">
             {/* FEATURED DISCOVERY */}
-            <section className="bg-zinc-900 text-zinc-100 p-8 relative overflow-hidden">
+            <section className="bg-zinc-900 text-zinc-100 p-8 relative overflow-hidden rounded-sm">
               <Sparkles className="absolute -right-4 -top-4 size-24 text-zinc-800 opacity-50" />
               <div className="relative z-10">
                 <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-400">
@@ -78,21 +122,37 @@ function ExploreComponent() {
                 Recently Indexed
               </h3>
 
-              <ExploreItem
-                type="Publication"
-                title="Advanced Cryptographic Protocols for Institutional Data Sharing"
-                authors="Dr. Helena Vance, Dr. Silas K."
-                tags={["Cybersecurity", "Blockchain"]}
-                impact="High-Impact Factor"
-              />
+              {isLoading ? (
+                <div className="flex flex-col items-center py-20 space-y-4">
+                  <Loader2 className="animate-spin text-zinc-300" />
+                  <p className="text-[10px] uppercase font-bold text-zinc-400 tracking-widest">
+                        Querying Global Archive...
+                  </p>
+                </div>
+              ) : posts && posts.length > 0 ? (
+                posts.map((post: any) => (
+                  <ExploreItem
+                    key={post.id}
+                    id={post.id}
+                    type={post.type}
+                    title={post.title}
+                    description={post.description}
+                    author={post.author}
+                    tags={[post.type]}
+                    impact={post.verificationStatus}
+                    stats={post.stats}
+                    isLiked={post.isLiked}
+                    isSaved={post.isSaved}
+                  />
+                ))
 
-              <ExploreItem
-                type="Dataset"
-                title="Longitudinal Study of Cellular Mutation in Post-Treatment Oncology Patients"
-                authors="Oncology Division / ScholarGraph Research"
-                tags={["Biology", "Data Set"]}
-                impact="Peer Reviewed"
-              />
+              ) : (
+                <div className="text-center py-20">
+                  <p className="text-zinc-500 italic font-serif">
+                    No public records found in the current sector.
+                  </p>
+                </div>
+              )}
             </section>
           </div>
 
@@ -158,9 +218,71 @@ function TrendingTopic({ topic, change }: any) {
   );
 }
 
-function ExploreItem({ type, title, authors, tags, impact }: any) {
+function ExploreItem({
+  id,
+  type,
+  title,
+  description,
+  author,
+  tags,
+  impact,
+  stats,
+  isLiked,
+  isSaved,
+}: any) {
+  const dispatch = useDispatch();
+  
+  const interaction = useSelector((state: RootState) => state.interactions[id]);
+
+  useEffect(() => {
+    dispatch(initializePost({
+      id,
+      isLiked,
+      isSaved,
+      likes: Number(stats?.likes || 0),
+      saves: Number(stats?.saves || 0),
+      views: Number(stats?.views || 0)
+    }));
+  }, [dispatch, id, isLiked, isSaved, stats]);
+
+  const currentLikes = interaction?.likesCount ?? Number(stats?.likes || 0);
+  const currentSaves = interaction?.savesCount ?? Number(stats?.saves || 0);
+  const currentIsLiked = interaction?.isLiked ?? isLiked;
+  const currentIsSaved = interaction?.isSaved ?? isSaved;
+  const currentViews = interaction?.viewsCount ?? Number(stats?.views || 0);
+
+  const likeMutation = useMutation({
+    mutationFn: async () => {
+      const response = await api.post(`/actions/like/${id}`);
+      return response.data;
+    },
+  });
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      const response = await api.post(`/actions/save/${id}`);
+      return response.data;
+    },
+  });
+
+  const toggleAction = (action: "like" | "save") => {
+    if (action === "like") {
+      dispatch(toggleLike(id));
+      likeMutation.mutate();
+    } else {
+      dispatch(toggleSave(id));
+      saveMutation.mutate();
+    }
+  };
+
   return (
-    <div className="group border-b border-zinc-100 pb-10">
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-50px" }}
+      transition={{ duration: 0.6, ease: [0.215, 0.61, 0.355, 1] }}
+      className="group border-b border-zinc-100 pb-10"
+    >
       <div className="flex items-center gap-2 mb-3">
         <span className="text-[9px] font-bold uppercase tracking-widest bg-zinc-900 text-white px-2 py-0.5">
           {type}
@@ -169,11 +291,88 @@ function ExploreItem({ type, title, authors, tags, impact }: any) {
           {impact}
         </span>
       </div>
-      <h4 className="font-serif text-2xl leading-tight mb-2 group-hover:text-zinc-600 transition-colors cursor-pointer">
-        {title}
-      </h4>
-      <p className="text-xs text-zinc-500 mb-4 font-serif italic">{authors}</p>
-      <div className="flex gap-2">
+      <Link to="/post/$postId" params={{ postId: id.toString() }}>
+        <h4 className="font-serif text-2xl leading-tight mb-2 group-hover:text-zinc-600 transition-colors cursor-pointer">
+          {title}
+        </h4>
+      </Link>
+      
+      {description && (
+        <p className="text-sm text-zinc-600 leading-relaxed mb-4 font-serif italic line-clamp-2">
+          "{description}"
+        </p>
+      )}
+
+      <div className="mb-4">
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              variant="ghost"
+              className="h-auto p-0 hover:bg-transparent text-left group/author"
+            >
+              <div className="flex items-center gap-3">
+                <Avatar className="h-8 w-8 border border-zinc-200">
+                  <AvatarImage
+                    src={author?.image}
+                    alt={author?.name}
+                    className="object-cover"
+                  />
+                  <AvatarFallback>
+                    <UserIcon className="h-4 w-4 text-zinc-400" />
+                  </AvatarFallback>
+                </Avatar>
+                <div className="flex flex-col">
+                  <span className="text-xs text-zinc-900 font-bold group-hover/author:underline decoration-zinc-400 underline-offset-2">
+                    {author?.name || "Institutional Anonymous"}
+                  </span>
+                  <span className="text-[10px] text-zinc-500 font-serif italic">
+                    @{author?.username || "anonymous"}
+                  </span>
+                </div>
+              </div>
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-80" align="start">
+            <div className="flex gap-4">
+              <Avatar className="h-12 w-12 border border-zinc-200">
+                <AvatarImage src={author?.image} alt={author?.name} />
+                <AvatarFallback>
+                  <UserIcon className="h-6 w-6 text-zinc-400" />
+                </AvatarFallback>
+              </Avatar>
+              <div className="space-y-1">
+                <h4 className="text-sm font-semibold">{author?.name}</h4>
+                <p className="text-xs text-muted-foreground">
+                  @{author?.username}
+                </p>
+                <div className="flex items-center pt-2">
+                  <span className="text-xs text-muted-foreground">
+                    <span className="font-bold text-foreground">{author?.connections || 0}</span>{" "}
+                    Connections
+                  </span>
+                </div>
+                <div className="pt-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7 text-xs w-full"
+                    asChild
+                  >
+                    <Link
+                      to="/profile/$username"
+                      params={{ username: author?.username || "unknown" }}
+                    >
+                      View Profile
+                    </Link>
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </PopoverContent>
+        </Popover>
+      </div>
+
+      <div className="flex gap-2 mb-4">
         {tags.map((tag: string) => (
           <span
             key={tag}
@@ -183,6 +382,58 @@ function ExploreItem({ type, title, authors, tags, impact }: any) {
           </span>
         ))}
       </div>
-    </div>
+
+      <div className="flex items-center justify-between mt-4">
+        <div className="flex items-center gap-4 text-zinc-400">
+          <div className="flex items-center gap-1 text-[10px] font-bold">
+            <Eye size={12} /> {currentViews}
+          </div>
+          <button
+            onClick={() => toggleAction("like")}
+            disabled={likeMutation.isPending}
+            className={`flex items-center gap-1.5 text-[10px] font-bold hover:text-red-500 transition-all duration-300 disabled:opacity-50 px-2 py-0.5 rounded-sm border ${
+              currentIsLiked
+                ? "text-red-600 bg-red-50 border-red-100"
+                : "border-transparent"
+            }`}
+          >
+            <Heart
+              size={12}
+              className={`transition-all duration-300 ${
+                currentIsLiked ? "fill-current scale-110" : ""
+              }`}
+            />{" "}
+            <RollingNumber value={currentLikes} direction={currentIsLiked ? "up" : "down"} />
+          </button>
+          <button
+            onClick={() => toggleAction("save")}
+            disabled={saveMutation.isPending}
+            className={`flex items-center gap-1.5 text-[10px] font-bold hover:text-blue-500 transition-all duration-300 disabled:opacity-50 px-2 py-0.5 rounded-sm border ${
+              currentIsSaved
+                ? "text-blue-600 bg-blue-50 border-blue-100"
+                : "border-transparent"
+            }`}
+          >
+            <Bookmark
+              size={12}
+              className={`transition-all duration-300 ${
+                currentIsSaved ? "fill-current scale-110" : ""
+              }`}
+            />{" "}
+            <RollingNumber value={currentSaves} direction={currentIsSaved ? "up" : "down"} />
+          </button>
+        </div>
+
+        <Link
+          to="/post/$postId"
+          params={{ postId: id.toString() }}
+          className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 hover:text-zinc-900 flex items-center gap-1"
+        >
+          Access Record <ArrowRight size={12} />
+        </Link>
+      </div>
+    </motion.div>
   );
 }
+
+        

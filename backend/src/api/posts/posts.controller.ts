@@ -3,7 +3,41 @@ import type { Request, Response } from "express";
 import { db } from "../../db/index.js";
 import { usersTable } from "../../db/schema/users.js";
 import type { AuthRequest } from "../../middleware/auth.middleware.js";
-import { createPost, deletePost, updatePost } from "./posts.service.js";
+import {
+  createPost,
+  deletePost,
+  getPostById,
+  recordView,
+  updatePost,
+} from "./posts.service.js";
+
+export const getById = async (req: Request, res: Response) => {
+  try {
+    const postId = Number(req.params.postId);
+    const userId = (req as any).user?.id;
+    const post = await getPostById(postId, userId);
+
+    if (!post) {
+      return res.status(404).json({ message: "Post not found" });
+    }
+
+    res.json(post);
+  } catch (err: any) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+export const handleViewPost = async (req: Request, res: Response) => {
+  try {
+    const postId = Number(req.params.postId);
+    const userId = (req as any).user?.id;
+
+    await recordView(postId, userId, req.ip);
+    res.status(200).json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ message: err.message });
+  }
+};
 
 export const create = async (req: AuthRequest, res: Response) => {
   const userId = req.user?.id;

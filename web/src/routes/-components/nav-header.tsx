@@ -75,7 +75,7 @@ const NavHeader = () => {
               >
                 <Avatar className="size-8 border">
                   <AvatarImage
-                    src={user.image || "https://github.com/shadcn.png"}
+                    src={user.image || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=random`}
                     className="object-cover"
                   />
                   <AvatarFallback className="uppercase">

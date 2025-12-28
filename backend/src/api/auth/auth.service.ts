@@ -1,10 +1,11 @@
 import { eq } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { emailVerificationTokensTable } from "../../db/schema/email-verification.js";
-import { usersTable } from "../../db/schema/index.js";
+import { usersTable } from "../../db/schema/users.js";
 import { generateEmailVerificationToken } from "../../utils/email-token.js";
 import { sendVerificationEmail } from "../../utils/email.js";
 import { comparePassword, hashPassword } from "../../utils/hash.js";
+import { signUrl } from "../../utils/s3.js";
 
 export const registerUser = async (
   username: string,
@@ -35,7 +36,13 @@ export const registerUser = async (
     expiresAt: new Date(Date.now() + 1000 * 60 * 60 * 24), // 24h
   });
 
-  await sendVerificationEmail(user.email, token);
+  try {
+    await sendVerificationEmail(user.email, token);
+  } catch (emailError) {
+    console.error("Failed to send verification email:", emailError);
+    // We don't want to fail registration if email fails, 
+    // but in a real app we might want to inform the user or queue it.
+  }
 
   return user;
 };
@@ -62,12 +69,18 @@ export const authenticateUser = async (email: string, password: string) => {
 };
 
 export const getUserById = async (userId: number) => {
-  return db.query.usersTable.findFirst({
+  const user = await db.query.usersTable.findFirst({
     where: eq(usersTable.id, userId),
     columns: {
       passwordHash: false, // never expose
     },
   });
+
+  if (user && user.image) {
+    user.image = await signUrl(user.image);
+  }
+
+  return user;
 };
 
 export const resendVerificationEmail = async (email: string) => {

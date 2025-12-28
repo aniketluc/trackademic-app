@@ -1,4 +1,3 @@
-import { useRef, type ChangeEvent } from "react";
 import CreatePostDialog from "@/components/createpost-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -6,7 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUser } from "@/hooks/use-user";
 import { api } from "@/lib/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   CheckCircle2,
   Clock,
@@ -24,7 +23,9 @@ import {
   MoreVertical,
   Pencil,
   Trash2,
+  UserIcon,
 } from "lucide-react";
+import { useRef, type ChangeEvent } from "react";
 import { Area, AreaChart, ResponsiveContainer } from "recharts";
 
 export const Route = createFileRoute("/_app/profile/$username")({
@@ -64,6 +65,7 @@ function ProfilePage() {
       return response.data;
     },
     onSuccess: (updatedUser) => {
+      console.log("Avatar upload successful. URL:", updatedUser.image);
       queryClient.setQueryData(
         ["profile", `@${currentUser?.username}`],
         (old: any) => {
@@ -71,7 +73,9 @@ function ProfilePage() {
           return { ...old, user: { ...old.user, image: updatedUser.image } };
         }
       );
-      queryClient.invalidateQueries({ queryKey: ["me"] });
+      queryClient.setQueryData(["me"], (old: any) =>
+        old ? { ...old, image: updatedUser.image } : old
+      );
     },
   });
 
@@ -89,14 +93,20 @@ function ProfilePage() {
   } = useQuery({
     queryKey: ["profile", username],
     queryFn: async () => {
-      // Sanitize username just in case the router captures the @
       const cleanUsername = username.startsWith("@")
         ? username.substring(1)
         : username;
-      const response = await api.get(`/profile/${cleanUsername}`);
+
+      const isMe = currentUser?.username === cleanUsername;
+      const endpoint = isMe ? "/profile/me" : `/profile/${cleanUsername}`;
+
+      const response = await api.get(endpoint);
       return response.data;
     },
+    enabled: !!currentUser, // Wait for current user to be loaded
     retry: 1,
+    staleTime: 1000 * 60 * 5, // 5 minutes
+    refetchOnWindowFocus: false,
   });
 
   const handleLogout = () => {
@@ -147,6 +157,8 @@ function ProfilePage() {
   const { user: profileUser, posts } = profileData;
   const isOwnProfile = currentUser?.username === profileUser.username;
 
+  console.log(profileUser.image);
+
   return (
     <main className="min-h-screen bg-[#FDFDFC] text-foreground font-sans">
       <div className="max-w-6xl mx-auto px-6 py-12">
@@ -156,7 +168,12 @@ function ProfilePage() {
             <div className="aspect-square bg-zinc-100 border border-zinc-200 relative group">
               <Avatar className="w-full h-full rounded-none">
                 <AvatarImage
-                  src={profileUser.image || "https://github.com/shadcn.png"}
+                  src={
+                    profileUser.image ||
+                    `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                      profileUser.name
+                    )}&background=random`
+                  }
                   className="object-cover"
                 />
                 <AvatarFallback className="rounded-none font-serif italic text-4xl uppercase">
@@ -205,23 +222,32 @@ function ProfilePage() {
 
                 <div className="flex items-center gap-6 text-[10px] font-bold text-zinc-600 uppercase tracking-tighter">
                   <span className="flex items-center gap-1">
-                    <MapPin size={12} /> {profileUser.location || "Unknown Location"}
+                    <MapPin size={12} />{" "}
+                    {profileUser.location || "Unknown Location"}
                   </span>
                   <span className="flex items-center gap-1">
-                    {getLastActiveText(profileUser.lastActiveAt) === "Online" ? (
+                    {getLastActiveText(profileUser.lastActiveAt) ===
+                    "Online" ? (
                       <div className="size-2 rounded-full bg-emerald-500 animate-pulse" />
                     ) : (
                       <Clock size={12} />
                     )}
-                    {getLastActiveText(profileUser.lastActiveAt) === "Online" ? (
+                    {getLastActiveText(profileUser.lastActiveAt) ===
+                    "Online" ? (
                       <span className="text-emerald-600 font-bold">Online</span>
                     ) : (
-                      `Last active: ${getLastActiveText(profileUser.lastActiveAt)}`
+                      `Last active: ${getLastActiveText(
+                        profileUser.lastActiveAt
+                      )}`
                     )}
                   </span>
                   {/* VIEWER ACTIVITY */}
                   <span className="flex items-center gap-1 text-emerald-500 bg-emerald-50 px-2 py-0.5">
                     <Eye size={12} /> 3 Peers viewing profile
+                  </span>
+                  <span className="flex items-center gap-1 text-zinc-500 bg-zinc-100 px-2 py-0.5">
+                    <UserIcon size={12} /> {profileUser.connections || 0}{" "}
+                    Connections
                   </span>
                 </div>
               </div>
@@ -293,7 +319,9 @@ function ProfilePage() {
                   ))
                 ) : (
                   <div className="py-12 text-center text-zinc-400">
-                    <p className="text-sm italic font-serif">No publications yet.</p>
+                    <p className="text-sm italic font-serif">
+                      No publications yet.
+                    </p>
                   </div>
                 )}
               </TabsContent>
@@ -398,7 +426,9 @@ function ManageablePost({
       await api.delete(`/posts/${post.id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["profile", `@${user?.username}`] });
+      queryClient.invalidateQueries({
+        queryKey: ["profile", `@${user?.username}`],
+      });
     },
   });
 
@@ -459,9 +489,11 @@ function ManageablePost({
         )}
       </div>
 
-      <h3 className="text-xl font-serif italic font-medium leading-tight group-hover:text-zinc-500 transition-colors cursor-pointer decoration-zinc-200 underline-offset-8">
-        {post.title}
-      </h3>
+      <Link to="/post/$postId" params={{ postId: post.id.toString() }}>
+        <h3 className="text-xl font-serif italic font-medium leading-tight group-hover:text-zinc-500 transition-colors cursor-pointer decoration-zinc-200 underline-offset-8">
+          {post.title}
+        </h3>
+      </Link>
 
       {post.description && (
         <p className="text-sm text-zinc-600 leading-relaxed line-clamp-3">
@@ -484,9 +516,7 @@ function ManageablePost({
 function MiniChart() {
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <AreaChart
-        data={[{ v: 10 }, { v: 30 }, { v: 15 }, { v: 50 }, { v: 25 }]}
-      >
+      <AreaChart data={[{ v: 10 }, { v: 30 }, { v: 15 }, { v: 50 }, { v: 25 }]}>
         <Area
           type="monotone"
           dataKey="v"

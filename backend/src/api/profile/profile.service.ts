@@ -1,30 +1,35 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { postsTable } from "../../db/schema/posts.js";
 import { usersTable } from "../../db/schema/users.js";
+import { followsTable } from "../../db/schema/follows.js";
+import { signUrl } from "../../utils/s3.js";
 
 export const getMyProfile = async (userId: number) => {
-  const user = await db.query.usersTable.findFirst({
-    where: eq(usersTable.id, userId),
-    columns: {
-      id: true,
-      username: true,
-      name: true,
-      email: true,
-      image: true,
-      createdAt: true,
-      location: true,
-      lastActiveAt: true,
-    },
-  });
+  const [userWithFollowers] = await db
+    .select({
+      id: usersTable.id,
+      username: usersTable.username,
+      name: usersTable.name,
+      email: usersTable.email,
+      image: usersTable.image,
+      createdAt: usersTable.createdAt,
+      location: usersTable.location,
+      lastActiveAt: usersTable.lastActiveAt,
+      connections: sql<number>`(SELECT COUNT(*) FROM ${followsTable} f WHERE f.following_id = ${usersTable.id})`,
+    })
+    .from(usersTable)
+    .where(eq(usersTable.id, userId))
+    .limit(1);
 
-  if (!user) throw new Error("User not found");
+  if (!userWithFollowers) throw new Error("User not found");
+
+  if (userWithFollowers.image) {
+    userWithFollowers.image = await signUrl(userWithFollowers.image);
+  }
 
   const posts = await db.query.postsTable.findMany({
-    where: and(
-      eq(postsTable.authorId, userId),
-      eq(postsTable.isDeleted, false)
-    ),
+    where: and(eq(postsTable.authorId, userId), eq(postsTable.isDeleted, false)),
     orderBy: desc(postsTable.createdAt),
   });
 
@@ -36,33 +41,39 @@ export const getMyProfile = async (userId: number) => {
   };
 
   return {
-    user,
+    user: userWithFollowers,
     stats,
     posts,
   };
 };
 
 export const getPublicProfile = async (username: string) => {
-  const user = await db.query.usersTable.findFirst({
-    where: eq(usersTable.username, username),
-    columns: {
-      id: true,
-      username: true,
-      name: true,
-      image: true,
-      createdAt: true,
-      isEmailVerified: true,
-      role: true,
-      location: true,
-      lastActiveAt: true,
-    },
-  });
+  const [userWithFollowers] = await db
+    .select({
+      id: usersTable.id,
+      username: usersTable.username,
+      name: usersTable.name,
+      image: usersTable.image,
+      createdAt: usersTable.createdAt,
+      isEmailVerified: usersTable.isEmailVerified,
+      role: usersTable.role,
+      location: usersTable.location,
+      lastActiveAt: usersTable.lastActiveAt,
+      connections: sql<number>`(SELECT COUNT(*) FROM ${followsTable} f WHERE f.following_id = ${usersTable.id})`,
+    })
+    .from(usersTable)
+    .where(eq(usersTable.username, username))
+    .limit(1);
 
-  if (!user) throw new Error("User not found");
+  if (!userWithFollowers) throw new Error("User not found");
+
+  if (userWithFollowers.image) {
+    userWithFollowers.image = await signUrl(userWithFollowers.image);
+  }
 
   const posts = await db.query.postsTable.findMany({
     where: and(
-      eq(postsTable.authorId, user.id),
+      eq(postsTable.authorId, userWithFollowers.id),
       eq(postsTable.visibility, "public"),
       eq(postsTable.isDeleted, false)
     ),
@@ -70,7 +81,7 @@ export const getPublicProfile = async (username: string) => {
   });
 
   return {
-    user,
+    user: userWithFollowers,
     posts,
   };
 };
@@ -82,5 +93,9 @@ export const updateProfileImage = async (userId: number, imageUrl: string) => {
     .where(eq(usersTable.id, userId))
     .returning();
   
+  if (updated && updated.image) {
+    updated.image = await signUrl(updated.image);
+  }
+
   return updated;
 };

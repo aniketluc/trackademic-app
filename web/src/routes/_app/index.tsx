@@ -1,5 +1,7 @@
 import { Button } from "@/components/ui/button";
-import { createFileRoute } from "@tanstack/react-router";
+import { api } from "@/lib/api";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Bookmark,
   Eye,
@@ -8,15 +10,46 @@ import {
   Heart,
   Plus,
   TrendingUp,
+  User as UserIcon,
 } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react"; // Add this import
-import { useState } from "react";
+import { useEffect } from "react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { RollingNumber } from "@/components/ui/rolling-number";
+import { motion } from "motion/react";
+import { useDispatch, useSelector } from "react-redux";
+import type { RootState } from "@/store";
+import { initializePost, toggleLike, toggleSave } from "@/store/interactions-slice";
 
 export const Route = createFileRoute("/_app/")({
   component: HomeComponent,
 });
 
 export default function HomeComponent() {
+  const { data: posts, isPending } = useQuery({
+    queryKey: ["posts"],
+    queryFn: async () => {
+      // In a real app, you'd have a specific feed endpoint
+      // For now, let's assume there's an explore or all posts endpoint
+      const response = await api.get("/explore"); // Based on project structure
+      return response.data;
+    },
+    refetchOnWindowFocus: false,
+    staleTime: 1000 * 60 * 5, // 5 minutes
+  });
+
+  const { data: trendingPost } = useQuery({
+    queryKey: ["trending"],
+    queryFn: async () => {
+      const response = await api.get("/explore/trending");
+      return response.data;
+    },
+  });
+
   return (
     <main className="min-h-screen bg-[#F9F9F8] dark:bg-zinc-950 text-zinc-900">
       <div className="max-w-6xl mx-auto px-4 py-8">
@@ -36,7 +69,9 @@ export default function HomeComponent() {
                   icon={<FileSearch size={16} />}
                   label="Peer Review"
                 />
-                <ShortcutButton icon={<Bookmark size={16} />} label="Library" />
+                <Link to="/library">
+                  <ShortcutButton icon={<Bookmark size={16} />} label="Library" />
+                </Link>
               </nav>
             </section>
 
@@ -73,51 +108,69 @@ export default function HomeComponent() {
                 </span>
               </div>
 
-              <div className="group cursor-pointer border-l-2 border-zinc-900 pl-6 py-2 hover:bg-zinc-100/50 transition-colors">
-                <span className="text-[10px] font-bold text-blue-600 uppercase tracking-tighter mb-2 block">
-                  Computer Science / AI
-                </span>
-                <h3 className="font-serif text-2xl leading-tight mb-2 group-hover:underline decoration-1 underline-offset-4">
-                  Transformer-based Architectures in Protein Folding: A
-                  Longitudinal Meta-Analysis
-                </h3>
-                <div className="flex items-center gap-4 text-xs text-zinc-500">
-                  <span className="font-medium text-zinc-900 underline underline-offset-2">
-                    Dr. Aris Thorne
-                  </span>
-                  <span>•</span>
-                  <span>89 Citations</span>
+              {trendingPost ? (
+                <Link
+                  to="/post/$postId"
+                  params={{ postId: trendingPost.id.toString() }}
+                >
+                  <div className="group cursor-pointer border-l-2 border-zinc-900 pl-6 py-2 hover:bg-zinc-100/50 transition-colors">
+                    <span className="text-[10px] font-bold text-blue-600 uppercase tracking-tighter mb-2 block">
+                      {trendingPost.type}
+                    </span>
+                    <h3 className="font-serif text-2xl leading-tight mb-2 group-hover:underline decoration-1 underline-offset-4">
+                      {trendingPost.title}
+                    </h3>
+                    <div className="flex items-center gap-4 text-xs text-zinc-500">
+                      <span className="font-medium text-zinc-900 underline underline-offset-2">
+                        {trendingPost.author?.name}
+                      </span>
+                      <span>•</span>
+                      <span>{trendingPost.interactions} Interactions</span>
+                    </div>
+                  </div>
+                </Link>
+              ) : (
+                <div className="text-sm text-zinc-400 italic">
+                  Analyzing global trends...
                 </div>
-              </div>
+              )}
             </section>
 
             <div className="h-px bg-zinc-200 w-full" />
 
             {/* MAIN FEED - Animated Scroll List */}
             <section className="space-y-12">
-              <FeedItem
-                author="Dr. Sarah Chen"
-                dept="IT / Cybersecurity"
-                time="2h ago"
-                title="Decentralized Identity Protocols in Peer-to-Peer Scholar Networks"
-                abstract="This paper explores the integration of zero-knowledge proofs within institutional identity management systems to ensure researcher anonymity during peer review..."
-              />
-
-              <FeedItem
-                author="Dr. Sarah Chen"
-                dept="IT / Cybersecurity"
-                time="2h ago"
-                title="Decentralized Identity Protocols in Peer-to-Peer Scholar Networks"
-                abstract="This paper explores the integration of zero-knowledge proofs within institutional identity management systems to ensure researcher anonymity during peer review..."
-              />
-
-              <FeedItem
-                author="Dr. Sarah Chen"
-                dept="IT / Cybersecurity"
-                time="2h ago"
-                title="Decentralized Identity Protocols in Peer-to-Peer Scholar Networks"
-                abstract="This paper explores the integration of zero-knowledge proofs within institutional identity management systems to ensure researcher anonymity during peer review..."
-              />
+              {isPending ? (
+                <div className="flex flex-col items-center py-20 space-y-4">
+                  <Loader2 className="animate-spin text-zinc-300" />
+                  <p className="text-[10px] uppercase font-bold text-zinc-400 tracking-widest">
+                    Accessing Repository...
+                  </p>
+                </div>
+              ) : posts && posts.length > 0 ? (
+                posts.map((post: any) => (
+                  <FeedItem
+                    key={post.id}
+                    id={post.id}
+                    author={post.author}
+                    dept={post.type}
+                    time={new Date(post.createdAt).toLocaleDateString()}
+                    title={post.title}
+                    abstract={post.description}
+                    initialLikes={post.stats?.likes || 0}
+                    initialSaves={post.stats?.saves || 0}
+                    initialViews={post.stats?.views || 0}
+                    isLiked={post.isLiked}
+                    isSaved={post.isSaved}
+                  />
+                ))
+              ) : (
+                <div className="text-center py-20">
+                  <p className="text-zinc-500 italic font-serif">
+                    The archive is currently empty.
+                  </p>
+                </div>
+              )}
             </section>
           </div>
 
@@ -150,7 +203,6 @@ export default function HomeComponent() {
   );
 }
 
-// SUB-COMPONENTS
 function ShortcutButton({
   icon,
   label,
@@ -185,106 +237,202 @@ function Metric({ label, value }: { label: string; value: string }) {
   );
 }
 
-function FeedItem({ author, dept, time, title, abstract }: any) {
-  // States to track both counts and "active" status
-  const [likeState, setLikeState] = useState({
-    count: 128,
-    active: false,
-    dir: "up" as "up" | "down",
-  });
-  const [saveState, setSaveState] = useState({
-    count: 45,
-    active: false,
-    dir: "up" as "up" | "down",
-  });
-  const views = 902;
+function FeedItem({
+  id,
+  author,
+  dept,
+  time,
+  title,
+  abstract,
+  initialLikes,
+  initialSaves,
+  initialViews,
+  isLiked,
+  isSaved,
+}: any) {
+  const dispatch = useDispatch();
+  
+  const interaction = useSelector((state: RootState) => state.interactions[id]);
 
-  const toggleAction = (
-    state: { count: number; active: boolean; dir: "up" | "down" },
-    setter: React.Dispatch<
-      React.SetStateAction<{
-        count: number;
-        active: boolean;
-        dir: "up" | "down";
-      }>
-    >
-  ) => {
-    if (state.active) {
-      // Revert action (Slide Down)
-      setter({ count: state.count - 1, active: false, dir: "down" });
+  useEffect(() => {
+    dispatch(initializePost({
+      id,
+      isLiked,
+      isSaved,
+      likes: Number(initialLikes),
+      saves: Number(initialSaves),
+      views: Number(initialViews)
+    }));
+  }, [dispatch, id, isLiked, isSaved, initialLikes, initialSaves, initialViews]);
+
+  const currentLikes = interaction?.likesCount ?? Number(initialLikes);
+  const currentSaves = interaction?.savesCount ?? Number(initialSaves);
+  const currentIsLiked = interaction?.isLiked ?? isLiked;
+  const currentIsSaved = interaction?.isSaved ?? isSaved;
+  const currentViews = interaction?.viewsCount ?? Number(initialViews);
+
+  const likeMutation = useMutation({
+    mutationFn: async () => {
+      const response = await api.post(`/actions/like/${id}`);
+      return response.data;
+    },
+  });
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      const response = await api.post(`/actions/save/${id}`);
+      return response.data;
+    },
+  });
+
+  const toggleAction = (action: "like" | "save") => {
+    if (action === "like") {
+      dispatch(toggleLike(id));
+      likeMutation.mutate();
     } else {
-      // Perform action (Slide Up)
-      setter({ count: state.count + 1, active: true, dir: "up" });
+      dispatch(toggleSave(id));
+      saveMutation.mutate();
     }
   };
 
   return (
     <motion.div
-      // Animation logic
       initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-50px" }}
-      transition={{ duration: 0.6, ease: [0.215, 0.61, 0.355, 1] }} // "Cubic-out" for satisfying snap
+      transition={{ duration: 0.6, ease: [0.215, 0.61, 0.355, 1] }}
       className="space-y-4 group border-b pb-12 last:border-0"
     >
       <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-zinc-400">
         <div className="flex gap-2 items-center">
-          <span className="text-zinc-900">{author}</span>
+          <Popover>
+            <PopoverTrigger asChild>
+              <button className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+                <Avatar className="h-6 w-6 border border-zinc-200">
+                  <AvatarImage
+                    src={author?.image}
+                    alt={author?.name}
+                    className="object-cover"
+                  />
+                  <AvatarFallback>
+                    <UserIcon className="h-3 w-3 text-zinc-400" />
+                  </AvatarFallback>
+                </Avatar>
+                <span className="text-zinc-900 hover:underline">
+                  {author?.name || "Anonymous"}
+                </span>
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className="w-80" align="start">
+              <div className="flex gap-4">
+                <Avatar className="h-12 w-12 border border-zinc-200">
+                  <AvatarImage
+                    src={author?.image}
+                    alt={author?.name}
+                    className="object-cover"
+                  />
+                  <AvatarFallback>
+                    <UserIcon className="h-6 w-6 text-zinc-400" />
+                  </AvatarFallback>
+                </Avatar>
+                <div className="space-y-1">
+                  <h4 className="text-sm font-semibold">{author?.name}</h4>
+                  <p className="text-xs text-muted-foreground">
+                    @{author?.username}
+                  </p>
+                  <div className="flex items-center pt-2">
+                    <span className="text-xs text-muted-foreground">
+                      <span className="font-bold text-foreground">1.2k</span>{" "}
+                      Connections
+                    </span>
+                  </div>
+                  <div className="pt-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-7 text-xs w-full"
+                      asChild
+                    >
+                      <Link
+                        to="/profile/$username"
+                        params={{ username: author?.username || "unknown" }}
+                      >
+                        View Profile
+                      </Link>
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
           <span>/</span>
           <span>{dept}</span>
         </div>
         <span>{time}</span>
       </div>
-      <h3 className="font-serif text-2xl group-hover:text-blue-900 transition-colors cursor-pointer leading-tight">
-        {title}
-      </h3>
+      <Link to="/post/$postId" params={{ postId: id.toString() }}>
+        <h3 className="font-serif text-2xl group-hover:text-blue-900 transition-colors cursor-pointer leading-tight">
+          {title}
+        </h3>
+      </Link>
       <p className="text-sm text-zinc-600 leading-relaxed line-clamp-3 font-serif italic">
         "{abstract}"
       </p>
       <div className="flex justify-between pt-2">
         <div className="flex gap-2">
-          <button className="text-[10px] font-bold uppercase tracking-widest hover:text-zinc-900 text-zinc-400 border-b border-transparent hover:border-zinc-900 pb-1 transition-all">
-            Read Abstract
-          </button>
+          <Link
+            to="/post/$postId"
+            params={{ postId: id.toString() }}
+            className="text-[10px] font-bold uppercase tracking-widest hover:text-zinc-900 text-zinc-400 border-b border-transparent hover:border-zinc-900 pb-1 transition-all"
+          >
+            Read Record
+          </Link>
           <button className="text-[10px] font-bold uppercase tracking-widest hover:text-zinc-900 text-zinc-400 border-b border-transparent hover:border-zinc-900 pb-1 transition-all">
             Cite
           </button>
         </div>
         <div className="flex items-center gap-4 select-none">
-          {/* LIKE TOGGLE */}
           <button
-            onClick={() => toggleAction(likeState, setLikeState)}
-            className="group flex items-center gap-1.5 transition-colors"
+            onClick={() => toggleAction("like")}
+            disabled={likeMutation.isPending}
+            className={`group flex items-center gap-1.5 transition-all duration-300 disabled:opacity-50 px-2 py-0.5 rounded-sm border ${
+              currentIsLiked
+                ? "text-red-600 bg-red-50 border-red-100"
+                : "text-zinc-400 border-transparent hover:bg-zinc-100"
+            }`}
           >
             <Heart
               className={`size-4 transition-all duration-300 ${
-                likeState.active
-                  ? "text-red-500 fill-red-500 scale-110"
-                  : "text-zinc-400 group-hover:text-red-400"
+                currentIsLiked
+                  ? "fill-current scale-110"
+                  : "group-hover:text-red-400"
               }`}
             />
-            <RollingNumber value={likeState.count} direction={likeState.dir} />
+            <RollingNumber value={currentLikes} direction={currentIsLiked ? "up" : "down"} />
           </button>
 
-          {/* SAVE TOGGLE */}
           <button
-            onClick={() => toggleAction(saveState, setSaveState)}
-            className="group flex items-center gap-1.5 transition-colors"
+            onClick={() => toggleAction("save")}
+            disabled={saveMutation.isPending}
+            className={`group flex items-center gap-1.5 transition-all duration-300 disabled:opacity-50 px-2 py-0.5 rounded-sm border ${
+              currentIsSaved
+                ? "text-blue-600 bg-blue-50 border-blue-100"
+                : "text-zinc-400 border-transparent hover:bg-zinc-100"
+            }`}
           >
             <Bookmark
               className={`size-4 transition-all duration-300 ${
-                saveState.active
-                  ? "text-blue-500 fill-blue-500 scale-110"
-                  : "text-zinc-400 group-hover:text-blue-400"
+                currentIsSaved
+                  ? "fill-current scale-110"
+                  : "group-hover:text-blue-400"
               }`}
             />
-            <RollingNumber value={saveState.count} direction={saveState.dir} />
+            <RollingNumber value={currentSaves} direction={currentIsSaved ? "up" : "down"} />
           </button>
 
-          {/* VIEWS (STATIC) */}
           <div className="flex items-center gap-1.5">
             <Eye className="size-4 text-zinc-400" />
-            <RollingNumber value={views} direction="up" />
+            <RollingNumber value={currentViews} direction="up" />
           </div>
         </div>
       </div>
@@ -292,55 +440,21 @@ function FeedItem({ author, dept, time, title, abstract }: any) {
   );
 }
 
-function AnimatedDigit({
-  digit,
-  direction,
-}: {
-  digit: string;
-  direction: "up" | "down";
-}) {
+function Loader2({ className }: { className?: string }) {
   return (
-    <div className="relative h-[14px] w-[7px] overflow-hidden">
-      <AnimatePresence mode="popLayout" initial={false}>
-        <motion.span
-          key={digit}
-          initial={{ y: direction === "up" ? 14 : -14, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: direction === "up" ? -14 : 14, opacity: 0 }}
-          transition={{
-            type: "spring",
-            stiffness: 400,
-            damping: 30,
-            mass: 0.8,
-          }}
-          className="absolute inset-0 flex items-center justify-center text-[11px] font-bold leading-none text-zinc-600 tabular-nums"
-        >
-          {digit}
-        </motion.span>
-      </AnimatePresence>
-    </div>
-  );
-}
-
-function RollingNumber({
-  value,
-  direction,
-}: {
-  value: number;
-  direction: "up" | "down";
-}) {
-  return (
-    <div className="flex">
-      {value
-        .toString()
-        .split("")
-        .map((digit, i) => (
-          <AnimatedDigit
-            key={`${i}-${digit}`}
-            digit={digit}
-            direction={direction}
-          />
-        ))}
-    </div>
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+    </svg>
   );
 }

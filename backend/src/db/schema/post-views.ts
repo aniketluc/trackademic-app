@@ -1,4 +1,5 @@
 import { integer, pgTable, timestamp, varchar } from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
 import { postsTable } from "./posts";
 import { usersTable } from "./users";
 
@@ -15,3 +16,14 @@ export const postViewsTable = pgTable("post_views", {
 
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
+
+export const postViewsRelations = relations(postViewsTable, ({ one }) => ({
+  post: one(postsTable, {
+    fields: [postViewsTable.postId],
+    references: [postsTable.id],
+  }),
+  user: one(usersTable, {
+    fields: [postViewsTable.userId],
+    references: [usersTable.id],
+  }),
+}));

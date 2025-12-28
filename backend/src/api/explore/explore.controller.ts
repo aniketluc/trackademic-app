@@ -1,16 +1,18 @@
-import { Request, Response } from "express";
-import { getExplorePosts } from "./explore.service.js";
+import { Response } from "express";
+import { AuthRequest } from "../../middleware/auth.middleware.js";
+import { getExplorePosts, getTrendingPost } from "./explore.service.js";
 
-export const explore = async (req: Request, res: Response) => {
-  const page = Number(req.query.page ?? 1);
-  const limit = Number(req.query.limit ?? 10);
+export const explore = async (req: AuthRequest, res: Response) => {
+  const page = Number(req.query.page) || 1;
+  const limit = Number(req.query.limit) || 10;
+  const userId = req.user?.id;
 
-  const posts = await getExplorePosts(page, limit);
+  const posts = await getExplorePosts(page, limit, userId);
 
-  res.json({
-    page,
-    limit,
-    count: posts.length,
-    posts,
-  });
+  res.json(posts);
+};
+
+export const getTrending = async (req: AuthRequest, res: Response) => {
+  const post = await getTrendingPost();
+  res.json(post);
 };

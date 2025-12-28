@@ -1,21 +1,88 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Microscope } from "lucide-react";
+import { api, isAuthenticated } from "@/lib/api";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation } from "@tanstack/react-query";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { AxiosError } from "axios";
+import { ArrowLeft, CheckCircle2, Loader2, Microscope } from "lucide-react";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
 
 export const Route = createFileRoute("/(auth)/register")({
+  beforeLoad: () => {
+    if (isAuthenticated()) {
+      throw redirect({
+        to: "/",
+      });
+    }
+  },
   component: RegisterComponent,
 });
 
+const registerSchema = z.object({
+  name: z.string().min(2, "Name must be at least 2 characters"),
+  username: z.string().min(3, "Username must be at least 3 characters"),
+  email: z.string().email("Invalid email address"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+});
+
+type RegisterFormData = z.infer<typeof registerSchema>;
+
 function RegisterComponent() {
+  const [isSuccess, setIsSuccess] = useState(false);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<RegisterFormData>({
+    resolver: zodResolver(registerSchema as any),
+  });
+
+  const {
+    mutate: registerUser,
+    isPending,
+    error,
+  } = useMutation({
+    mutationFn: async (data: RegisterFormData) => {
+      const response = await api.post("/auth/register", data);
+      return response.data;
+    },
+    onSuccess: () => {
+      setIsSuccess(true);
+    },
+  });
+
+  const onSubmit = (data: RegisterFormData) => {
+    registerUser(data);
+  };
+
+  if (isSuccess) {
+    return (
+      <div className="min-h-screen w-full flex items-center justify-center bg-[#F9F9F8] dark:bg-zinc-950 p-8">
+        <div className="max-w-md w-full text-center space-y-6">
+          <div className="flex justify-center">
+            <div className="size-16 rounded-full bg-green-100 flex items-center justify-center text-green-600">
+              <CheckCircle2 className="size-8" />
+            </div>
+          </div>
+          <h2 className="text-3xl font-serif font-medium">
+            Registration Initiated
+          </h2>
+          <p className="text-muted-foreground">
+            A verification protocol has been sent to your institutional email.
+            Please verify your credentials to access the system.
+          </p>
+          <Button asChild className="w-full">
+            <Link to="/login">Return to Login</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen w-full flex flex-col md:flex-row bg-[#F9F9F8] dark:bg-zinc-950">
       {/* Left Side: Branding & Quote */}
@@ -68,7 +135,14 @@ function RegisterComponent() {
             </p>
           </div>
 
-          <form className="space-y-6">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+            {error && (
+              <div className="p-3 text-sm text-red-500 bg-red-50 border border-red-200 rounded-md">
+                {(error as AxiosError<{ message: string }>).response?.data
+                  ?.message || "Registration failed"}
+              </div>
+            )}
+
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label
@@ -81,7 +155,11 @@ function RegisterComponent() {
                   id="name"
                   placeholder="Dr. Jane Doe"
                   className="rounded-none border-x-0 border-t-0 border-b-2 bg-transparent px-0 focus-visible:ring-0 focus-visible:border-zinc-900 transition-all placeholder:text-zinc-300 shadow-none"
+                  {...register("name")}
                 />
+                {errors.name && (
+                  <p className="text-xs text-red-500">{errors.name.message}</p>
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label
@@ -94,7 +172,13 @@ function RegisterComponent() {
                   id="username"
                   placeholder="jdoe_res"
                   className="rounded-none border-x-0 border-t-0 border-b-2 bg-transparent px-0 focus-visible:ring-0 focus-visible:border-zinc-900 transition-all placeholder:text-zinc-300 shadow-none"
+                  {...register("username")}
                 />
+                {errors.username && (
+                  <p className="text-xs text-red-500">
+                    {errors.username.message}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -110,30 +194,11 @@ function RegisterComponent() {
                 type="email"
                 placeholder="j.doe@university.edu"
                 className="rounded-none border-x-0 border-t-0 border-b-2 bg-transparent px-0 focus-visible:ring-0 focus-visible:border-zinc-900 transition-all placeholder:text-zinc-300 shadow-none"
+                {...register("email")}
               />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label
-                htmlFor="department"
-                className="text-xs font-semibold uppercase tracking-wider text-zinc-500"
-              >
-                Academic Department
-              </Label>
-              <Select>
-                <SelectTrigger className="rounded-none border-x-0 border-t-0 border-b-2 bg-transparent px-0 focus:ring-0 focus:border-zinc-900 shadow-none outline-none">
-                  <SelectValue placeholder="Select Division" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="CS">Computer Science (CS)</SelectItem>
-                  <SelectItem value="IT">
-                    Information Technology (IT)
-                  </SelectItem>
-                  <SelectItem value="AIDS">
-                    Artificial Intelligence & Data Science (AIDS)
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+              {errors.email && (
+                <p className="text-xs text-red-500">{errors.email.message}</p>
+              )}
             </div>
 
             <div className="space-y-1.5">
@@ -147,11 +212,23 @@ function RegisterComponent() {
                 id="password"
                 type="password"
                 className="rounded-none border-x-0 border-t-0 border-b-2 bg-transparent px-0 focus-visible:ring-0 focus-visible:border-zinc-900 transition-all shadow-none"
+                {...register("password")}
               />
+              {errors.password && (
+                <p className="text-xs text-red-500">
+                  {errors.password.message}
+                </p>
+              )}
             </div>
 
-            <Button className="w-full h-12 text-sm uppercase tracking-wide font-bold shadow-lg shadow-zinc-200">
-              Initialize Account
+            <Button
+              className="w-full h-12 text-sm uppercase tracking-wide font-bold shadow-lg shadow-zinc-200"
+              disabled={isPending}
+            >
+              {isPending ? (
+                <Loader2 className="mr-2 size-4 animate-spin" />
+              ) : null}
+              {isPending ? "Initializing..." : "Initialize Account"}
             </Button>
           </form>
 

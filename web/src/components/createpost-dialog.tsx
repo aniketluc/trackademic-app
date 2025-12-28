@@ -69,7 +69,7 @@ const itemVariants: Variants = {
 
 const postSchema = z.object({
   title: z.string().min(1, "Title is required"),
-  description: z.string().optional(),
+  description: z.string().min(1, "Abstract summary is required"),
   type: z.enum(["research", "achievement"]),
   visibility: z.enum(["public", "private"]),
 });
@@ -89,6 +89,7 @@ export default function CreatePostDialog({
 }: CreatePostDialogProps) {
   const [isOpen, setIsOpen] = React.useState(false);
   const [files, setFiles] = React.useState<File[]>([]);
+  const [fileError, setFileError] = React.useState<string | null>(null);
   const queryClient = useQueryClient();
   const { data: user } = useUser();
 
@@ -117,6 +118,7 @@ export default function CreatePostDialog({
         visibility: post?.visibility || "public",
       });
       setFiles([]);
+      setFileError(null);
     }
   }, [isOpen, post, reset]);
 
@@ -124,7 +126,7 @@ export default function CreatePostDialog({
     mutationFn: async (data: PostFormData) => {
       const formData = new FormData();
       formData.append("title", data.title);
-      if (data.description) formData.append("description", data.description);
+      formData.append("description", data.description);
       formData.append("type", data.type);
       formData.append("visibility", data.visibility);
 
@@ -173,13 +175,42 @@ export default function CreatePostDialog({
   });
 
   const handleUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFileError(null);
     if (e.target.files) {
-      const newFiles = Array.from(e.target.files);
-      setFiles((prev) => [...prev, ...newFiles]);
+      const incomingFiles = Array.from(e.target.files);
+      const allFiles = [...files, ...incomingFiles];
+
+      const pdfDocs = allFiles.filter(f => 
+        f.type === "application/pdf" || 
+        f.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      );
+      const images = allFiles.filter(f => f.type.startsWith("image/"));
+      const invalid = allFiles.filter(f => !pdfDocs.includes(f) && !images.includes(f));
+
+      if (invalid.length > 0) {
+        setFileError("Only PDF, DOCX, and images are allowed.");
+        return;
+      }
+
+      if (pdfDocs.length > 1) {
+        setFileError("Only 1 PDF/DOCX document is allowed.");
+        return;
+      }
+
+      if (images.length > 4) {
+        setFileError("Maximum 4 images allowed.");
+        return;
+      }
+
+      setFiles(allFiles);
     }
   };
 
   const onSubmit = (data: PostFormData) => {
+    if (files.length === 0) {
+      setFileError("At least one supporting document is required.");
+      return;
+    }
     mutation.mutate(data);
   };
 
@@ -365,6 +396,9 @@ export default function CreatePostDialog({
                   className="w-full leading-relaxed font-medium resize-none"
                   {...register("description")}
                 />
+                {errors.description && (
+                  <p className="text-xs text-red-500">{errors.description.message}</p>
+                )}
               </motion.div>
 
               <motion.div variants={itemVariants} className="space-y-2">
@@ -376,6 +410,7 @@ export default function CreatePostDialog({
                   <input
                     type="file"
                     multiple
+                    accept=".pdf,.docx,image/*"
                     className="absolute inset-0 opacity-0 cursor-pointer"
                     onChange={handleUpload}
                   />
@@ -390,8 +425,15 @@ export default function CreatePostDialog({
                         browse
                       </span>
                     </p>
+                    <p className="text-[10px] text-zinc-400">
+                      1 PDF/DOCX + Up to 4 Images
+                    </p>
                   </div>
                 </div>
+
+                {fileError && (
+                  <p className="text-xs text-red-500 font-medium">{fileError}</p>
+                )}
 
                 {/* COMPACT FILE LIST */}
                 {files.length > 0 && (

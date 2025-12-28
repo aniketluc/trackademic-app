@@ -6,7 +6,12 @@ import {
   timestamp,
   varchar,
 } from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
 import { usersTable } from "./users";
+import { postFilesTable } from "./post-files";
+import { postLikesTable } from "./post-likes";
+import { postSavesTable } from "./post-saves";
+import { postViewsTable } from "./post-views";
 
 export const postsTable = pgTable("posts", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
@@ -41,3 +46,14 @@ export const postsTable = pgTable("posts", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
+
+export const postsRelations = relations(postsTable, ({ one, many }) => ({
+  author: one(usersTable, {
+    fields: [postsTable.authorId],
+    references: [usersTable.id],
+  }),
+  files: many(postFilesTable),
+  likes: many(postLikesTable),
+  saves: many(postSavesTable),
+  views: many(postViewsTable),
+}));

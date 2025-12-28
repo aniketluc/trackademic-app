@@ -1,4 +1,4 @@
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createFileRoute } from "@tanstack/react-router";
@@ -73,6 +73,12 @@ export default function MessagesPage() {
           <header className="h-16 border-b border-border px-6 flex items-center justify-between bg-white/80 backdrop-blur-md sticky top-0 z-10">
             <div className="flex items-center gap-3">
               <Avatar className="size-9 border border-border">
+                <AvatarImage
+                  src={`https://ui-avatars.com/api/?name=${encodeURIComponent(
+                    selectedPeer
+                  )}&background=random`}
+                  className="object-cover"
+                />
                 <AvatarFallback className="bg-primary/5 text-primary text-xs font-bold uppercase">
                   {selectedPeer.charAt(4)}
                 </AvatarFallback>
@@ -161,6 +167,12 @@ function ChatThread({ name, lastMsg, time, active, isVerified, onClick }: any) {
       }`}
     >
       <Avatar className="size-12 shrink-0 border border-border/50 shadow-sm">
+        <AvatarImage
+          src={`https://ui-avatars.com/api/?name=${encodeURIComponent(
+            name
+          )}&background=random`}
+          className="object-cover"
+        />
         <AvatarFallback className="bg-white font-serif italic text-sm">
           {name.charAt(4)}
         </AvatarFallback>

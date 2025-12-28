@@ -1,0 +1,101 @@
+import { api } from "@/lib/api";
+import { useQuery } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { CheckCircle2, Loader2, XCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
+export const Route = createFileRoute("/verify-email")({
+  validateSearch: (search: Record<string, unknown>): { token?: string } => {
+    return {
+      token: search.token as string | undefined,
+    };
+  },
+  component: VerifyEmailComponent,
+});
+
+function VerifyEmailComponent() {
+  const { token } = Route.useSearch();
+
+  const { isPending, isError, error, isSuccess } = useQuery({
+    queryKey: ["verify-email", token],
+    queryFn: async () => {
+      if (!token) throw new Error("Verification token is missing");
+      const response = await api.get(`/auth/verify-email?token=${token}`);
+      return response.data;
+    },
+    enabled: !!token,
+    retry: false,
+  });
+
+  if (!token) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F9F9F8] p-8">
+        <div className="max-w-md w-full text-center space-y-6">
+          <div className="flex justify-center">
+            <XCircle className="size-16 text-red-500" />
+          </div>
+          <h2 className="text-3xl font-serif font-medium">Invalid Request</h2>
+          <p className="text-muted-foreground">
+            The verification token is missing from the URL. Please check your email link.
+          </p>
+          <Button asChild className="w-full">
+            <Link to="/login">Return to Login</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-[#F9F9F8] dark:bg-zinc-950 p-8">
+      <div className="max-w-md w-full text-center space-y-6">
+        {isPending && (
+          <>
+            <div className="flex justify-center">
+              <Loader2 className="size-16 text-zinc-400 animate-spin" />
+            </div>
+            <h2 className="text-3xl font-serif font-medium">Verifying Credentials</h2>
+            <p className="text-muted-foreground">
+              Processing your institutional verification. Please wait...
+            </p>
+          </>
+        )}
+
+        {isSuccess && (
+          <>
+            <div className="flex justify-center">
+              <CheckCircle2 className="size-16 text-green-600" />
+            </div>
+            <h2 className="text-3xl font-serif font-medium">Verification Successful</h2>
+            <p className="text-muted-foreground">
+              Your academic profile has been authenticated. You may now access the repository.
+            </p>
+            <Button asChild className="w-full">
+              <Link to="/login">Proceed to Login</Link>
+            </Button>
+          </>
+        )}
+
+        {isError && (
+          <>
+            <div className="flex justify-center">
+              <XCircle className="size-16 text-red-500" />
+            </div>
+            <h2 className="text-3xl font-serif font-medium">Verification Failed</h2>
+            <p className="text-muted-foreground">
+              {(error as any)?.response?.data?.message || "The verification link is invalid or has expired."}
+            </p>
+            <div className="space-y-3">
+              <Button asChild className="w-full">
+                <Link to="/register">Re-enlist Account</Link>
+              </Button>
+              <Button variant="ghost" asChild className="w-full">
+                <Link to="/login">Return to Login</Link>
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

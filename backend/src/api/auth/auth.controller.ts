@@ -14,15 +14,31 @@ import {
 } from "./auth.service.js";
 
 export const register = async (req: Request, res: Response) => {
-  const { username, name, email, password } = req.body;
+  try {
+    const { username, name, email, password } = req.body;
 
-  const user = await registerUser(username, name, email, password);
+    const user = await registerUser(username, name, email, password);
 
-  res.status(201).json({
-    id: user?.id,
-    username: user?.username,
-    email: user?.email,
-  });
+    res.status(201).json({
+      id: user?.id,
+      username: user?.username,
+      email: user?.email,
+    });
+  } catch (error: any) {
+    console.error("Registration error:", error);
+
+    if (error.code === "23505") {
+      // Postgres unique violation
+      const field = error.detail.includes("username") ? "Username" : "Email";
+      return res.status(409).json({ message: `${field} already exists` });
+    }
+
+    res.status(500).json({ 
+      message: "Internal server error during registration",
+      error: error.message,
+      stack: error.stack 
+    });
+  }
 };
 
 export const login = async (req: Request, res: Response) => {

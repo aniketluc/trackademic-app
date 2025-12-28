@@ -9,16 +9,24 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppMynetworkRouteImport } from './routes/_app/mynetwork'
 import { Route as AppMessagesRouteImport } from './routes/_app/messages'
+import { Route as AppLibraryRouteImport } from './routes/_app/library'
 import { Route as AppExploreRouteImport } from './routes/_app/explore'
 import { Route as authRegisterRouteImport } from './routes/(auth)/register'
 import { Route as authLoginRouteImport } from './routes/(auth)/login'
 import { Route as AppProfileUsernameRouteImport } from './routes/_app/profile.$username'
+import { Route as AppPostPostIdRouteImport } from './routes/_app/post.$postId'
 
+const VerifyEmailRoute = VerifyEmailRouteImport.update({
+  id: '/verify-email',
+  path: '/verify-email',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
@@ -43,6 +51,11 @@ const AppMessagesRoute = AppMessagesRouteImport.update({
   path: '/messages',
   getParentRoute: () => AppRoute,
 } as any)
+const AppLibraryRoute = AppLibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppExploreRoute = AppExploreRouteImport.update({
   id: '/explore',
   path: '/explore',
@@ -63,82 +76,113 @@ const AppProfileUsernameRoute = AppProfileUsernameRouteImport.update({
   path: '/profile/$username',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPostPostIdRoute = AppPostPostIdRouteImport.update({
+  id: '/post/$postId',
+  path: '/post/$postId',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/login': typeof authLoginRoute
   '/register': typeof authRegisterRoute
   '/explore': typeof AppExploreRoute
+  '/library': typeof AppLibraryRoute
   '/messages': typeof AppMessagesRoute
   '/mynetwork': typeof AppMynetworkRoute
   '/': typeof AppIndexRoute
+  '/post/$postId': typeof AppPostPostIdRoute
   '/profile/$username': typeof AppProfileUsernameRoute
 }
 export interface FileRoutesByTo {
   '/about': typeof AboutRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/login': typeof authLoginRoute
   '/register': typeof authRegisterRoute
   '/explore': typeof AppExploreRoute
+  '/library': typeof AppLibraryRoute
   '/messages': typeof AppMessagesRoute
   '/mynetwork': typeof AppMynetworkRoute
   '/': typeof AppIndexRoute
+  '/post/$postId': typeof AppPostPostIdRoute
   '/profile/$username': typeof AppProfileUsernameRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/about': typeof AboutRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/(auth)/login': typeof authLoginRoute
   '/(auth)/register': typeof authRegisterRoute
   '/_app/explore': typeof AppExploreRoute
+  '/_app/library': typeof AppLibraryRoute
   '/_app/messages': typeof AppMessagesRoute
   '/_app/mynetwork': typeof AppMynetworkRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/post/$postId': typeof AppPostPostIdRoute
   '/_app/profile/$username': typeof AppProfileUsernameRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/about'
+    | '/verify-email'
     | '/login'
     | '/register'
     | '/explore'
+    | '/library'
     | '/messages'
     | '/mynetwork'
     | '/'
+    | '/post/$postId'
     | '/profile/$username'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/about'
+    | '/verify-email'
     | '/login'
     | '/register'
     | '/explore'
+    | '/library'
     | '/messages'
     | '/mynetwork'
     | '/'
+    | '/post/$postId'
     | '/profile/$username'
   id:
     | '__root__'
     | '/_app'
     | '/about'
+    | '/verify-email'
     | '/(auth)/login'
     | '/(auth)/register'
     | '/_app/explore'
+    | '/_app/library'
     | '/_app/messages'
     | '/_app/mynetwork'
     | '/_app/'
+    | '/_app/post/$postId'
     | '/_app/profile/$username'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   AboutRoute: typeof AboutRoute
+  VerifyEmailRoute: typeof VerifyEmailRoute
   authLoginRoute: typeof authLoginRoute
   authRegisterRoute: typeof authRegisterRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/verify-email': {
+      id: '/verify-email'
+      path: '/verify-email'
+      fullPath: '/verify-email'
+      preLoaderRoute: typeof VerifyEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/about': {
       id: '/about'
       path: '/about'
@@ -174,6 +218,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMessagesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/library': {
+      id: '/_app/library'
+      path: '/library'
+      fullPath: '/library'
+      preLoaderRoute: typeof AppLibraryRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/explore': {
       id: '/_app/explore'
       path: '/explore'
@@ -202,22 +253,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppProfileUsernameRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/post/$postId': {
+      id: '/_app/post/$postId'
+      path: '/post/$postId'
+      fullPath: '/post/$postId'
+      preLoaderRoute: typeof AppPostPostIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
   AppExploreRoute: typeof AppExploreRoute
+  AppLibraryRoute: typeof AppLibraryRoute
   AppMessagesRoute: typeof AppMessagesRoute
   AppMynetworkRoute: typeof AppMynetworkRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppPostPostIdRoute: typeof AppPostPostIdRoute
   AppProfileUsernameRoute: typeof AppProfileUsernameRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppExploreRoute: AppExploreRoute,
+  AppLibraryRoute: AppLibraryRoute,
   AppMessagesRoute: AppMessagesRoute,
   AppMynetworkRoute: AppMynetworkRoute,
   AppIndexRoute: AppIndexRoute,
+  AppPostPostIdRoute: AppPostPostIdRoute,
   AppProfileUsernameRoute: AppProfileUsernameRoute,
 }
 
@@ -226,6 +288,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   AboutRoute: AboutRoute,
+  VerifyEmailRoute: VerifyEmailRoute,
   authLoginRoute: authLoginRoute,
   authRegisterRoute: authRegisterRoute,
 }

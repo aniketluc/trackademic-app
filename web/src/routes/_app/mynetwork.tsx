@@ -1,4 +1,4 @@
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -126,40 +126,40 @@ function NetworkStat({
   );
 }
 
-function IndexLink({
-  label,
-  count,
-  active = false,
-}: {
-  label: string;
-  count: string;
-  active?: boolean;
-}) {
-  return (
-    <button
-      className={`
-      group flex items-center justify-between px-3 py-2.5 transition-all rounded-none
-      ${
-        active
-          ? "bg-zinc-100 text-zinc-900"
-          : "text-zinc-400 hover:text-zinc-600 hover:bg-zinc-50"
-      }
-    `}
-    >
-      <span className="text-xs font-bold uppercase tracking-widest flex items-center gap-3">
-        <div
-          className={`size-1.5 rounded-full ${
-            active ? "bg-zinc-900" : "bg-transparent border border-zinc-300"
-          }`}
-        />
-        {label}
-      </span>
-      <span className="text-[10px] font-serif italic opacity-60">
-        ({count})
-      </span>
-    </button>
-  );
-}
+// function IndexLink({
+//   label,
+//   count,
+//   active = false,
+// }: {
+//   label: string;
+//   count: string;
+//   active?: boolean;
+// }) {
+//   return (
+//     <button
+//       className={`
+//       group flex items-center justify-between px-3 py-2.5 transition-all rounded-none
+//       ${
+//         active
+//           ? "bg-zinc-100 text-zinc-900"
+//           : "text-zinc-400 hover:text-zinc-600 hover:bg-zinc-50"
+//       }
+//     `}
+//     >
+//       <span className="text-xs font-bold uppercase tracking-widest flex items-center gap-3">
+//         <div
+//           className={`size-1.5 rounded-full ${
+//             active ? "bg-zinc-900" : "bg-transparent border border-zinc-300"
+//           }`}
+//         />
+//         {label}
+//       </span>
+//       <span className="text-[10px] font-serif italic opacity-60">
+//         ({count})
+//       </span>
+//     </button>
+//   );
+// }
 
 function PeerRow({
   name,
@@ -176,6 +176,12 @@ function PeerRow({
     <div className="flex items-center p-6 hover:bg-zinc-50/50 transition-all border-b border-zinc-100 last:border-0 group">
       <div className="flex-1 flex items-center gap-4">
         <Avatar className="size-11 ">
+          <AvatarImage
+            src={`https://ui-avatars.com/api/?name=${encodeURIComponent(
+              name
+            )}&background=random`}
+            className="object-cover"
+          />
           <AvatarFallback className="font-serif italic text-xs">
             {name.split(" ").pop()?.charAt(0)}
           </AvatarFallback>
