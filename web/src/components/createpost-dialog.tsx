@@ -167,6 +167,8 @@ export default function CreatePostDialog({
           }
         }
       );
+      queryClient.invalidateQueries({ queryKey: ["posts"] });
+      queryClient.invalidateQueries({ queryKey: ["posts", "explore"] });
     },
     onError: () => {
       // If the mutation fails, invalidate to be safe and refetch from server

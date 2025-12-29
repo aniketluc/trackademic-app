@@ -10,20 +10,19 @@ import {
   Heart,
   Plus,
   TrendingUp,
-  User as UserIcon,
 } from "lucide-react";
-import { useEffect } from "react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { useEffect } from "react";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { motion } from "motion/react";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "@/store";
 import { initializePost, toggleLike, toggleSave } from "@/store/interactions-slice";
+import { UserAvatar } from "@/components/user-avatar";
 
 export const Route = createFileRoute("/_app/")({
   component: HomeComponent,
@@ -308,16 +307,12 @@ function FeedItem({
           <Popover>
             <PopoverTrigger asChild>
               <button className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-                <Avatar className="h-6 w-6 border border-zinc-200">
-                  <AvatarImage
-                    src={author?.image}
-                    alt={author?.name}
-                    className="object-cover"
-                  />
-                  <AvatarFallback>
-                    <UserIcon className="h-3 w-3 text-zinc-400" />
-                  </AvatarFallback>
-                </Avatar>
+                <UserAvatar
+                    name={author?.name}
+                    image={author?.image}
+                    className="h-6 w-6 border border-zinc-200"
+                    fallbackClassName="text-[8px]"
+                />
                 <span className="text-zinc-900 hover:underline">
                   {author?.name || "Anonymous"}
                 </span>
@@ -325,16 +320,12 @@ function FeedItem({
             </PopoverTrigger>
             <PopoverContent className="w-80" align="start">
               <div className="flex gap-4">
-                <Avatar className="h-12 w-12 border border-zinc-200">
-                  <AvatarImage
-                    src={author?.image}
-                    alt={author?.name}
-                    className="object-cover"
-                  />
-                  <AvatarFallback>
-                    <UserIcon className="h-6 w-6 text-zinc-400" />
-                  </AvatarFallback>
-                </Avatar>
+                <UserAvatar
+                    name={author?.name}
+                    image={author?.image}
+                    className="h-12 w-12 border border-zinc-200"
+                    fallbackClassName="text-sm"
+                />
                 <div className="space-y-1">
                   <h4 className="text-sm font-semibold">{author?.name}</h4>
                   <p className="text-xs text-muted-foreground">
@@ -342,7 +333,7 @@ function FeedItem({
                   </p>
                   <div className="flex items-center pt-2">
                     <span className="text-xs text-muted-foreground">
-                      <span className="font-bold text-foreground">1.2k</span>{" "}
+                      <span className="font-bold text-foreground">{author?.connections || 0}</span>{" "}
                       Connections
                     </span>
                   </div>

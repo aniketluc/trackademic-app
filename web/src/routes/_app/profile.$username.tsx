@@ -1,7 +1,7 @@
 import CreatePostDialog from "@/components/createpost-dialog";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { UserAvatar } from "@/components/user-avatar";
 import { useUser } from "@/hooks/use-user";
 import { api } from "@/lib/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -19,11 +19,11 @@ import {
   Lock,
   LogOut,
   MapPin,
-  MessageSquare,
   MoreVertical,
   Pencil,
   Trash2,
   UserIcon,
+  Bookmark,
 } from "lucide-react";
 import { useRef, type ChangeEvent } from "react";
 import { Area, AreaChart, ResponsiveContainer } from "recharts";
@@ -154,10 +154,8 @@ function ProfilePage() {
     );
   }
 
-  const { user: profileUser, posts } = profileData;
+  const { user: profileUser, posts, activities } = profileData;
   const isOwnProfile = currentUser?.username === profileUser.username;
-
-  console.log(profileUser.image);
 
   return (
     <main className="min-h-screen bg-[#FDFDFC] text-foreground font-sans">
@@ -166,20 +164,13 @@ function ProfilePage() {
         <section className="grid grid-cols-12 gap-8 border-b border-zinc-200 pb-12 mb-12">
           <div className="col-span-3">
             <div className="aspect-square bg-zinc-100 border border-zinc-200 relative group">
-              <Avatar className="w-full h-full rounded-none">
-                <AvatarImage
-                  src={
-                    profileUser.image ||
-                    `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                      profileUser.name
-                    )}&background=random`
-                  }
-                  className="object-cover"
-                />
-                <AvatarFallback className="rounded-none font-serif italic text-4xl uppercase">
-                  {profileUser.name.substring(0, 2)}
-                </AvatarFallback>
-              </Avatar>
+              <UserAvatar 
+                name={profileUser.name}
+                image={profileUser.image}
+                className="w-full h-full rounded-none"
+                fallbackClassName="text-4xl rounded-none"
+              />
+              
               {/* EDIT PROFILE PIC */}
               {isOwnProfile && (
                 <div
@@ -328,9 +319,19 @@ function ProfilePage() {
 
               <TabsContent
                 value="activity"
-                className="border-none p-0 outline-none ring-0"
+                className="space-y-8 border-none p-0 outline-none ring-0"
               >
-                {/* Activity log items would go here */}
+                 {activities && activities.length > 0 ? (
+                  activities.map((activity: any, idx: number) => (
+                    <ActivityItem key={idx} activity={activity} />
+                  ))
+                ) : (
+                  <div className="py-12 text-center text-zinc-400">
+                    <p className="text-sm italic font-serif">
+                      No recent activity.
+                    </p>
+                  </div>
+                )}
               </TabsContent>
             </Tabs>
           </div>
@@ -502,15 +503,58 @@ function ManageablePost({
       )}
 
       <div className="flex gap-6 pt-2">
-        <div className="flex items-center gap-1.5 text-[10px] font-bold text-zinc-400">
-          <Heart size={12} /> 0
+        <div className={`flex items-center gap-1.5 text-[10px] font-bold ${post.isLiked ? 'text-red-600' : 'text-zinc-400'}`}>
+          <Heart size={12} className={post.isLiked ? "fill-current" : ""} /> {post.stats?.likes || 0}
         </div>
-        <div className="flex items-center gap-1.5 text-[10px] font-bold text-zinc-400">
-          <MessageSquare size={12} /> 0
+        <div className={`flex items-center gap-1.5 text-[10px] font-bold ${post.isSaved ? 'text-blue-600' : 'text-zinc-400'}`}>
+          <Bookmark size={12} className={post.isSaved ? "fill-current" : ""} /> {post.stats?.saves || 0}
+        </div>
+         <div className="flex items-center gap-1.5 text-[10px] font-bold text-zinc-400">
+          <Eye size={12} /> {post.stats?.views || 0}
         </div>
       </div>
     </div>
   );
+}
+
+function ActivityItem({ activity }: { activity: any }) {
+  const date = new Date(activity.createdAt).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric"
+  });
+
+  return (
+     <div className="group flex gap-4 items-start border-b border-zinc-100 pb-6 last:border-0">
+        <div className="mt-1">
+           {activity.type === 'liked' ? (
+             <div className="size-8 rounded-full bg-red-50 flex items-center justify-center text-red-500">
+                <Heart size={14} className="fill-current" />
+             </div>
+           ) : (
+             <div className="size-8 rounded-full bg-blue-50 flex items-center justify-center text-blue-500">
+                <Bookmark size={14} className="fill-current" />
+             </div>
+           )}
+        </div>
+        <div className="space-y-1 flex-1">
+          <div className="flex items-center gap-2 text-[10px] uppercase font-bold text-zinc-400">
+             <span>{activity.type === 'liked' ? 'Liked Publication' : 'Saved to Library'}</span>
+             <span>•</span>
+             <span>{date}</span>
+          </div>
+          <Link to="/post/$postId" params={{ postId: activity.post.id.toString() }}>
+            <h4 className="font-serif text-lg leading-tight group-hover:text-zinc-600 transition-colors">
+              {activity.post.title}
+            </h4>
+          </Link>
+          <div className="flex items-center gap-2 mt-2">
+            <UserAvatar name={activity.post.author.name} image={activity.post.author.image} className="size-4" fallbackClassName="text-[8px]" />
+            <span className="text-xs text-zinc-500">{activity.post.author.name}</span>
+          </div>
+        </div>
+     </div>
+  )
 }
 
 function MiniChart() {

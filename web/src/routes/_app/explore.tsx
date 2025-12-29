@@ -19,9 +19,7 @@ import {
   Heart,
   Bookmark,
   Eye,
-  User as UserIcon,
 } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Popover,
   PopoverContent,
@@ -33,6 +31,7 @@ import { motion } from "motion/react";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "@/store";
 import { initializePost, toggleLike, toggleSave } from "@/store/interactions-slice";
+import { UserAvatar } from "@/components/user-avatar";
 
 export const Route = createFileRoute("/_app/explore")({
   component: ExploreComponent,
@@ -311,16 +310,12 @@ function ExploreItem({
               className="h-auto p-0 hover:bg-transparent text-left group/author"
             >
               <div className="flex items-center gap-3">
-                <Avatar className="h-8 w-8 border border-zinc-200">
-                  <AvatarImage
-                    src={author?.image}
-                    alt={author?.name}
-                    className="object-cover"
-                  />
-                  <AvatarFallback>
-                    <UserIcon className="h-4 w-4 text-zinc-400" />
-                  </AvatarFallback>
-                </Avatar>
+                <UserAvatar
+                    name={author?.name}
+                    image={author?.image}
+                    className="h-8 w-8 border border-zinc-200"
+                    fallbackClassName="text-xs"
+                />
                 <div className="flex flex-col">
                   <span className="text-xs text-zinc-900 font-bold group-hover/author:underline decoration-zinc-400 underline-offset-2">
                     {author?.name || "Institutional Anonymous"}
@@ -334,12 +329,12 @@ function ExploreItem({
           </PopoverTrigger>
           <PopoverContent className="w-80" align="start">
             <div className="flex gap-4">
-              <Avatar className="h-12 w-12 border border-zinc-200">
-                <AvatarImage src={author?.image} alt={author?.name} />
-                <AvatarFallback>
-                  <UserIcon className="h-6 w-6 text-zinc-400" />
-                </AvatarFallback>
-              </Avatar>
+               <UserAvatar
+                    name={author?.name}
+                    image={author?.image}
+                    className="h-12 w-12 border border-zinc-200"
+                    fallbackClassName="text-sm"
+                />
               <div className="space-y-1">
                 <h4 className="text-sm font-semibold">{author?.name}</h4>
                 <p className="text-xs text-muted-foreground">
@@ -435,5 +430,3 @@ function ExploreItem({
     </motion.div>
   );
 }
-
-        
