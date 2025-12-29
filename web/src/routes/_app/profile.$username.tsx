@@ -4,8 +4,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UserAvatar } from "@/components/user-avatar";
 import { useUser } from "@/hooks/use-user";
 import { api } from "@/lib/api";
+import { socket } from "@/lib/socket";
+import { setInteraction } from "@/store/interactions-slice";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useRef, type ChangeEvent } from "react";
+import { useDispatch } from "react-redux";
+import { Area, AreaChart, ResponsiveContainer } from "recharts";
 import {
   CheckCircle2,
   Clock,
@@ -25,8 +30,6 @@ import {
   UserIcon,
   Bookmark,
 } from "lucide-react";
-import { useRef, type ChangeEvent } from "react";
-import { Area, AreaChart, ResponsiveContainer } from "recharts";
 
 export const Route = createFileRoute("/_app/profile/$username")({
   component: ProfilePage,
@@ -52,6 +55,7 @@ function ProfilePage() {
   const { data: currentUser } = useUser();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const dispatch = useDispatch();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -108,6 +112,39 @@ function ProfilePage() {
     staleTime: 1000 * 60 * 5, // 5 minutes
     refetchOnWindowFocus: false,
   });
+
+  useEffect(() => {
+    // Listen for new posts
+    const handlePostCreated = (newPost: any) => {
+      // Check if the new post belongs to the current profile user
+      if (profileData?.user?.id === newPost.authorId) {
+        queryClient.setQueryData(["profile", username], (oldData: any) => {
+          if (!oldData) return oldData;
+          if (oldData.posts.some((p: any) => p.id === newPost.id)) return oldData;
+          return {
+            ...oldData,
+            posts: [newPost, ...oldData.posts]
+          };
+        });
+      }
+    };
+
+    // Listen for interactions
+    const handlePostUpdated = (data: { postId: number; stats: any }) => {
+      dispatch(setInteraction({
+        id: data.postId,
+        stats: data.stats
+      }));
+    };
+
+    socket.on("post:created", handlePostCreated);
+    socket.on("post:updated", handlePostUpdated);
+
+    return () => {
+      socket.off("post:created", handlePostCreated);
+      socket.off("post:updated", handlePostUpdated);
+    };
+  }, [queryClient, dispatch, username, profileData?.user?.id]);
 
   const handleLogout = () => {
     localStorage.removeItem("token");

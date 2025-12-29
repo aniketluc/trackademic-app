@@ -30,14 +30,19 @@ import { RollingNumber } from "@/components/ui/rolling-number";
 import { motion } from "motion/react";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "@/store";
-import { initializePost, toggleLike, toggleSave } from "@/store/interactions-slice";
+import { initializePost, toggleLike, toggleSave, setInteraction } from "@/store/interactions-slice";
 import { UserAvatar } from "@/components/user-avatar";
+import { socket } from "@/lib/socket";
+import { useQueryClient } from "@tanstack/react-query";
 
 export const Route = createFileRoute("/_app/explore")({
   component: ExploreComponent,
 });
 
 function ExploreComponent() {
+  const queryClient = useQueryClient();
+  const dispatch = useDispatch();
+
   const { data: posts, isLoading } = useQuery({
     queryKey: ["posts", "explore"],
     queryFn: async () => {
@@ -47,6 +52,36 @@ function ExploreComponent() {
     refetchOnWindowFocus: false,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
+
+  useEffect(() => {
+    // Listen for new posts
+    const handlePostCreated = (newPost: any) => {
+      // Only add to explore if it's public
+      if (newPost.visibility === 'public') {
+          queryClient.setQueryData(["posts", "explore"], (oldPosts: any[]) => {
+            if (!oldPosts) return [newPost];
+            if (oldPosts.some(p => p.id === newPost.id)) return oldPosts;
+            return [newPost, ...oldPosts];
+          });
+      }
+    };
+
+    // Listen for interactions (likes/saves/views)
+    const handlePostUpdated = (data: { postId: number; stats: any }) => {
+      dispatch(setInteraction({
+        id: data.postId,
+        stats: data.stats
+      }));
+    };
+
+    socket.on("post:created", handlePostCreated);
+    socket.on("post:updated", handlePostUpdated);
+
+    return () => {
+      socket.off("post:created", handlePostCreated);
+      socket.off("post:updated", handlePostUpdated);
+    };
+  }, [queryClient, dispatch]);
 
   return (
     <div className="min-h-screen bg-[#F9F9F8] dark:bg-zinc-950 text-zinc-900">

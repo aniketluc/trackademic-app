@@ -73,13 +73,15 @@ export const getExplorePosts = async (
   // Sign URLs and cast stats
   await Promise.all(
     posts.map(async (post) => {
-      if (post.author.image) {
+      if (post.author && post.author.image) {
         post.author.image = (await signUrl(post.author.image)) || post.author.image;
       }
       // Ensure stats are numbers
-      post.stats.likes = Number(post.stats.likes);
-      post.stats.views = Number(post.stats.views);
-      post.stats.saves = Number(post.stats.saves);
+      if (post.stats) {
+        post.stats.likes = Number(post.stats.likes || 0);
+        post.stats.views = Number(post.stats.views || 0);
+        post.stats.saves = Number(post.stats.saves || 0);
+      }
     })
   );
 
@@ -87,7 +89,7 @@ export const getExplorePosts = async (
 };
 
 export const getTrendingPost = async () => {
-  const [post] = await db
+  const result = await db
     .select({
       id: postsTable.id,
       title: postsTable.title,
@@ -130,9 +132,11 @@ export const getTrendingPost = async () => {
     )
     .limit(1);
 
-  if (post && post.author.image) {
+  const post = result[0];
+
+  if (post && post.author && post.author.image) {
     post.author.image = (await signUrl(post.author.image)) || post.author.image;
   }
 
-  return post;
+  return post || null;
 };

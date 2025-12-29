@@ -21,14 +21,18 @@ import { RollingNumber } from "@/components/ui/rolling-number";
 import { motion } from "motion/react";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "@/store";
-import { initializePost, toggleLike, toggleSave } from "@/store/interactions-slice";
+import { initializePost, toggleLike, toggleSave, setInteraction } from "@/store/interactions-slice";
 import { UserAvatar } from "@/components/user-avatar";
+import { socket } from "@/lib/socket";
+import { useQueryClient } from "@tanstack/react-query";
 
 export const Route = createFileRoute("/_app/")({
   component: HomeComponent,
 });
 
 export default function HomeComponent() {
+  const queryClient = useQueryClient();
+  
   const { data: posts, isPending } = useQuery({
     queryKey: ["posts"],
     queryFn: async () => {
@@ -48,6 +52,38 @@ export default function HomeComponent() {
       return response.data;
     },
   });
+
+  const dispatch = useDispatch();
+
+  useEffect(() => {
+    // Listen for new posts
+    const handlePostCreated = (newPost: any) => {
+      console.log("New post received via socket:", newPost);
+      queryClient.setQueryData(["posts"], (oldPosts: any[]) => {
+        if (!oldPosts) return [newPost];
+        // Prevent duplicates
+        if (oldPosts.some(p => p.id === newPost.id)) return oldPosts;
+        return [newPost, ...oldPosts];
+      });
+    };
+
+    // Listen for interactions (likes/saves/views)
+    const handlePostUpdated = (data: { postId: number; stats: any }) => {
+      console.log("Post updated via socket:", data);
+      dispatch(setInteraction({
+        id: data.postId,
+        stats: data.stats
+      }));
+    };
+
+    socket.on("post:created", handlePostCreated);
+    socket.on("post:updated", handlePostUpdated);
+
+    return () => {
+      socket.off("post:created", handlePostCreated);
+      socket.off("post:updated", handlePostUpdated);
+    };
+  }, [queryClient, dispatch]);
 
   return (
     <main className="min-h-screen bg-[#F9F9F8] dark:bg-zinc-950 text-zinc-900">

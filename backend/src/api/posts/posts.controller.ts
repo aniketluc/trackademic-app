@@ -3,6 +3,7 @@ import type { Request, Response } from "express";
 import { db } from "../../db/index.js";
 import { usersTable } from "../../db/schema/users.js";
 import type { AuthRequest } from "../../middleware/auth.middleware.js";
+import { getIO } from "../../utils/socket.js";
 import {
   createPost,
   deletePost,
@@ -33,6 +34,15 @@ export const handleViewPost = async (req: Request, res: Response) => {
     const userId = (req as any).user?.id;
 
     await recordView(postId, userId, req.ip);
+    
+    // Emit stats update on view (optional, but good for "live" views)
+    /* 
+    try {
+       const stats = await getPostStats(postId);
+       getIO().emit("post:updated", { postId, stats });
+    } catch(e) {} 
+    */
+   
     res.status(200).json({ success: true });
   } catch (err: any) {
     res.status(500).json({ message: err.message });
@@ -69,6 +79,15 @@ export const create = async (req: AuthRequest, res: Response) => {
     { title, description, type, visibility },
     files
   );
+
+  // Re-fetch to get author details and default stats for the feed
+  const fullPost = await getPostById(post.id);
+  
+  try {
+    getIO().emit("post:created", fullPost);
+  } catch (err) {
+    console.error("Socket emit error:", err);
+  }
 
   res.status(201).json(post);
 };

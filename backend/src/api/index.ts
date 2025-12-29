@@ -19,4 +19,13 @@ router.use("/profile", profileRoutes);
 router.use("/analytics", analyticsRoutes);
 router.use("/cv", cvRoutes);
 
+// Global Error Handler
+router.use((err: any, req: any, res: any, next: any) => {
+  console.error("Global Error Handler:", err);
+  res.status(err.status || 500).json({
+    message: err.message || "Internal Server Error",
+    error: process.env.NODE_ENV === "development" ? err : {},
+  });
+});
+
 export default router;

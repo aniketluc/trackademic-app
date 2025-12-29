@@ -64,17 +64,13 @@ const getUserActivities = async (userId: number) => {
     .select({
       type: sql<string>`'liked'`,
       createdAt: postLikesTable.createdAt,
-      post: {
-        id: postsTable.id,
-        title: postsTable.title,
-        description: postsTable.description,
-        type: postsTable.type,
-        author: {
-           username: usersTable.username,
-           name: usersTable.name,
-           image: usersTable.image
-        }
-      }
+      postId: postsTable.id,
+      postTitle: postsTable.title,
+      postDescription: postsTable.description,
+      postType: postsTable.type,
+      authorUsername: usersTable.username,
+      authorName: usersTable.name,
+      authorImage: usersTable.image
     })
     .from(postLikesTable)
     .innerJoin(postsTable, eq(postLikesTable.postId, postsTable.id))
@@ -86,26 +82,36 @@ const getUserActivities = async (userId: number) => {
     .select({
       type: sql<string>`'saved'`,
       createdAt: postSavesTable.createdAt,
-      post: {
-        id: postsTable.id,
-        title: postsTable.title,
-        description: postsTable.description,
-        type: postsTable.type,
-         author: {
-           username: usersTable.username,
-           name: usersTable.name,
-           image: usersTable.image
-        }
-      }
+      postId: postsTable.id,
+      postTitle: postsTable.title,
+      postDescription: postsTable.description,
+      postType: postsTable.type,
+      authorUsername: usersTable.username,
+      authorName: usersTable.name,
+      authorImage: usersTable.image
     })
     .from(postSavesTable)
     .innerJoin(postsTable, eq(postSavesTable.postId, postsTable.id))
     .innerJoin(usersTable, eq(postsTable.authorId, usersTable.id))
     .where(eq(postSavesTable.userId, userId));
 
-  // Combine and sort
-  const activities = [...likedPosts, ...savedPosts].sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  // Combine, transform and sort
+  const activities = [...likedPosts, ...savedPosts].map(row => ({
+    type: row.type,
+    createdAt: row.createdAt,
+    post: {
+      id: row.postId,
+      title: row.postTitle,
+      description: row.postDescription,
+      type: row.postType,
+      author: {
+        username: row.authorUsername,
+        name: row.authorName,
+        image: row.authorImage
+      }
+    }
+  })).sort(
+    (a, b) => new Date(b.createdAt as any).getTime() - new Date(a.createdAt as any).getTime()
   );
   
   // Sign images

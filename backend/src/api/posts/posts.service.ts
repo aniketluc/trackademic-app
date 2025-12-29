@@ -183,3 +183,24 @@ export const deletePost = async (postId: number, userId: number) => {
     .set({ isDeleted: true })
     .where(eq(postsTable.id, postId));
 };
+
+export const getPostStats = async (postId: number) => {
+  const [stats] = await db
+    .select({
+      likes: sql<number>`count(distinct ${postLikesTable.id})`,
+      saves: sql<number>`count(distinct ${postSavesTable.id})`,
+      views: sql<number>`count(distinct ${postViewsTable.id})`,
+    })
+    .from(postsTable)
+    .leftJoin(postLikesTable, eq(postLikesTable.postId, postsTable.id))
+    .leftJoin(postSavesTable, eq(postSavesTable.postId, postsTable.id))
+    .leftJoin(postViewsTable, eq(postViewsTable.postId, postsTable.id))
+    .where(eq(postsTable.id, postId))
+    .groupBy(postsTable.id);
+
+  return {
+    likes: Number(stats?.likes || 0),
+    saves: Number(stats?.saves || 0),
+    views: Number(stats?.views || 0),
+  };
+};
