@@ -1,4 +1,3 @@
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -6,6 +5,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { UserAvatar } from "@/components/user-avatar";
 import { createFileRoute } from "@tanstack/react-router";
 import { Fingerprint, MessageSquare } from "lucide-react";
 export const Route = createFileRoute("/_app/mynetwork")({
@@ -175,17 +175,7 @@ function PeerRow({
   return (
     <div className="flex items-center p-6 hover:bg-zinc-50/50 transition-all border-b border-zinc-100 last:border-0 group">
       <div className="flex-1 flex items-center gap-4">
-        <Avatar className="size-11 ">
-          <AvatarImage
-            src={`https://ui-avatars.com/api/?name=${encodeURIComponent(
-              name
-            )}&background=random`}
-            className="object-cover"
-          />
-          <AvatarFallback className="font-serif italic text-xs">
-            {name.split(" ").pop()?.charAt(0)}
-          </AvatarFallback>
-        </Avatar>
+        <UserAvatar name={name} className="size-11" fallbackClassName="text-xs" />
         <div>
           <h3 className="font-serif text-lg leading-tight group-hover:underline decoration-zinc-300 underline-offset-4 cursor-pointer">
             {name}

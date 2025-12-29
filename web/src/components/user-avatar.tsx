@@ -1,24 +1,6 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 
-function stringToHslColor(str: string, s = 60, l = 80) {
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) {
-    hash = str.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  const h = Math.abs(hash) % 360;
-  return `hsl(${h}, ${s}%, ${l}%)`;
-}
-
-function stringToDarkerColor(str: string, s = 60, l = 30) {
-    let hash = 0;
-    for (let i = 0; i < str.length; i++) {
-      hash = str.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    const h = Math.abs(hash) % 360;
-    return `hsl(${h}, ${s}%, ${l}%)`;
-  }
-
 interface UserAvatarProps {
   name: string;
   image?: string | null;
@@ -36,15 +18,13 @@ export function UserAvatar({ name, image, className, fallbackClassName }: UserAv
         .toUpperCase()
     : "??";
 
-  const bgColor = name ? stringToHslColor(name) : "#e4e4e7"; // zinc-200
-  const textColor = name ? stringToDarkerColor(name) : "#3f3f46"; // zinc-700
+  const avatarUrl = image || `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random`;
 
   return (
     <Avatar className={className}>
-      <AvatarImage src={image || undefined} alt={name} className="object-cover" />
+      <AvatarImage src={avatarUrl} alt={name} className="object-cover" />
       <AvatarFallback
-        className={cn("font-bold font-serif", fallbackClassName)}
-        style={{ backgroundColor: bgColor, color: textColor }}
+        className={cn("font-serif italic bg-zinc-100 text-zinc-500", fallbackClassName)}
       >
         {initials}
       </AvatarFallback>
