@@ -1,5 +1,5 @@
 import NotificationMenu from "@/components/notification-menu";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { UserAvatar } from "@/components/user-avatar";
 import {
   InputGroup,
   InputGroupAddon,
@@ -73,19 +73,12 @@ const NavHeader = () => {
                 to={`/profile/@${user.username}` as any}
                 className="flex gap-1 items-center justify-center min-w-16 cursor-pointer border-l pl-4 hover:text-black text-muted-foreground transition-colors"
               >
-                <Avatar className="size-8 border">
-                  <AvatarImage
-                    src={user.image || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=random`}
-                    className="object-cover"
-                  />
-                  <AvatarFallback className="uppercase">
-                    {user.name
-                      .split(" ")
-                      .map((n) => n[0])
-                      .join("")
-                      .substring(0, 2)}
-                  </AvatarFallback>
-                </Avatar>
+                <UserAvatar
+                  name={user.name}
+                  image={user.image}
+                  className="size-8 border"
+                  fallbackClassName="text-[10px]"
+                />
                 <span className="text-[12px] hidden sm:block mt-1">Me</span>
               </Link>
             )}
