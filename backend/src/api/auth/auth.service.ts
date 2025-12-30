@@ -105,5 +105,11 @@ export const resendVerificationEmail = async (email: string) => {
     expiresAt: new Date(Date.now() + 1000 * 60 * 60 * 24),
   });
 
-  await sendVerificationEmail(user.email, token);
+  try {
+    await sendVerificationEmail(user.email, token);
+  } catch (emailError) {
+    console.error("Failed to resend verification email:", emailError);
+    // Re-throw the error so the controller can handle it appropriately
+    throw emailError;
+  }
 };

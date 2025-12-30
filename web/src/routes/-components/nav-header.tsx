@@ -12,9 +12,31 @@ import { HouseIcon } from "@phosphor-icons/react/dist/csr/House";
 import { UsersIcon } from "@phosphor-icons/react/dist/csr/Users";
 import { Link } from "@tanstack/react-router";
 import { Search } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
 
 const NavHeader = () => {
   const { data: user } = useUser();
+
+  const { data: networkStats } = useQuery({
+    queryKey: ["network", "stats"],
+    queryFn: async () => {
+        const res = await api.get("/network/stats");
+        return res.data;
+    },
+    enabled: !!localStorage.getItem("token"),
+    staleTime: 30000, 
+  });
+
+  const { data: messagesUnread } = useQuery({
+    queryKey: ["messages", "unread", "count"],
+    queryFn: async () => {
+        const res = await api.get("/messages/unread/count");
+        return res.data;
+    },
+    enabled: !!localStorage.getItem("token"),
+    staleTime: 30000,
+  });
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-white dark:bg-zinc-900">
@@ -55,12 +77,14 @@ const NavHeader = () => {
               to="/mynetwork"
               icon={(w) => <UsersIcon weight={w} />}
               label="My Network"
+              badge={networkStats?.pendingRequests}
             />
 
             <NavItem
               to="/messages"
               icon={(w) => <ChatCircleDotsIcon weight={w} />}
               label="Messages"
+              badge={messagesUnread?.unreadCount}
             />
 
             <div className="h-full flex items-center px-2">
@@ -70,7 +94,8 @@ const NavHeader = () => {
             {/* Profile Dropdown Simulation */}
             {user && (
               <Link
-                to={`/profile/@${user.username}` as any}
+                to="/profile/$username"
+                params={{ username: `@${user.username}` }}
                 className="flex gap-1 items-center justify-center min-w-16 cursor-pointer border-l pl-4 hover:text-black text-muted-foreground transition-colors"
               >
                 <UserAvatar
@@ -94,9 +119,10 @@ interface NavItemProps {
   // Change icon to a function that receives weight
   icon: (weight: "fill" | "light") => React.ReactNode;
   label: string;
+  badge?: number;
 }
 
-const NavItem = ({ to, icon, label }: NavItemProps) => {
+const NavItem = ({ to, icon, label, badge }: NavItemProps) => {
   return (
     <Link
       to={to}
@@ -114,7 +140,14 @@ const NavItem = ({ to, icon, label }: NavItemProps) => {
           `}
         >
           {/* 1. Dynamic Icon Weight: Filled when active */}
-          <div className="text-[24px]">{icon(isActive ? "fill" : "light")}</div>
+          <div className="text-[24px] relative">
+            {icon(isActive ? "fill" : "light")}
+            {badge !== undefined && badge > 0 && (
+              <span className="absolute -top-1 -right-2 bg-red-600 text-white text-[10px] font-bold px-1 rounded-full min-w-4 h-4 flex items-center justify-center">
+                {badge > 99 ? "99+" : badge}
+              </span>
+            )}
+          </div>
 
           <span className="text-[12px] hidden md:block font-medium">
             {label}

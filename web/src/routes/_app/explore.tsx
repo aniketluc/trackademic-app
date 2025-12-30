@@ -30,20 +30,20 @@ import { RollingNumber } from "@/components/ui/rolling-number";
 import { motion } from "motion/react";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "@/store";
-import { initializePost, toggleLike, toggleSave, setInteraction } from "@/store/interactions-slice";
+import {
+  initializePost,
+  toggleLike,
+  toggleSave,
+} from "@/store/interactions-slice";
 import { UserAvatar } from "@/components/user-avatar";
-import { socket } from "@/lib/socket";
-import { useQueryClient } from "@tanstack/react-query";
+import type { Post, User } from "@/hooks/use-user";
 
 export const Route = createFileRoute("/_app/explore")({
   component: ExploreComponent,
 });
 
 function ExploreComponent() {
-  const queryClient = useQueryClient();
-  const dispatch = useDispatch();
-
-  const { data: posts, isLoading } = useQuery({
+  const { data: posts, isLoading } = useQuery<Post[]>({
     queryKey: ["posts", "explore"],
     queryFn: async () => {
       const response = await api.get("/explore");
@@ -52,36 +52,6 @@ function ExploreComponent() {
     refetchOnWindowFocus: false,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
-
-  useEffect(() => {
-    // Listen for new posts
-    const handlePostCreated = (newPost: any) => {
-      // Only add to explore if it's public
-      if (newPost.visibility === 'public') {
-          queryClient.setQueryData(["posts", "explore"], (oldPosts: any[]) => {
-            if (!oldPosts) return [newPost];
-            if (oldPosts.some(p => p.id === newPost.id)) return oldPosts;
-            return [newPost, ...oldPosts];
-          });
-      }
-    };
-
-    // Listen for interactions (likes/saves/views)
-    const handlePostUpdated = (data: { postId: number; stats: any }) => {
-      dispatch(setInteraction({
-        id: data.postId,
-        stats: data.stats
-      }));
-    };
-
-    socket.on("post:created", handlePostCreated);
-    socket.on("post:updated", handlePostUpdated);
-
-    return () => {
-      socket.off("post:created", handlePostCreated);
-      socket.off("post:updated", handlePostUpdated);
-    };
-  }, [queryClient, dispatch]);
 
   return (
     <div className="min-h-screen bg-[#F9F9F8] dark:bg-zinc-950 text-zinc-900">
@@ -151,120 +121,146 @@ function ExploreComponent() {
             </section>
 
             {/* EXPLORE FEED */}
-            <section className="space-y-12 pt-4">
-              <h3 className="font-serif text-xl italic border-b border-zinc-200 pb-2">
-                Recently Indexed
-              </h3>
-
-              {isLoading ? (
-                <div className="flex flex-col items-center py-20 space-y-4">
-                  <Loader2 className="animate-spin text-zinc-300" />
-                  <p className="text-[10px] uppercase font-bold text-zinc-400 tracking-widest">
-                        Querying Global Archive...
-                  </p>
+                        <section className="space-y-12 pt-4">
+                          <h3 className="font-serif text-xl italic border-b border-zinc-200 pb-2">
+                            Recently Indexed
+                          </h3>
+            
+                          {isLoading ? (
+                            <div className="flex flex-col items-center py-20 space-y-4">
+                              <Loader2 className="animate-spin text-zinc-300" />
+                              <p className="text-[10px] uppercase font-bold text-zinc-400 tracking-widest">
+                                Querying Global Archive...
+                              </p>
+                            </div>
+                          ) : posts && posts.length > 0 ? (
+                                            posts.map((post) => (
+                                              <ExploreItem
+                                                key={post.id}
+                                                id={post.id}
+                                                type={post.type}
+                                                title={post.title}
+                                                description={post.description}
+                                                author={post.author!}
+                                                tags={[post.type]}
+                                                impact={post.verificationStatus}
+                                                stats={post.stats || { likes: 0, views: 0, saves: 0 }}
+                                                isLiked={post.isLiked || false}
+                                                isSaved={post.isSaved || false}
+                                              />
+                                            ))
+                            
+                          ) : (
+                            <div className="text-center py-20">
+                              <p className="text-zinc-500 italic font-serif">
+                                No public records found in the current sector.
+                              </p>
+                            </div>
+                          )}
+                        </section>
+                      </div>
+            
+                      {/* RIGHT: GLOBAL TRENDS */}
+                      <aside className="md:col-span-3 space-y-8 sticky top-24">
+                        <section className="pt-4">
+                          <h3 className="text-[10px] font-bold uppercase tracking-wide text-zinc-500 mb-4 flex items-center gap-2">
+                            <Globe size={14} /> Global Impact
+                          </h3>
+                          <div className="space-y-6">
+                            <TrendingTopic topic="Bio-informatics" change="+12.4%" />
+                            <TrendingTopic topic="Large Language Models" change="+8.2%" />
+                            <TrendingTopic topic="Quantum Cryptography" change="+4.1%" />
+                          </div>
+                        </section>
+            
+                        <section className="bg-zinc-100 p-6 space-y-4 rounded-md">
+                          <div className="flex items-center gap-2 text-zinc-900">
+                            <Library size={16} />
+                            <h3 className="text-[10px] font-bold uppercase tracking-widest">
+                              Scholar Spotlight
+                            </h3>
+                          </div>
+                          <p className="text-xs text-zinc-600 italic font-serif leading-relaxed">
+                            "Our 'Open Data' initiative has reached 10,000 indexed datasets.
+                            Thank you for your contributions to the archive."
+                          </p>
+                        </section>
+                      </aside>
+                    </div>
+                  </div>
                 </div>
-              ) : posts && posts.length > 0 ? (
-                posts.map((post: any) => (
-                  <ExploreItem
-                    key={post.id}
-                    id={post.id}
-                    type={post.type}
-                    title={post.title}
-                    description={post.description}
-                    author={post.author}
-                    tags={[post.type]}
-                    impact={post.verificationStatus}
-                    stats={post.stats}
-                    isLiked={post.isLiked}
-                    isSaved={post.isSaved}
-                  />
-                ))
-
-              ) : (
-                <div className="text-center py-20">
-                  <p className="text-zinc-500 italic font-serif">
-                    No public records found in the current sector.
-                  </p>
+              );
+            }
+            
+            // HELPERS
+            interface CategoryLinkProps {
+              label: string;
+              count: string;
+              active?: boolean;
+            }
+            
+            function CategoryLink({ label, count, active = false }: CategoryLinkProps) {
+              return (
+                <button
+                  className={`w-full flex justify-between items-center px-2 py-2 text-[11px] font-bold uppercase tracking-wide transition-all border-l-2 ${
+                    active
+                      ? "border-zinc-900 text-zinc-900 bg-zinc-100"
+                      : "border-transparent text-zinc-400 hover:text-zinc-600"
+                  }`}
+                >
+                  {label}
+                  <span className="text-[9px] opacity-60 italic">{count}</span>
+                </button>
+              );
+            }
+            
+            interface TrendingTopicProps {
+              topic: string;
+              change: string;
+            }
+            
+            function TrendingTopic({ topic, change }: TrendingTopicProps) {
+              return (
+                <div className="group cursor-pointer">
+                  <div className="flex justify-between items-end mb-1">
+                    <span className="text-sm font-serif group-hover:underline underline-offset-4">
+                      {topic}
+                    </span>
+                    <span className="text-[10px] font-bold text-green-600">{change}</span>
+                  </div>
+                  <div className="h-[1px] w-full bg-zinc-200 group-hover:bg-zinc-400 transition-colors" />
                 </div>
-              )}
-            </section>
-          </div>
-
-          {/* RIGHT: GLOBAL TRENDS */}
-          <aside className="md:col-span-3 space-y-8 sticky top-24">
-            <section className="pt-4">
-              <h3 className="text-[10px] font-bold uppercase tracking-wide text-zinc-500 mb-4 flex items-center gap-2">
-                <Globe size={14} /> Global Impact
-              </h3>
-              <div className="space-y-6">
-                <TrendingTopic topic="Bio-informatics" change="+12.4%" />
-                <TrendingTopic topic="Large Language Models" change="+8.2%" />
-                <TrendingTopic topic="Quantum Cryptography" change="+4.1%" />
-              </div>
-            </section>
-
-            <section className="bg-zinc-100 p-6 space-y-4 rounded-md">
-              <div className="flex items-center gap-2 text-zinc-900">
-                <Library size={16} />
-                <h3 className="text-[10px] font-bold uppercase tracking-widest">
-                  Scholar Spotlight
-                </h3>
-              </div>
-              <p className="text-xs text-zinc-600 italic font-serif leading-relaxed">
-                "Our 'Open Data' initiative has reached 10,000 indexed datasets.
-                Thank you for your contributions to the archive."
-              </p>
-            </section>
-          </aside>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// HELPERS
-function CategoryLink({ label, count, active = false }: any) {
-  return (
-    <button
-      className={`w-full flex justify-between items-center px-2 py-2 text-[11px] font-bold uppercase tracking-wide transition-all border-l-2 ${
-        active
-          ? "border-zinc-900 text-zinc-900 bg-zinc-100"
-          : "border-transparent text-zinc-400 hover:text-zinc-600"
-      }`}
-    >
-      {label}
-      <span className="text-[9px] opacity-60 italic">{count}</span>
-    </button>
-  );
-}
-
-function TrendingTopic({ topic, change }: any) {
-  return (
-    <div className="group cursor-pointer">
-      <div className="flex justify-between items-end mb-1">
-        <span className="text-sm font-serif group-hover:underline underline-offset-4">
-          {topic}
-        </span>
-        <span className="text-[10px] font-bold text-green-600">{change}</span>
-      </div>
-      <div className="h-[1px] w-full bg-zinc-200 group-hover:bg-zinc-400 transition-colors" />
-    </div>
-  );
-}
-
-function ExploreItem({
-  id,
-  type,
-  title,
-  description,
-  author,
-  tags,
-  impact,
-  stats,
-  isLiked,
-  isSaved,
-}: any) {
-  const dispatch = useDispatch();
+              );
+            }
+            
+            interface ExploreItemProps {
+              id: number;
+              type: string;
+              title: string;
+              description: string | null;
+              author: User;
+              tags: string[];
+              impact: string;
+              stats: {
+                likes: number;
+                views: number;
+                saves: number;
+              };
+              isLiked: boolean;
+              isSaved: boolean;
+            }
+                        function ExploreItem({
+              id,
+              type,
+              title,
+              description,
+              author,
+              tags,
+              impact,
+              stats,
+              isLiked,
+              isSaved,
+            }: ExploreItemProps) {  const dispatch = useDispatch();
   
   const interaction = useSelector((state: RootState) => state.interactions[id]);
 

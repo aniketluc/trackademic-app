@@ -65,3 +65,5 @@ export const optionalAuth = (
   }
   next();
 };
+
+export const authenticate = requireAuth;

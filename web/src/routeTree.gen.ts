@@ -10,9 +10,11 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
+import { Route as ResendVerificationRouteImport } from './routes/resend-verification'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppNotificationsRouteImport } from './routes/_app/notifications'
 import { Route as AppMynetworkRouteImport } from './routes/_app/mynetwork'
 import { Route as AppMessagesRouteImport } from './routes/_app/messages'
 import { Route as AppLibraryRouteImport } from './routes/_app/library'
@@ -27,6 +29,11 @@ const VerifyEmailRoute = VerifyEmailRouteImport.update({
   path: '/verify-email',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResendVerificationRoute = ResendVerificationRouteImport.update({
+  id: '/resend-verification',
+  path: '/resend-verification',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
@@ -39,6 +46,11 @@ const AppRoute = AppRouteImport.update({
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppNotificationsRoute = AppNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
   getParentRoute: () => AppRoute,
 } as any)
 const AppMynetworkRoute = AppMynetworkRouteImport.update({
@@ -84,6 +96,7 @@ const AppPostPostIdRoute = AppPostPostIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
+  '/resend-verification': typeof ResendVerificationRoute
   '/verify-email': typeof VerifyEmailRoute
   '/login': typeof authLoginRoute
   '/register': typeof authRegisterRoute
@@ -91,12 +104,14 @@ export interface FileRoutesByFullPath {
   '/library': typeof AppLibraryRoute
   '/messages': typeof AppMessagesRoute
   '/mynetwork': typeof AppMynetworkRoute
+  '/notifications': typeof AppNotificationsRoute
   '/': typeof AppIndexRoute
   '/post/$postId': typeof AppPostPostIdRoute
   '/profile/$username': typeof AppProfileUsernameRoute
 }
 export interface FileRoutesByTo {
   '/about': typeof AboutRoute
+  '/resend-verification': typeof ResendVerificationRoute
   '/verify-email': typeof VerifyEmailRoute
   '/login': typeof authLoginRoute
   '/register': typeof authRegisterRoute
@@ -104,6 +119,7 @@ export interface FileRoutesByTo {
   '/library': typeof AppLibraryRoute
   '/messages': typeof AppMessagesRoute
   '/mynetwork': typeof AppMynetworkRoute
+  '/notifications': typeof AppNotificationsRoute
   '/': typeof AppIndexRoute
   '/post/$postId': typeof AppPostPostIdRoute
   '/profile/$username': typeof AppProfileUsernameRoute
@@ -112,6 +128,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/about': typeof AboutRoute
+  '/resend-verification': typeof ResendVerificationRoute
   '/verify-email': typeof VerifyEmailRoute
   '/(auth)/login': typeof authLoginRoute
   '/(auth)/register': typeof authRegisterRoute
@@ -119,6 +136,7 @@ export interface FileRoutesById {
   '/_app/library': typeof AppLibraryRoute
   '/_app/messages': typeof AppMessagesRoute
   '/_app/mynetwork': typeof AppMynetworkRoute
+  '/_app/notifications': typeof AppNotificationsRoute
   '/_app/': typeof AppIndexRoute
   '/_app/post/$postId': typeof AppPostPostIdRoute
   '/_app/profile/$username': typeof AppProfileUsernameRoute
@@ -127,6 +145,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/about'
+    | '/resend-verification'
     | '/verify-email'
     | '/login'
     | '/register'
@@ -134,12 +153,14 @@ export interface FileRouteTypes {
     | '/library'
     | '/messages'
     | '/mynetwork'
+    | '/notifications'
     | '/'
     | '/post/$postId'
     | '/profile/$username'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/about'
+    | '/resend-verification'
     | '/verify-email'
     | '/login'
     | '/register'
@@ -147,6 +168,7 @@ export interface FileRouteTypes {
     | '/library'
     | '/messages'
     | '/mynetwork'
+    | '/notifications'
     | '/'
     | '/post/$postId'
     | '/profile/$username'
@@ -154,6 +176,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_app'
     | '/about'
+    | '/resend-verification'
     | '/verify-email'
     | '/(auth)/login'
     | '/(auth)/register'
@@ -161,6 +184,7 @@ export interface FileRouteTypes {
     | '/_app/library'
     | '/_app/messages'
     | '/_app/mynetwork'
+    | '/_app/notifications'
     | '/_app/'
     | '/_app/post/$postId'
     | '/_app/profile/$username'
@@ -169,6 +193,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   AboutRoute: typeof AboutRoute
+  ResendVerificationRoute: typeof ResendVerificationRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   authLoginRoute: typeof authLoginRoute
   authRegisterRoute: typeof authRegisterRoute
@@ -181,6 +206,13 @@ declare module '@tanstack/react-router' {
       path: '/verify-email'
       fullPath: '/verify-email'
       preLoaderRoute: typeof VerifyEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/resend-verification': {
+      id: '/resend-verification'
+      path: '/resend-verification'
+      fullPath: '/resend-verification'
+      preLoaderRoute: typeof ResendVerificationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/about': {
@@ -202,6 +234,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/notifications': {
+      id: '/_app/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof AppNotificationsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/mynetwork': {
@@ -268,6 +307,7 @@ interface AppRouteChildren {
   AppLibraryRoute: typeof AppLibraryRoute
   AppMessagesRoute: typeof AppMessagesRoute
   AppMynetworkRoute: typeof AppMynetworkRoute
+  AppNotificationsRoute: typeof AppNotificationsRoute
   AppIndexRoute: typeof AppIndexRoute
   AppPostPostIdRoute: typeof AppPostPostIdRoute
   AppProfileUsernameRoute: typeof AppProfileUsernameRoute
@@ -278,6 +318,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppLibraryRoute: AppLibraryRoute,
   AppMessagesRoute: AppMessagesRoute,
   AppMynetworkRoute: AppMynetworkRoute,
+  AppNotificationsRoute: AppNotificationsRoute,
   AppIndexRoute: AppIndexRoute,
   AppPostPostIdRoute: AppPostPostIdRoute,
   AppProfileUsernameRoute: AppProfileUsernameRoute,
@@ -288,6 +329,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   AboutRoute: AboutRoute,
+  ResendVerificationRoute: ResendVerificationRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   authLoginRoute: authLoginRoute,
   authRegisterRoute: authRegisterRoute,

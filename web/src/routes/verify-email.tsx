@@ -3,6 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AxiosError } from "axios";
+import { useToast } from "@/components/ui/use-toast";
+import { useEffect } from "react";
 
 export const Route = createFileRoute("/verify-email")({
   validateSearch: (search: Record<string, unknown>): { token?: string } => {
@@ -15,6 +18,7 @@ export const Route = createFileRoute("/verify-email")({
 
 function VerifyEmailComponent() {
   const { token } = Route.useSearch();
+  const { toast } = useToast();
 
   const { isPending, isError, error, isSuccess } = useQuery({
     queryKey: ["verify-email", token],
@@ -26,6 +30,22 @@ function VerifyEmailComponent() {
     enabled: !!token,
     retry: false,
   });
+
+  useEffect(() => {
+    if (isSuccess) {
+      toast({
+        title: "Email Verified Successfully!",
+        description: "Your account has been verified. You can now login.",
+      });
+    }
+    if (isError) {
+      toast({
+        title: "Verification Failed",
+        description: (error as AxiosError<{ message: string }>)?.response?.data?.message || "The verification link is invalid or has expired.",
+        variant: "destructive",
+      });
+    }
+  }, [isSuccess, isError, error, toast]);
 
   if (!token) {
     return (
@@ -83,7 +103,7 @@ function VerifyEmailComponent() {
             </div>
             <h2 className="text-3xl font-serif font-medium">Verification Failed</h2>
             <p className="text-muted-foreground">
-              {(error as any)?.response?.data?.message || "The verification link is invalid or has expired."}
+              {(error as AxiosError<{ message: string }>)?.response?.data?.message || "The verification link is invalid or has expired."}
             </p>
             <div className="space-y-3">
               <Button asChild className="w-full">

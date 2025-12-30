@@ -2,8 +2,9 @@ import cors from "cors";
 import { config } from "dotenv";
 import express from "express";
 import { createServer } from "http";
+import { Server } from "socket.io";
 import apiRoutes from "./api/index.js";
-import { initSocket } from "./utils/socket.js";
+import { initializeSocketIO } from "./api/messages/socket.js";
 
 config();
 
@@ -20,6 +21,14 @@ process.on("unhandledRejection", (err: any) => {
 });
 
 const app = express();
+const server = createServer(app);
+const io = new Server(server, {
+  cors: {
+    origin: "http://localhost:5173",
+    credentials: true,
+  },
+});
+
 const PORT = process.env.PORT || 5000;
 
 app.use(
@@ -39,13 +48,10 @@ app.use((req, res, next) => {
 
 app.use("/api", apiRoutes);
 
-const httpServer = createServer(app);
-initSocket(httpServer);
+// Initialize Socket.IO
+initializeSocketIO(io);
 
-httpServer.on("error", (err) => {
-  console.error("HTTP Server Error:", err);
-});
-
-httpServer.listen(PORT, () => {
+server.listen(PORT, () => {
   console.log(`Server running on PORT:${PORT}`);
+  console.log(`Socket.IO server initialized`);
 });

@@ -1,15 +1,14 @@
+import { EditProfileDialog } from "@/components/edit-profile-dialog";
 import CreatePostDialog from "@/components/createpost-dialog";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UserAvatar } from "@/components/user-avatar";
-import { useUser } from "@/hooks/use-user";
+import { useUser, type Post, type User } from "@/hooks/use-user";
 import { api } from "@/lib/api";
-import { socket } from "@/lib/socket";
-import { setInteraction } from "@/store/interactions-slice";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, type ChangeEvent } from "react";
-import { useDispatch } from "react-redux";
+import { AxiosError } from "axios";
+import { useRef, type ChangeEvent } from "react";
 import { Area, AreaChart, ResponsiveContainer } from "recharts";
 import {
   CheckCircle2,
@@ -29,6 +28,9 @@ import {
   Trash2,
   UserIcon,
   Bookmark,
+  UserPlus,
+  UserMinus,
+  MessageSquare,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_app/profile/$username")({
@@ -50,12 +52,23 @@ function getLastActiveText(dateString?: string) {
   return `${days}d ago`;
 }
 
+interface ProfileData {
+  user: User;
+  posts: Post[];
+  activities: Activity[];
+}
+
+interface Activity {
+  type: "liked" | "saved";
+  createdAt: string;
+  post: Post;
+}
+
 function ProfilePage() {
   const { username } = Route.useParams();
   const { data: currentUser } = useUser();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const dispatch = useDispatch();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -71,13 +84,13 @@ function ProfilePage() {
     onSuccess: (updatedUser) => {
       console.log("Avatar upload successful. URL:", updatedUser.image);
       queryClient.setQueryData(
-        ["profile", `@${currentUser?.username}`],
-        (old: any) => {
+        ["profile", username],
+        (old: ProfileData | undefined) => {
           if (!old) return old;
           return { ...old, user: { ...old.user, image: updatedUser.image } };
         }
       );
-      queryClient.setQueryData(["me"], (old: any) =>
+      queryClient.setQueryData(["me"], (old: User | undefined) =>
         old ? { ...old, image: updatedUser.image } : old
       );
     },
@@ -94,7 +107,7 @@ function ProfilePage() {
     isLoading,
     isError,
     error,
-  } = useQuery({
+  } = useQuery<ProfileData>({
     queryKey: ["profile", username],
     queryFn: async () => {
       const cleanUsername = username.startsWith("@")
@@ -113,38 +126,51 @@ function ProfilePage() {
     refetchOnWindowFocus: false,
   });
 
-  useEffect(() => {
-    // Listen for new posts
-    const handlePostCreated = (newPost: any) => {
-      // Check if the new post belongs to the current profile user
-      if (profileData?.user?.id === newPost.authorId) {
-        queryClient.setQueryData(["profile", username], (oldData: any) => {
-          if (!oldData) return oldData;
-          if (oldData.posts.some((p: any) => p.id === newPost.id)) return oldData;
-          return {
-            ...oldData,
-            posts: [newPost, ...oldData.posts]
-          };
-        });
+  const connectMutation = useMutation({
+    mutationFn: async (userId: number) => {
+      await api.post(`/network/connect/${userId}`);
+    },
+    onMutate: async () => {
+      // Cancel any outgoing refetches (so they don't overwrite our optimistic update)
+      await queryClient.cancelQueries({ queryKey: ["profile", username] });
+
+      // Snapshot the previous value
+      const previousProfile = queryClient.getQueryData(["profile", username]);
+
+      // Optimistically update to the new value
+      queryClient.setQueryData(["profile", username], (old: ProfileData | undefined) => {
+        if (!old) return old;
+        
+        let nextStatus: User["connectionStatus"] = "none";
+        const current = old.user.connectionStatus;
+        
+        if (current === "none") nextStatus = "pending_sent";
+        else if (current === "pending_sent") nextStatus = "none";
+        else if (current === "pending_received") nextStatus = "accepted";
+        else if (current === "accepted") nextStatus = "none";
+
+        return {
+          ...old,
+          user: {
+            ...old.user,
+            connectionStatus: nextStatus
+          }
+        };
+      });
+
+      return { previousProfile };
+    },
+    onError: (_err, _variables, context) => {
+      if (context?.previousProfile) {
+        queryClient.setQueryData(["profile", username], context.previousProfile);
       }
-    };
-
-    // Listen for interactions
-    const handlePostUpdated = (data: { postId: number; stats: any }) => {
-      dispatch(setInteraction({
-        id: data.postId,
-        stats: data.stats
-      }));
-    };
-
-    socket.on("post:created", handlePostCreated);
-    socket.on("post:updated", handlePostUpdated);
-
-    return () => {
-      socket.off("post:created", handlePostCreated);
-      socket.off("post:updated", handlePostUpdated);
-    };
-  }, [queryClient, dispatch, username, profileData?.user?.id]);
+    },
+    onSettled: () => {
+      // Invalidate everything to sync with server
+      queryClient.invalidateQueries({ queryKey: ["profile"] });
+      queryClient.invalidateQueries({ queryKey: ["network"] });
+    },
+  });
 
   const handleLogout = () => {
     localStorage.removeItem("token");
@@ -179,7 +205,7 @@ function ProfilePage() {
           {isError && (
             <p className="text-xs text-red-500 bg-red-50 p-2 rounded border border-red-100">
               Error:{" "}
-              {(error as any)?.response?.data?.message ||
+              {(error as AxiosError<{ message: string }>)?.response?.data?.message ||
                 (error as Error).message}
             </p>
           )}
@@ -244,8 +270,11 @@ function ProfilePage() {
                   )}
                 </div>
 
-                <p className="text-[12px] font-medium text-zinc-400 uppercase tracking-wide">
-                  Principal Investigator / Oncology Division / CERN
+                <p className="text-[12px] font-medium text-zinc-500 uppercase tracking-wide">
+                  {profileUser.headline || "No headline provided."}
+                </p>
+                <p className="text-sm text-zinc-600">
+                    {profileUser.department || "No department specified."}
                 </p>
 
                 <div className="flex items-center gap-6 text-[10px] font-bold text-zinc-600 uppercase tracking-tighter">
@@ -254,19 +283,15 @@ function ProfilePage() {
                     {profileUser.location || "Unknown Location"}
                   </span>
                   <span className="flex items-center gap-1">
-                    {getLastActiveText(profileUser.lastActiveAt) ===
-                    "Online" ? (
+                    {getLastActiveText(profileUser.lastActiveAt || undefined) === "Online" ? (
                       <div className="size-2 rounded-full bg-emerald-500 animate-pulse" />
                     ) : (
                       <Clock size={12} />
                     )}
-                    {getLastActiveText(profileUser.lastActiveAt) ===
-                    "Online" ? (
+                    {getLastActiveText(profileUser.lastActiveAt || undefined) === "Online" ? (
                       <span className="text-emerald-600 font-bold">Online</span>
                     ) : (
-                      `Last active: ${getLastActiveText(
-                        profileUser.lastActiveAt
-                      )}`
+                      `Last active: ${getLastActiveText(profileUser.lastActiveAt || undefined)}`
                     )}
                   </span>
                   {/* VIEWER ACTIVITY */}
@@ -281,30 +306,104 @@ function ProfilePage() {
               </div>
 
               {/* Right Column: Actions */}
-              {isOwnProfile && (
-                <div className="flex flex-col gap-2 min-w-40 shrink-0">
-                  <Button
-                    variant="secondary"
-                    className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9"
-                  >
-                    <Pencil size={12} className="mr-2" /> Edit Profile
-                  </Button>
-                  <CreatePostDialog className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9 bg-zinc-900 text-white hover:bg-zinc-800" />
-                  <Button
-                    variant="destructive"
-                    onClick={handleLogout}
-                    className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9 bg-red-600 hover:bg-red-700"
-                  >
-                    <LogOut size={12} className="mr-2" /> Logout
-                  </Button>
-                </div>
-              )}
+              <div className="flex flex-col gap-2 min-w-40 shrink-0">
+                {isOwnProfile ? (
+                  <>
+                    <EditProfileDialog
+                        user={profileUser}
+                        trigger={
+                            <Button
+                                variant="secondary"
+                                className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9"
+                            >
+                                <Pencil size={12} className="mr-2" /> Edit Profile
+                            </Button>
+                        }
+                    />
+                    <CreatePostDialog className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9 bg-zinc-900 text-white hover:bg-zinc-800" />
+                    <Button
+                      variant="destructive"
+                      onClick={handleLogout}
+                      className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9 bg-red-600 hover:bg-red-700"
+                    >
+                      <LogOut size={12} className="mr-2" /> Logout
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    {profileUser.connectionStatus === "accepted" ? (
+                      <>
+                        <Button
+                          variant="outline"
+                          className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9 border-zinc-200"
+                          asChild
+                        >
+                          <Link to="/messages">
+                            <MessageSquare size={12} className="mr-2 text-blue-600" /> Message
+                          </Link>
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          onClick={() => connectMutation.mutate(profileUser.id)}
+                          disabled={connectMutation.isPending}
+                          className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9 text-zinc-400 hover:text-red-600"
+                        >
+                          {connectMutation.isPending ? (
+                            <Loader2 size={12} className="mr-2 animate-spin" />
+                          ) : (
+                            <UserMinus size={12} className="mr-2" />
+                          )}
+                          Disconnect
+                        </Button>
+                      </>
+                    ) : profileUser.connectionStatus === "pending_sent" ? (
+                      <Button
+                        variant="outline"
+                        onClick={() => connectMutation.mutate(profileUser.id)}
+                        disabled={connectMutation.isPending}
+                        className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9 text-zinc-500 border-zinc-200 hover:bg-zinc-50"
+                      >
+                        {connectMutation.isPending ? (
+                          <Loader2 size={12} className="mr-2 animate-spin" />
+                        ) : (
+                          <Clock size={12} className="mr-2" />
+                        )}
+                        Requested
+                      </Button>
+                    ) : profileUser.connectionStatus === "pending_received" ? (
+                      <Button
+                        onClick={() => connectMutation.mutate(profileUser.id)}
+                        disabled={connectMutation.isPending}
+                        className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9 bg-blue-600 text-white hover:bg-blue-700"
+                      >
+                        {connectMutation.isPending ? (
+                          <Loader2 size={12} className="mr-2 animate-spin" />
+                        ) : (
+                          <UserPlus size={12} className="mr-2" />
+                        )}
+                        Accept Request
+                      </Button>
+                    ) : (
+                      <Button
+                        onClick={() => connectMutation.mutate(profileUser.id)}
+                        disabled={connectMutation.isPending}
+                        className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9 bg-zinc-900 text-white hover:bg-zinc-800"
+                      >
+                        {connectMutation.isPending ? (
+                          <Loader2 size={12} className="mr-2 animate-spin" />
+                        ) : (
+                          <UserPlus size={12} className="mr-2" />
+                        )}
+                        Connect Peer
+                      </Button>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
 
             <p className="text-md text-zinc-500 font-serif italic leading-relaxed max-w-3xl mt-6">
-              "Investigating AI-driven diagnostics for early-stage cellular
-              mutations. Specializing in decentralized identity management for
-              peer review."
+              {profileUser.bio || "No bio provided."}
             </p>
           </div>
         </section>
@@ -338,7 +437,7 @@ function ProfilePage() {
                 className="space-y-12 border-none p-0 outline-none ring-0"
               >
                 {posts && posts.length > 0 ? (
-                  posts.map((post: any) => (
+                  posts.map((post) => (
                     <ManageablePost
                       key={post.id}
                       post={post}
@@ -359,7 +458,7 @@ function ProfilePage() {
                 className="space-y-8 border-none p-0 outline-none ring-0"
               >
                  {activities && activities.length > 0 ? (
-                  activities.map((activity: any, idx: number) => (
+                  activities.map((activity, idx) => (
                     <ActivityItem key={idx} activity={activity} />
                   ))
                 ) : (
@@ -419,26 +518,25 @@ function ProfilePage() {
                 External Links
               </h4>
               <div className="space-y-3">
-                <a
-                  href="#"
-                  className="flex items-center justify-between text-sm text-zinc-600 hover:text-zinc-900 group "
-                >
-                  Google Scholar{" "}
-                  <ExternalLink
-                    size={12}
-                    className="opacity-0 group-hover:opacity-100 transition-opacity"
-                  />
-                </a>
-                <a
-                  href="#"
-                  className="flex items-center justify-between text-sm text-zinc-600 hover:text-zinc-900 group "
-                >
-                  ORCID iD{" "}
-                  <ExternalLink
-                    size={12}
-                    className="opacity-0 group-hover:opacity-100 transition-opacity"
-                  />
-                </a>
+                {profileUser.links && profileUser.links.length > 0 ? (
+                    profileUser.links.map(link => (
+                        <a
+                            key={link.id}
+                            href={link.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center justify-between text-sm text-zinc-600 hover:text-zinc-900 group capitalize"
+                        >
+                            {link.type}{" "}
+                            <ExternalLink
+                                size={12}
+                                className="opacity-0 group-hover:opacity-100 transition-opacity"
+                            />
+                        </a>
+                    ))
+                ) : (
+                    <p className="text-xs text-zinc-400 italic">No external links provided.</p>
+                )}
               </div>
             </div>
           </div>
@@ -453,7 +551,7 @@ function ManageablePost({
   post,
   isOwnProfile,
 }: {
-  post: any;
+  post: Post;
   isOwnProfile: boolean;
 }) {
   const queryClient = useQueryClient();
@@ -554,7 +652,7 @@ function ManageablePost({
   );
 }
 
-function ActivityItem({ activity }: { activity: any }) {
+function ActivityItem({ activity }: { activity: Activity }) {
   const date = new Date(activity.createdAt).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
@@ -586,8 +684,8 @@ function ActivityItem({ activity }: { activity: any }) {
             </h4>
           </Link>
           <div className="flex items-center gap-2 mt-2">
-            <UserAvatar name={activity.post.author.name} image={activity.post.author.image} className="size-4" fallbackClassName="text-[8px]" />
-            <span className="text-xs text-zinc-500">{activity.post.author.name}</span>
+            <UserAvatar name={activity.post.author?.name || ""} image={activity.post.author?.image} className="size-4" fallbackClassName="text-[8px]" />
+            <span className="text-xs text-zinc-500">{activity.post.author?.name || ""}</span>
           </div>
         </div>
      </div>

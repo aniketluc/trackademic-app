@@ -22,7 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useUser } from "@/hooks/use-user";
+import { useUser, type Post } from "@/hooks/use-user";
 import { api } from "@/lib/api";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -78,7 +78,7 @@ type PostFormData = z.infer<typeof postSchema>;
 
 interface CreatePostDialogProps {
   className?: string;
-  post?: any; // The post object to edit
+  post?: Post; // The post object to edit
   trigger?: React.ReactNode;
 }
 
@@ -100,7 +100,7 @@ export default function CreatePostDialog({
     reset,
     formState: { errors },
   } = useForm<PostFormData>({
-    resolver: zodResolver(postSchema as any),
+    resolver: zodResolver(postSchema),
     defaultValues: {
       title: post?.title || "",
       description: post?.description || "",
@@ -136,13 +136,13 @@ export default function CreatePostDialog({
 
       if (post) {
         // Edit mode
-        const response = await api.put(`/posts/${post.id}`, formData, {
+        const response = await api.put<Post>(`/posts/${post.id}`, formData, {
           headers: { "Content-Type": "multipart/form-data" },
         });
         return response.data;
       } else {
         // Create mode
-        const response = await api.post("/posts", formData, {
+        const response = await api.post<Post>("/posts", formData, {
           headers: { "Content-Type": "multipart/form-data" },
         });
         return response.data;
@@ -153,11 +153,11 @@ export default function CreatePostDialog({
       // Directly update the cache for an instant UI change
       queryClient.setQueryData(
         ["profile", `@${user?.username}`],
-        (oldData: any) => {
+        (oldData: { posts: Post[] } | undefined) => {
           if (!oldData) return oldData;
           // If we are editing, find and replace the post
           if (post) {
-            const newPosts = oldData.posts.map((p: any) =>
+            const newPosts = oldData.posts.map((p: Post) =>
               p.id === updatedPost.id ? updatedPost : p
             );
             return { ...oldData, posts: newPosts };

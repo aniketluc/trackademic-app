@@ -1,10 +1,18 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { postFilesTable } from "../../db/schema/post-files.js";
 import { postsTable } from "../../db/schema/posts.js";
 import { postLikesTable } from "../../db/schema/post-likes.js";
 import { postSavesTable } from "../../db/schema/post-saves.js";
 import { postViewsTable } from "../../db/schema/post-views.js";
+import { usersTable } from "../../db/schema/users.js";
+import { followsTable } from "../../db/schema/follows.js";
+import { signUrl } from "../../utils/s3.js";
+
+// AI imports
+import { generatePostInsights } from "../../utils/ai.service.js";
+import { extractTextFromFile } from "../../utils/file-parser.service.js";
+import { postInsightsTable } from "../../db/schema/post-insights.js";
 
 type PostFileType = "pdf" | "docx" | "image";
 
@@ -63,6 +71,7 @@ export const getPostById = async (postId: number, userId?: number) => {
         },
       },
       files: true,
+      insights: true,
     },
   });
 
@@ -204,3 +213,179 @@ export const getPostStats = async (postId: number) => {
     views: Number(stats?.views || 0),
   };
 };
+
+export const getPosts = async (
+  page: number,
+  limit: number,
+  userId?: number
+) => {
+  const offset = (page - 1) * limit;
+
+  // 1. Get total count for metadata
+  const [countResult] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(postsTable)
+    .where(
+      and(
+        eq(postsTable.isDeleted, false),
+        userId
+          ? sql`(${postsTable.visibility} = 'public' OR ${postsTable.authorId} = ${userId})`
+          : eq(postsTable.visibility, "public")
+      )
+    );
+
+  const totalPosts = Number(countResult?.count || 0);
+  const totalPages = Math.ceil(totalPosts / limit);
+
+  // 2. Fetch posts
+  const posts = await db
+    .select({
+      id: postsTable.id,
+      title: postsTable.title,
+      description: postsTable.description,
+      type: postsTable.type,
+      visibility: postsTable.visibility,
+      verificationStatus: postsTable.verificationStatus,
+      createdAt: postsTable.createdAt,
+
+      author: {
+        id: usersTable.id,
+        username: usersTable.username,
+        name: usersTable.name,
+        image: usersTable.image,
+        connections: sql<number>`(SELECT COUNT(*) FROM ${followsTable} f WHERE (f.follower_id = ${usersTable.id} OR f.following_id = ${usersTable.id}) AND f.status = 'accepted')`,
+        isConnected: userId
+          ? sql<boolean>`EXISTS (
+              SELECT 1 FROM ${followsTable} f 
+              WHERE (
+                (f.follower_id = ${userId} AND f.following_id = ${usersTable.id}) 
+                OR 
+                (f.follower_id = ${usersTable.id} AND f.following_id = ${userId})
+              ) 
+              AND f.status = 'accepted'
+            )`
+          : sql<boolean>`false`,
+      },
+
+      stats: {
+        likes: sql<number>`COUNT(DISTINCT ${postLikesTable.id})`,
+        views: sql<number>`COUNT(DISTINCT ${postViewsTable.id})`,
+        saves: sql<number>`COUNT(DISTINCT ${postSavesTable.id})`,
+      },
+      isLiked: userId
+        ? sql<boolean>`EXISTS (SELECT 1 FROM ${postLikesTable} pl WHERE pl.post_id = ${postsTable.id} AND pl.user_id = ${userId})`
+        : sql<boolean>`false`,
+      isSaved: userId
+        ? sql<boolean>`EXISTS (SELECT 1 FROM ${postSavesTable} ps WHERE ps.post_id = ${postsTable.id} AND ps.user_id = ${userId})`
+        : sql<boolean>`false`,
+    })
+    .from(postsTable)
+    .innerJoin(usersTable, eq(postsTable.authorId, usersTable.id))
+    .leftJoin(postLikesTable, eq(postLikesTable.postId, postsTable.id))
+    .leftJoin(postViewsTable, eq(postViewsTable.postId, postsTable.id))
+    .leftJoin(postSavesTable, eq(postSavesTable.postId, postsTable.id))
+    .where(
+      and(
+        eq(postsTable.isDeleted, false),
+        eq(usersTable.isActive, true),
+        userId
+          ? sql`(${postsTable.visibility} = 'public' OR ${postsTable.authorId} = ${userId})`
+          : eq(postsTable.visibility, "public")
+      )
+    )
+    .groupBy(postsTable.id, usersTable.id)
+    .orderBy(desc(postsTable.createdAt))
+    .limit(limit)
+    .offset(offset);
+
+  // Sign author images
+  await Promise.all(
+    posts.map(async (post) => {
+      if (post.author && post.author.image) {
+        post.author.image = (await signUrl(post.author.image)) || post.author.image;
+      }
+      if (post.stats) {
+        post.stats.likes = Number(post.stats.likes || 0);
+        post.stats.views = Number(post.stats.views || 0);
+        post.stats.saves = Number(post.stats.saves || 0);
+      }
+    })
+  );
+
+  return {
+    data: posts,
+    meta: {
+      currentPage: page,
+      totalPages,
+      totalPosts,
+    },
+  };
+};
+
+export const generateAndStorePostInsights = async (postId: number, force = false) => {
+    // 1. Check if insights already exist and are completed (unless forced)
+    if (!force) {
+        const existingInsight = await db.query.postInsightsTable.findFirst({
+            where: and(eq(postInsightsTable.postId, postId), eq(postInsightsTable.status, 'completed')),
+        });
+        if (existingInsight) {
+            return existingInsight;
+        }
+    }
+
+    // 2. Fetch post and file details
+    const post = await db.query.postsTable.findFirst({
+        where: eq(postsTable.id, postId),
+        with: { files: true },
+    });
+
+    if (!post) {
+        throw new Error("Post not found");
+    }
+
+    // 3. Create or update insight record to 'pending'
+    let [insightRecord] = await db.insert(postInsightsTable)
+        .values({ postId, status: 'pending' })
+        .onConflictDoUpdate({ target: postInsightsTable.postId, set: { status: 'pending', updatedAt: new Date() } })
+        .returning();
+
+    if (!insightRecord) {
+        throw new Error("Failed to create/update insight record.");
+    }
+
+    try {
+        // 4. Extract text from the first valid file
+        let fileContent: string | null = null;
+        if (post.files && post.files.length > 0) {
+            const firstFile = post.files[0];
+            if (firstFile && (firstFile.fileType === 'pdf' || firstFile.fileType === 'docx')) {
+                fileContent = await extractTextFromFile(firstFile.fileUrl, firstFile.fileType);
+            }
+        }
+        
+        // 5. Generate insights
+        const aiResult = await generatePostInsights(post.description || "", fileContent || "");
+
+        // 6. Store the result
+        const [updatedInsight] = await db.update(postInsightsTable)
+            .set({ 
+                summary: aiResult.summary,
+                insights: aiResult.insights,
+                status: 'completed',
+                updatedAt: new Date()
+            })
+            .where(eq(postInsightsTable.id, insightRecord.id))
+            .returning();
+        
+        return updatedInsight;
+
+    } catch (error) {
+        // Mark as failed if any error occurs
+        await db.update(postInsightsTable)
+            .set({ status: 'failed', updatedAt: new Date() })
+            .where(eq(postInsightsTable.id, insightRecord.id));
+        
+        console.error("Failed to generate and store AI insights:", error);
+        throw error; // Re-throw to be caught by controller
+    }
+}

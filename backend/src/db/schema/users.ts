@@ -9,6 +9,8 @@ import {
 import { relations } from "drizzle-orm";
 import { postsTable } from "./posts";
 import { followsTable } from "./follows";
+import { messagesTable, conversationsTable } from "./messages";
+import { userLinksTable } from "./user-links";
 
 export const usersTable = pgTable("users", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
@@ -20,6 +22,9 @@ export const usersTable = pgTable("users", {
     .$type<"user" | "admin">()
     .notNull()
     .default("user"),
+  headline: text("headline"),
+  department: varchar("department", { length: 255 }),
+  bio: text("bio"),
   isEmailVerified: boolean("is_email_verified").default(false).notNull(),
   isActive: boolean("is_active").default(true).notNull(),
   location: varchar("location", { length: 255 }),
@@ -31,6 +36,11 @@ export const usersTable = pgTable("users", {
 
 export const usersRelations = relations(usersTable, ({ many }) => ({
   posts: many(postsTable),
+  links: many(userLinksTable),
   followers: many(followsTable, { relationName: "followers" }),
   following: many(followsTable, { relationName: "following" }),
+  sentMessages: many(messagesTable, { relationName: "sent_messages" }),
+  receivedMessages: many(messagesTable, { relationName: "received_messages" }),
+  conversationsAsUser1: many(conversationsTable, { relationName: "user1" }),
+  conversationsAsUser2: many(conversationsTable, { relationName: "user2" }),
 }));

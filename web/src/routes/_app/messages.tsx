@@ -1,7 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { UserAvatar } from "@/components/user-avatar";
+import { api } from "@/lib/api";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { useMessaging } from "@/hooks/use-socket";
+import { useUser } from "@/hooks/use-user";
 import {
   MoreVertical,
   Paperclip,
@@ -9,141 +13,326 @@ import {
   Search,
   Send,
   ShieldCheck,
+  Loader2,
+  CheckCheck,
 } from "lucide-react";
 import { motion } from "motion/react";
-import { useState } from "react";
+import { useEffect, useState, useRef } from "react";
+import type { User } from "@/hooks/use-user";
+
+interface Conversation {
+  id: number;
+  user: User;
+  lastMessage?: {
+    id: number;
+    content: string;
+    createdAt: string;
+    senderId: number;
+    isRead: boolean;
+  };
+}
+
+interface Message {
+  id: number;
+  content: string;
+  senderId: number;
+  receiverId: number;
+  isRead: boolean;
+  createdAt: string;
+}
 
 export const Route = createFileRoute("/_app/messages")({
   component: MessagesPage,
 });
 
 export default function MessagesPage() {
-  const [selectedPeer, setSelectedPeer] = useState("Dr. Elena Vance");
+  const { data: currentUser } = useUser();
+  const [selectedConversationId, setSelectedConversationId] = useState<number | null>(null);
+  const [messageInput, setMessageInput] = useState("");
+  const [isTyping, setIsTyping] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const queryClient = useQueryClient();
+  const { 
+    sendMessage: sendSocketMessage, 
+    incomingMessage, 
+    messageSent, 
+    emitTyping, 
+    typingUser, 
+    markMessagesAsRead 
+  } = useMessaging();
+
+  const { data: conversations, isLoading: conversationsLoading } = useQuery<Conversation[]>({
+    queryKey: ["conversations"],
+    queryFn: async () => {
+      const res = await api.get("/messages");
+      return res.data;
+    },
+    staleTime: 1000 * 60 * 5, // 5 minutes
+    refetchOnWindowFocus: false,
+  });
+
+  const { data: messages, isLoading: messagesLoading } = useQuery<Message[]>({
+    queryKey: ["messages", selectedConversationId],
+    queryFn: async () => {
+      if (!selectedConversationId) return [];
+      const res = await api.get(`/messages/${selectedConversationId}`);
+      return res.data;
+    },
+    enabled: !!selectedConversationId,
+  });
+
+  const selectedConversation = conversations?.find((c) => c.id === selectedConversationId) || conversations?.[0];
+
+  useEffect(() => {
+    if (conversations && conversations.length > 0 && !selectedConversationId) {
+      const selectFirstConversation = () => {
+        setSelectedConversationId(conversations[0].id);
+      };
+      selectFirstConversation();
+    }
+  }, [conversations, selectedConversationId]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, typingUser, selectedConversationId]);
+
+  // Handle incoming messages
+  useEffect(() => {
+    if (incomingMessage) {
+      queryClient.invalidateQueries({ queryKey: ["conversations"] });
+      if (selectedConversationId && (incomingMessage.conversationId === selectedConversationId)) {
+        queryClient.invalidateQueries({ queryKey: ["messages", selectedConversationId] });
+      }
+    }
+  }, [incomingMessage, selectedConversationId, queryClient]);
+
+  // Handle sent messages confirmation
+  useEffect(() => {
+    if (messageSent) {
+       queryClient.invalidateQueries({ queryKey: ["conversations"] });
+       if (selectedConversationId && (messageSent.conversationId === selectedConversationId)) {
+         queryClient.invalidateQueries({ queryKey: ["messages", selectedConversationId] });
+       }
+    }
+  }, [messageSent, selectedConversationId, queryClient]);
+
+  // Mark messages as read
+  useEffect(() => {
+    if (selectedConversationId && messages && messages.length > 0) {
+        const hasUnread = messages.some(m => !m.isRead && m.receiverId === currentUser?.id);
+        if (hasUnread) {
+            markMessagesAsRead(selectedConversationId);
+        }
+    }
+  }, [selectedConversationId, messages, markMessagesAsRead, currentUser]);
+
+  const handleSendMessage = () => {
+    if (messageInput.trim() && selectedConversation) {
+      // Send via Socket.IO ONLY
+      const sent = sendSocketMessage(selectedConversation.user.id, messageInput.trim());
+      if (sent) {
+        setMessageInput("");
+        setIsTyping(false);
+        if (typingTimeoutRef.current) {
+            clearTimeout(typingTimeoutRef.current);
+            emitTyping(selectedConversation.user.id, false);
+        }
+      }
+    }
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSendMessage();
+    }
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setMessageInput(value);
+    
+    if (selectedConversation) {
+        // Start typing status if not already
+        if (!isTyping && value.trim()) {
+          setIsTyping(true);
+          emitTyping(selectedConversation.user.id, true);
+        }
+
+        // Clear existing timeout
+        if (typingTimeoutRef.current) {
+          clearTimeout(typingTimeoutRef.current);
+        }
+
+        // Set new timeout to stop typing after 2 seconds of inactivity
+        if (value.trim()) {
+          typingTimeoutRef.current = setTimeout(() => {
+            setIsTyping(false);
+            emitTyping(selectedConversation.user.id, false);
+          }, 2000);
+        } else {
+            // If empty, stop immediately
+            setIsTyping(false);
+            emitTyping(selectedConversation.user.id, false);
+        }
+    }
+  };
+
+  if (conversationsLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-white">
+        <Loader2 className="animate-spin size-8 text-zinc-400" />
+      </div>
+    );
+  }
 
   return (
     <main className="h-[calc(100vh-3.6rem)] bg-background overflow-hidden flex flex-col font-sans">
       <div className="max-w-7xl mx-auto w-full flex-1 flex overflow-hidden border-x border-border">
-        {/* LEFT: INBOX DIRECTORY */}
+        {/* LEFT: CONVERSATIONS LIST */}
         <aside className="w-80 md:w-96 border-r border-border flex flex-col bg-white">
           <div className="p-5 border-b border-border space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold tracking-tight text-foreground">
                 Messages
               </h2>
-              <Button
-                size="icon"
-                variant="ghost"
-                className="size-8 rounded-full"
-              >
+              <Button size="icon" variant="ghost" className="size-8 rounded-full">
                 <Plus size={18} />
               </Button>
             </div>
             <div className="relative group">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
               <Input
-                placeholder="Search archive..."
+                placeholder="Search conversations..."
                 className="w-full bg-secondary/50 border-none rounded-full py-2 pl-10 pr-4 text-sm focus:ring-1 focus:ring-primary/20 outline-none transition-all placeholder:text-muted-foreground/60"
               />
             </div>
           </div>
 
           <div className="flex-1 overflow-y-auto">
-            <ChatThread
-              name="Dr. Elena Vance"
-              lastMsg="The metadata for the protein folding study is ready."
-              time="12m"
-              active={selectedPeer === "Dr. Elena Vance"}
-              isVerified={true}
-              onClick={() => setSelectedPeer("Dr. Elena Vance")}
-            />
-            <ChatThread
-              name="Prof. Silas K. Vance"
-              lastMsg="Have you checked the latest grant status?"
-              time="2h"
-              active={selectedPeer === "Prof. Silas K. Vance"}
-              isVerified={true}
-              onClick={() => setSelectedPeer("Prof. Silas K. Vance")}
-            />
+            {conversations && conversations.length > 0 ? (
+              conversations.map((conversation) => (
+                <ConversationThread
+                  key={conversation.id}
+                  conversation={conversation}
+                  isActive={selectedConversation?.id === conversation.id}
+                  onClick={() => setSelectedConversationId(conversation.id)}
+                  currentUserId={currentUser?.id}
+                />
+              ))
+            ) : (
+              <div className="p-8 text-center text-zinc-400 italic text-sm">
+                No conversations yet. Connect with investigators to start messaging.
+              </div>
+            )}
           </div>
         </aside>
 
         {/* RIGHT: CONVERSATION VIEW */}
         <section className="flex-1 flex flex-col bg-secondary/10">
-          {/* Active Peer Header */}
-          <header className="h-16 border-b border-border px-6 flex items-center justify-between bg-white/80 backdrop-blur-md sticky top-0 z-10">
-            <div className="flex items-center gap-3">
-              <UserAvatar
-                name={selectedPeer}
-                className="size-9 border border-border"
-                fallbackClassName="bg-primary/5 text-primary text-xs font-bold uppercase"
-              />
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <h3 className="text-sm font-bold text-foreground leading-none">
-                    {selectedPeer}
-                  </h3>
-                  <ShieldCheck size={14} className="text-primary" />
+          {selectedConversation ? (
+            <>
+              {/* Active Conversation Header */}
+              <header className="h-16 border-b border-border px-6 flex items-center justify-between bg-white/80 backdrop-blur-md sticky top-0 z-10">
+                <div className="flex items-center gap-3">
+                  <UserAvatar
+                    name={selectedConversation.user.name}
+                    image={selectedConversation.user.image}
+                    className="size-9 border border-border"
+                    fallbackClassName="bg-primary/5 text-primary text-xs font-bold uppercase"
+                  />
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <h3 className="text-sm font-bold text-foreground leading-none">
+                        {selectedConversation.user.name}
+                      </h3>
+                      <ShieldCheck size={14} className="text-primary" />
+                    </div>
+                    <div className="flex items-center gap-1.5 mt-1">
+                      {typingUser?.userId === selectedConversation.user.id && typingUser.isTyping ? (
+                          <span className="text-[10px] font-medium text-green-600 animate-pulse">
+                              Typing...
+                          </span>
+                      ) : (
+                          <>
+                             <div className="size-1.5 rounded-full bg-emerald-500" />
+                             <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
+                               Online
+                             </span>
+                          </>
+                      )}
+                    </div>
+                  </div>
                 </div>
-                <div className="flex items-center gap-1.5 mt-1">
-                  <div className="size-1.5 rounded-full bg-emerald-500" />
-                  <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
-                    Online
+                <Button variant="ghost" size="icon" className="rounded-full">
+                  <MoreVertical size={18} className="text-muted-foreground" />
+                </Button>
+              </header>
+
+              {/* Message List */}
+              <div className="flex-1 overflow-y-auto p-6 space-y-6 flex flex-col">
+                <div className="flex justify-center mb-4">
+                  <span className="text-[10px] font-bold text-muted-foreground/50 uppercase bg-secondary/50 px-3 py-1 rounded-full">
+                    Academic Session: {new Date().toLocaleDateString()}
                   </span>
                 </div>
+
+                {messagesLoading ? (
+                  <div className="flex items-center justify-center">
+                    <Loader2 className="animate-spin size-6 text-muted-foreground" />
+                  </div>
+                ) : messages && messages.length > 0 ? (
+                  messages.map((message) => (
+                    <MessageBubble
+                      key={message.id}
+                      content={message.content}
+                      time={new Date(message.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      isOwn={message.senderId === currentUser?.id}
+                      isRead={message.isRead}
+                    />
+                  ))
+                ) : (
+                  <div className="text-center text-muted-foreground italic">
+                    No messages yet. Start the conversation!
+                  </div>
+                )}
+                <div ref={messagesEndRef} />
               </div>
-            </div>
-            <Button variant="ghost" size="icon" className="rounded-full">
-              <MoreVertical size={18} className="text-muted-foreground" />
-            </Button>
-          </header>
 
-          {/* Message List */}
-          <div className="flex-1 overflow-y-auto p-6 space-y-6 flex flex-col">
-            <div className="flex justify-center mb-4">
-              <span className="text-[10px] font-bold text-muted-foreground/50 uppercase  bg-secondary/50 px-3 py-1 rounded-full">
-                December 25, 2025
-              </span>
+              {/* Message Input */}
+              <div className="p-4 bg-white border-t border-border">
+                <div className="max-w-3xl mx-auto flex items-end gap-2 bg-secondary/40 rounded-2xl p-2 pr-3">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="rounded-full text-muted-foreground shrink-0"
+                  >
+                    <Paperclip size={20} />
+                  </Button>
+                  <Input
+                    value={messageInput}
+                    onChange={handleInputChange}
+                    onKeyPress={handleKeyPress}
+                    placeholder={typingUser?.isTyping ? "User is typing..." : "Type a message..."}
+                    className="flex-1 bg-transparent focus-visible:border-none focus-visible:ring-0 outline-none shadow-none border-none focus:ring-0 resize-none text-sm py-2 px-2 min-h-[40px] max-h-[150px] placeholder:text-muted-foreground/60"
+                  />
+                  <motion.button
+                    whileTap={{ scale: 0.9 }}
+                    onClick={handleSendMessage}
+                    disabled={!messageInput.trim()}
+                    className="size-9 bg-primary text-white rounded-full flex items-center justify-center shrink-0 shadow-lg shadow-primary/20 hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <Send size={18} />
+                  </motion.button>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="flex-1 flex items-center justify-center text-zinc-400 italic">
+              Select a conversation to start messaging.
             </div>
-
-            <MessageBubble
-              content="Dr. Morgan, I've reviewed the decentralized protocols you posted on the feed."
-              time="10:42 AM"
-              isOwn={false}
-            />
-            <MessageBubble
-              content="Thank you, Elena. Did the zero-knowledge proof verification pass through the API?"
-              time="10:45 AM"
-              isOwn={true}
-            />
-            <MessageBubble
-              content="Yes, confirmed. I'll export the data in JSON for your review tonight."
-              time="10:46 AM"
-              isOwn={false}
-            />
-          </div>
-
-          {/* Clean Input Area */}
-          <div className="p-4 bg-white border-t border-border">
-            <div className="max-w-3xl mx-auto flex items-end gap-2 bg-secondary/40 rounded-2xl p-2 pr-3">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="rounded-full text-muted-foreground shrink-0"
-              >
-                <Paperclip size={20} />
-              </Button>
-              <Input
-                placeholder="Message..."
-                className="flex-1 bg-transparent focus-visible:border-none focus-visible:ring-0 outline-none shadow-none border-none focus:ring-0 resize-none text-sm py-2 px-2 min-h-[40px] max-h-[150px] placeholder:text-muted-foreground/60"
-              />
-              <motion.button
-                whileTap={{ scale: 0.9 }}
-                className="size-9 bg-primary text-white rounded-full flex items-center justify-center shrink-0 shadow-lg shadow-primary/20 hover:opacity-90 transition-all"
-              >
-                <Send size={18} />
-              </motion.button>
-            </div>
-          </div>
+          )}
         </section>
       </div>
     </main>
@@ -152,16 +341,24 @@ export default function MessagesPage() {
 
 // COMPONENTS
 
-function ChatThread({ name, lastMsg, time, active, isVerified, onClick }: any) {
+interface ConversationThreadProps {
+  conversation: Conversation;
+  isActive: boolean;
+  onClick: () => void;
+  currentUserId?: number;
+}
+
+function ConversationThread({ conversation, isActive, onClick, currentUserId }: ConversationThreadProps) {
   return (
     <button
       onClick={onClick}
       className={`w-full p-4 flex gap-3 text-left transition-all border-b border-border/40 ${
-        active ? "bg-primary/5" : "bg-transparent hover:bg-secondary/30"
+        isActive ? "bg-primary/5" : "bg-transparent hover:bg-secondary/30"
       }`}
     >
       <UserAvatar
-        name={name}
+        name={conversation.user.name}
+        image={conversation.user.image}
         className="size-12 shrink-0 border border-border/50 shadow-sm"
         fallbackClassName="bg-white font-serif italic text-sm"
       />
@@ -170,32 +367,45 @@ function ChatThread({ name, lastMsg, time, active, isVerified, onClick }: any) {
           <div className="flex items-center gap-1">
             <span
               className={`text-sm tracking-tight truncate ${
-                active
+                isActive
                   ? "font-bold text-foreground"
                   : "font-semibold text-muted-foreground group-hover:text-foreground"
               }`}
             >
-              {name}
+              {conversation.user.name}
             </span>
-            {isVerified && <ShieldCheck size={12} className="text-primary" />}
+            <ShieldCheck size={12} className="text-primary" />
           </div>
           <span className="text-[10px] font-medium text-muted-foreground/60">
-            {time}
+            {conversation.lastMessage
+              ? new Date(conversation.lastMessage.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+              : ""}
           </span>
         </div>
         <p
           className={`text-xs truncate leading-snug ${
-            active ? "text-foreground font-medium" : "text-muted-foreground"
+            isActive ? "text-foreground font-medium" : "text-muted-foreground"
           }`}
         >
-          {lastMsg}
+          {conversation.lastMessage
+            ? conversation.lastMessage.senderId === currentUserId
+              ? `You: ${conversation.lastMessage.content}`
+              : conversation.lastMessage.content
+            : "No messages yet"}
         </p>
       </div>
     </button>
   );
 }
 
-function MessageBubble({ content, time, isOwn }: any) {
+interface MessageBubbleProps {
+  content: string;
+  time: string;
+  isOwn: boolean;
+  isRead: boolean;
+}
+
+function MessageBubble({ content, time, isOwn, isRead }: MessageBubbleProps) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 5 }}
@@ -219,9 +429,14 @@ function MessageBubble({ content, time, isOwn }: any) {
         >
           {content}
         </div>
-        <span className="text-[10px] mt-1.5 font-bold text-muted-foreground/40 uppercase tracking-tighter">
-          {time}
-        </span>
+        <div className="flex items-center gap-1 mt-1.5 select-none">
+            <span className="text-[10px] font-bold text-muted-foreground/40 uppercase tracking-tighter">
+                {time}
+            </span>
+            {isOwn && (
+                <CheckCheck size={14} className={isRead ? "text-blue-500" : "text-muted-foreground/30"} />
+            )}
+        </div>
       </div>
     </motion.div>
   );

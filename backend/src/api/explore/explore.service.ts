@@ -30,7 +30,18 @@ export const getExplorePosts = async (
         username: usersTable.username,
         name: usersTable.name,
         image: usersTable.image,
-        connections: sql<number>`(SELECT COUNT(*) FROM ${followsTable} f WHERE f.following_id = ${usersTable.id})`,
+        connections: sql<number>`(SELECT COUNT(*) FROM ${followsTable} f WHERE (f.follower_id = ${usersTable.id} OR f.following_id = ${usersTable.id}) AND f.status = 'accepted')`,
+        isConnected: userId
+          ? sql<boolean>`EXISTS (
+              SELECT 1 FROM ${followsTable} f 
+              WHERE (
+                (f.follower_id = ${userId} AND f.following_id = ${usersTable.id}) 
+                OR 
+                (f.follower_id = ${usersTable.id} AND f.following_id = ${userId})
+              ) 
+              AND f.status = 'accepted'
+            )`
+          : sql<boolean>`false`,
       },
 
       stats: {
@@ -103,6 +114,7 @@ export const getTrendingPost = async () => {
         username: usersTable.username,
         name: usersTable.name,
         image: usersTable.image,
+        connections: sql<number>`(SELECT COUNT(*) FROM ${followsTable} f WHERE (f.follower_id = ${usersTable.id} OR f.following_id = ${usersTable.id}) AND f.status = 'accepted')`,
       },
 
       stats: {

@@ -12,6 +12,7 @@ import { postFilesTable } from "./post-files";
 import { postLikesTable } from "./post-likes";
 import { postSavesTable } from "./post-saves";
 import { postViewsTable } from "./post-views";
+import { postInsightsTable } from "./post-insights";
 
 export const postsTable = pgTable("posts", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
@@ -56,4 +57,5 @@ export const postsRelations = relations(postsTable, ({ one, many }) => ({
   likes: many(postLikesTable),
   saves: many(postSavesTable),
   views: many(postViewsTable),
+  insights: one(postInsightsTable),
 }));

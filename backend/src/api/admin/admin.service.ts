@@ -77,7 +77,7 @@ export const rejectPost = async (postId: number, reason?: string) => {
     .where(
       and(
         eq(postsTable.id, postId),
-        eq(postsTable.verificationStatus, "rejected")
+        eq(postsTable.verificationStatus, "pending")
       )
     )
     .returning();

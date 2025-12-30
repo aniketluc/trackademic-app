@@ -6,6 +6,7 @@ import { followsTable } from "../../db/schema/follows.js";
 import { postLikesTable } from "../../db/schema/post-likes.js";
 import { postSavesTable } from "../../db/schema/post-saves.js";
 import { postViewsTable } from "../../db/schema/post-views.js";
+import { userLinksTable } from "../../db/schema/user-links.js"; // Import userLinksTable
 import { signUrl } from "../../utils/s3.js";
 
 // Helper to fetch posts with stats
@@ -125,26 +126,32 @@ const getUserActivities = async (userId: number) => {
 }
 
 export const getMyProfile = async (userId: number) => {
-  const [userWithFollowers] = await db
-    .select({
-      id: usersTable.id,
-      username: usersTable.username,
-      name: usersTable.name,
-      email: usersTable.email,
-      image: usersTable.image,
-      createdAt: usersTable.createdAt,
-      location: usersTable.location,
-      lastActiveAt: usersTable.lastActiveAt,
-      connections: sql<number>`(SELECT COUNT(*) FROM ${followsTable} f WHERE f.following_id = ${usersTable.id})`,
-    })
-    .from(usersTable)
-    .where(eq(usersTable.id, userId))
-    .limit(1);
+  const userResult = await db.query.usersTable.findFirst({
+    where: eq(usersTable.id, userId),
+    with: {
+      links: true,
+    },
+    // Excluding password hash
+    columns: {
+      passwordHash: false,
+    }
+  });
 
-  if (!userWithFollowers) throw new Error("User not found");
+  if (!userResult) throw new Error("User not found");
 
-  if (userWithFollowers.image) {
-    userWithFollowers.image = await signUrl(userWithFollowers.image);
+  // Manually add connections count for now as it's a raw SQL field
+  const [statsResult] = await db.select({
+      connections: sql<number>`(SELECT COUNT(*) FROM ${followsTable} f WHERE (f.follower_id = ${userId} OR f.following_id = ${userId}) AND f.status = 'accepted')`,
+  }).from(usersTable).where(eq(usersTable.id, userId));
+
+
+  const userWithDetails = {
+      ...userResult,
+      connections: Number(statsResult?.connections || 0),
+  }
+
+  if (userWithDetails.image) {
+    userWithDetails.image = await signUrl(userWithDetails.image);
   }
 
   const posts = await fetchPostsWithStats(userId, userId, false);
@@ -158,7 +165,7 @@ export const getMyProfile = async (userId: number) => {
   };
 
   return {
-    user: userWithFollowers,
+    user: userWithDetails,
     stats,
     posts,
     activities
@@ -166,33 +173,64 @@ export const getMyProfile = async (userId: number) => {
 };
 
 export const getPublicProfile = async (username: string, currentUserId?: number) => {
-  const [userWithFollowers] = await db
-    .select({
-      id: usersTable.id,
-      username: usersTable.username,
-      name: usersTable.name,
-      image: usersTable.image,
-      createdAt: usersTable.createdAt,
-      isEmailVerified: usersTable.isEmailVerified,
-      role: usersTable.role,
-      location: usersTable.location,
-      lastActiveAt: usersTable.lastActiveAt,
-      connections: sql<number>`(SELECT COUNT(*) FROM ${followsTable} f WHERE f.following_id = ${usersTable.id})`,
-    })
-    .from(usersTable)
-    .where(eq(usersTable.username, username))
-    .limit(1);
+  const userResult = await db.query.usersTable.findFirst({
+      where: eq(usersTable.username, username),
+      with: {
+        links: true,
+      },
+      columns: {
+        passwordHash: false,
+      }
+  });
 
-  if (!userWithFollowers) throw new Error("User not found");
+  if (!userResult) throw new Error("User not found");
 
-  if (userWithFollowers.image) {
-    userWithFollowers.image = await signUrl(userWithFollowers.image);
+  // Manually add connections and detailed connection status
+   const [statsResult] = await db.select({
+      connections: sql<number>`(SELECT COUNT(*) FROM ${followsTable} f WHERE (f.follower_id = ${userResult.id} OR f.following_id = ${userResult.id}) AND f.status = 'accepted')`,
+      isConnected: currentUserId
+        ? sql<boolean>`EXISTS (
+            SELECT 1 FROM ${followsTable} f 
+            WHERE (
+              (f.follower_id = ${currentUserId} AND f.following_id = ${userResult.id}) 
+              OR 
+              (f.follower_id = ${userResult.id} AND f.following_id = ${currentUserId})
+            ) 
+            AND f.status = 'accepted'
+          )`
+        : sql<boolean>`false`,
+      connectionStatus: currentUserId
+        ? sql<string>`(
+            SELECT 
+              CASE 
+                WHEN status = 'accepted' THEN 'accepted'
+                WHEN follower_id = ${currentUserId} THEN 'pending_sent'
+                ELSE 'pending_received'
+              END
+            FROM ${followsTable}
+            WHERE (follower_id = ${currentUserId} AND following_id = ${userResult.id})
+               OR (follower_id = ${userResult.id} AND following_id = ${currentUserId})
+            LIMIT 1
+          )`
+        : sql<string>`'none'`,
+    }).from(usersTable).where(eq(usersTable.id, userResult.id));
+
+  const userWithDetails = {
+      ...userResult,
+      connections: Number(statsResult?.connections || 0),
+      isConnected: statsResult?.isConnected || false,
+      connectionStatus: (statsResult?.connectionStatus || 'none') as 'none' | 'pending_sent' | 'pending_received' | 'accepted'
+  };
+
+
+  if (userWithDetails.image) {
+    userWithDetails.image = await signUrl(userWithDetails.image);
   }
 
-  const posts = await fetchPostsWithStats(userWithFollowers.id, currentUserId, true);
+  const posts = await fetchPostsWithStats(userWithDetails.id, currentUserId, true);
 
   return {
-    user: userWithFollowers,
+    user: userWithDetails,
     posts,
   };
 };
@@ -210,3 +248,38 @@ export const updateProfileImage = async (userId: number, imageUrl: string) => {
 
   return updated;
 };
+
+export const updateProfileDetails = async (userId: number, data: {
+  name?: string;
+  headline?: string;
+  bio?: string;
+  location?: string;
+  department?: string;
+  links?: { type: string; url: string }[];
+}) => {
+    const { links, ...userData } = data;
+
+    const updatedUser = await db.transaction(async (tx) => {
+        const [user] = await tx.update(usersTable)
+            .set({ ...userData, updatedAt: new Date() })
+            .where(eq(usersTable.id, userId))
+            .returning();
+        
+        // Handle links
+        if (links) {
+            // Delete old links
+            await tx.delete(userLinksTable).where(eq(userLinksTable.userId, userId));
+            // Insert new links
+            if (links.length > 0) {
+                const newLinks = links
+                    .filter(link => link.url)
+                    .map(link => ({ ...link, userId }));
+                await tx.insert(userLinksTable).values(newLinks);
+            }
+        }
+
+        return user;
+    });
+    
+    return updatedUser;
+}

@@ -5,6 +5,9 @@ import analyticsRoutes from "./analytics/analytics.routes.js";
 import authRoutes from "./auth/auth.routes.js";
 import cvRoutes from "./cv/cv.routes.js";
 import exploreRoutes from "./explore/explore.routes.js";
+import { messagesRoutes } from "./messages/messages.routes.js";
+import networkRoutes from "./network/network.routes.js";
+import notificationRoutes from "./notifications/notifications.routes.js";
 import postRoutes from "./posts/posts.routes.js";
 import profileRoutes from "./profile/profile.routes.js";
 
@@ -18,6 +21,9 @@ router.use("/admin", adminRoutes);
 router.use("/profile", profileRoutes);
 router.use("/analytics", analyticsRoutes);
 router.use("/cv", cvRoutes);
+router.use("/network", networkRoutes);
+router.use("/messages", messagesRoutes);
+router.use("/notifications", notificationRoutes);
 
 // Global Error Handler
 router.use((err: any, req: any, res: any, next: any) => {

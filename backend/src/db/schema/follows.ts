@@ -1,4 +1,4 @@
-import { integer, pgTable, primaryKey, timestamp } from "drizzle-orm/pg-core";
+import { integer, pgTable, primaryKey, timestamp, text } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { usersTable } from "./users";
 
@@ -11,6 +11,9 @@ export const followsTable = pgTable(
     followingId: integer("following_id")
       .notNull()
       .references(() => usersTable.id, { onDelete: "cascade" }),
+    status: text("status", { enum: ["pending", "accepted"] })
+      .notNull()
+      .default("pending"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (t) => ({

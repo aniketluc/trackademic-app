@@ -38,7 +38,7 @@ function RegisterComponent() {
     handleSubmit,
     formState: { errors },
   } = useForm<RegisterFormData>({
-    resolver: zodResolver(registerSchema as any),
+    resolver: zodResolver(registerSchema),
   });
 
   const {
@@ -75,9 +75,20 @@ function RegisterComponent() {
             A verification protocol has been sent to your institutional email.
             Please verify your credentials to access the system.
           </p>
-          <Button asChild className="w-full">
-            <Link to="/login">Return to Login</Link>
-          </Button>
+          <div className="space-y-3">
+            <Button asChild className="w-full">
+              <Link to="/login">Return to Login</Link>
+            </Button>
+            <Button 
+              variant="outline" 
+              className="w-full"
+              asChild
+            >
+              <Link to="/resend-verification">
+                Resend Verification Email
+              </Link>
+            </Button>
+          </div>
         </div>
       </div>
     );

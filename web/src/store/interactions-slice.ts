@@ -52,20 +52,9 @@ const interactionsSlice = createSlice({
       if (post) {
         post.viewsCount = action.payload.views;
       }
-    },
-    setInteraction: (
-      state,
-      action: PayloadAction<{ id: number; stats: { likes: number; saves: number; views: number } }>
-    ) => {
-      const { id, stats } = action.payload;
-      if (state[id]) {
-        state[id].likesCount = stats.likes;
-        state[id].savesCount = stats.saves;
-        state[id].viewsCount = stats.views;
-      }
     }
   },
 });
 
-export const { initializePost, toggleLike, toggleSave, updateViews, setInteraction } = interactionsSlice.actions;
+export const { initializePost, toggleLike, toggleSave, updateViews } = interactionsSlice.actions;
 export default interactionsSlice.reducer;

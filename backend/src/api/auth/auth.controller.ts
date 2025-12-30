@@ -127,9 +127,17 @@ export const resendVerification = async (req: Request, res: Response) => {
     return res.status(400).json({ message: "Email is required" });
   }
 
-  await resendVerificationEmail(email);
+  try {
+    await resendVerificationEmail(email);
+    console.log(`[RESEND] Verification email sent successfully to ${email}`);
+  } catch (emailError) {
+    console.error("[RESEND] Verification email failed:", emailError);
+    // Don't reveal if email exists or specific error, but return success to prevent enumeration
+    // The real error is logged for debugging
+  }
 
-  // IMPORTANT: do NOT reveal if email exists
+  // IMPORTANT: do NOT reveal if email exists or if there was an error
+  // This prevents email enumeration attacks
   res.json({
     message: "If this email exists, a verification link has been sent",
   });

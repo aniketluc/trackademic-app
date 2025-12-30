@@ -1,5 +1,19 @@
 import { Button } from "@/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { RollingNumber } from "@/components/ui/rolling-number";
+import { UserAvatar } from "@/components/user-avatar";
+import type { Post, User } from "@/hooks/use-user";
 import { api } from "@/lib/api";
+import type { RootState } from "@/store";
+import {
+  initializePost,
+  toggleLike,
+  toggleSave,
+} from "@/store/interactions-slice";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
@@ -8,44 +22,30 @@ import {
   FileSearch,
   GraduationCap,
   Heart,
+  Loader2,
   Plus,
   TrendingUp,
 } from "lucide-react";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { useEffect } from "react";
-import { RollingNumber } from "@/components/ui/rolling-number";
 import { motion } from "motion/react";
+import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import type { RootState } from "@/store";
-import { initializePost, toggleLike, toggleSave, setInteraction } from "@/store/interactions-slice";
-import { UserAvatar } from "@/components/user-avatar";
-import { socket } from "@/lib/socket";
-import { useQueryClient } from "@tanstack/react-query";
 
 export const Route = createFileRoute("/_app/")({
   component: HomeComponent,
 });
 
 export default function HomeComponent() {
-  const queryClient = useQueryClient();
-  
-  const { data: posts, isPending } = useQuery({
+  const { data: posts, isPending } = useQuery<Post[]>({
     queryKey: ["posts"],
     queryFn: async () => {
-      // In a real app, you'd have a specific feed endpoint
-      // For now, let's assume there's an explore or all posts endpoint
-      const response = await api.get("/explore"); // Based on project structure
+      const response = await api.get("/explore");
       return response.data;
     },
     refetchOnWindowFocus: false,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
 
-  const { data: trendingPost } = useQuery({
+  const { data: trendingPost } = useQuery<Post & { interactions: number }>({
     queryKey: ["trending"],
     queryFn: async () => {
       const response = await api.get("/explore/trending");
@@ -53,43 +53,11 @@ export default function HomeComponent() {
     },
   });
 
-  const dispatch = useDispatch();
-
-  useEffect(() => {
-    // Listen for new posts
-    const handlePostCreated = (newPost: any) => {
-      console.log("New post received via socket:", newPost);
-      queryClient.setQueryData(["posts"], (oldPosts: any[]) => {
-        if (!oldPosts) return [newPost];
-        // Prevent duplicates
-        if (oldPosts.some(p => p.id === newPost.id)) return oldPosts;
-        return [newPost, ...oldPosts];
-      });
-    };
-
-    // Listen for interactions (likes/saves/views)
-    const handlePostUpdated = (data: { postId: number; stats: any }) => {
-      console.log("Post updated via socket:", data);
-      dispatch(setInteraction({
-        id: data.postId,
-        stats: data.stats
-      }));
-    };
-
-    socket.on("post:created", handlePostCreated);
-    socket.on("post:updated", handlePostUpdated);
-
-    return () => {
-      socket.off("post:created", handlePostCreated);
-      socket.off("post:updated", handlePostUpdated);
-    };
-  }, [queryClient, dispatch]);
-
   return (
     <main className="min-h-screen bg-[#F9F9F8] dark:bg-zinc-950 text-zinc-900">
       <div className="max-w-6xl mx-auto px-4 py-8">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
-          {/* LEFT: COMMAND TERMINAL */}
+          {/* LEFT: QUICK ACTIONS */}
           <div className="md:col-span-3 space-y-6 sticky top-24">
             <section className="pt-4">
               <h3 className="text-[10px] font-bold uppercase text-zinc-500 mb-4">
@@ -105,22 +73,26 @@ export default function HomeComponent() {
                   label="Peer Review"
                 />
                 <Link to="/library">
-                  <ShortcutButton icon={<Bookmark size={16} />} label="Library" />
+                  <ShortcutButton
+                    icon={<Bookmark size={16} />}
+                    label="Library"
+                  />
                 </Link>
               </nav>
             </section>
 
             <section className="border-t border-zinc-200 pt-4">
               <h3 className="text-[10px] font-bold uppercase text-zinc-500 mb-4">
-                Impact Metrics
+                Trackademic Statistics
               </h3>
               <div className="space-y-4 px-2">
-                <Metric label="h-index" value="24" />
-                <Metric label="Citations" value="1,402" />
+                <Metric label="Active Users" value="2,847" />
+                <Metric label="Publications" value="1,234" />
+                <Metric label="Total Citations" value="89.2K" />
+                <Metric label="Research Hours" value="47.3K" />
                 <div className="bg-zinc-100 p-3 mt-4">
-                  <p className="text-[11px] leading-snug italic text-zinc-600">
-                    "Your paper on Protein Folding was cited by Nature in the
-                    last 24h."
+                  <p className="text-[11px] leading-snug text-zinc-600">
+                    Contributing to academic research and collaboration
                   </p>
                 </div>
               </div>
@@ -156,7 +128,7 @@ export default function HomeComponent() {
                       {trendingPost.title}
                     </h3>
                     <div className="flex items-center gap-4 text-xs text-zinc-500">
-                      <span className="font-medium text-zinc-900 underline underline-offset-2">
+                      <span className="font-medium text-zinc-900">
                         {trendingPost.author?.name}
                       </span>
                       <span>•</span>
@@ -183,11 +155,11 @@ export default function HomeComponent() {
                   </p>
                 </div>
               ) : posts && posts.length > 0 ? (
-                posts.map((post: any) => (
+                posts.map((post) => (
                   <FeedItem
                     key={post.id}
                     id={post.id}
-                    author={post.author}
+                    author={post.author!}
                     dept={post.type}
                     time={new Date(post.createdAt).toLocaleDateString()}
                     title={post.title}
@@ -195,8 +167,8 @@ export default function HomeComponent() {
                     initialLikes={post.stats?.likes || 0}
                     initialSaves={post.stats?.saves || 0}
                     initialViews={post.stats?.views || 0}
-                    isLiked={post.isLiked}
-                    isSaved={post.isSaved}
+                    isLiked={post.isLiked || false}
+                    isSaved={post.isSaved || false}
                   />
                 ))
               ) : (
@@ -214,7 +186,7 @@ export default function HomeComponent() {
             <section className="bg-white border border-zinc-200 p-6 shadow-sm rounded-md">
               <div className="flex items-center gap-3 mb-4">
                 <GraduationCap size={20} className="text-zinc-400" />
-                <h3 className="text-[10px] font-bold uppercase  text-zinc-500">
+                <h3 className="text-[10px] font-bold uppercase text-zinc-500">
                   Identity
                 </h3>
               </div>
@@ -272,6 +244,20 @@ function Metric({ label, value }: { label: string; value: string }) {
   );
 }
 
+interface FeedItemProps {
+  id: number;
+  author: User;
+  dept: string;
+  time: string;
+  title: string;
+  abstract: string | null;
+  initialLikes: number;
+  initialSaves: number;
+  initialViews: number;
+  isLiked: boolean;
+  isSaved: boolean;
+}
+
 function FeedItem({
   id,
   author,
@@ -284,27 +270,37 @@ function FeedItem({
   initialViews,
   isLiked,
   isSaved,
-}: any) {
+}: FeedItemProps) {
   const dispatch = useDispatch();
-  
+
   const interaction = useSelector((state: RootState) => state.interactions[id]);
 
   useEffect(() => {
-    dispatch(initializePost({
-      id,
-      isLiked,
-      isSaved,
-      likes: Number(initialLikes),
-      saves: Number(initialSaves),
-      views: Number(initialViews)
-    }));
-  }, [dispatch, id, isLiked, isSaved, initialLikes, initialSaves, initialViews]);
+    dispatch(
+      initializePost({
+        id,
+        isLiked,
+        isSaved,
+        likes: initialLikes,
+        saves: initialSaves,
+        views: initialViews,
+      })
+    );
+  }, [
+    dispatch,
+    id,
+    isLiked,
+    isSaved,
+    initialLikes,
+    initialSaves,
+    initialViews,
+  ]);
 
-  const currentLikes = interaction?.likesCount ?? Number(initialLikes);
-  const currentSaves = interaction?.savesCount ?? Number(initialSaves);
+  const currentLikes = interaction?.likesCount ?? initialLikes;
+  const currentSaves = interaction?.savesCount ?? initialSaves;
   const currentIsLiked = interaction?.isLiked ?? isLiked;
   const currentIsSaved = interaction?.isSaved ?? isSaved;
-  const currentViews = interaction?.viewsCount ?? Number(initialViews);
+  const currentViews = interaction?.viewsCount ?? initialViews;
 
   const likeMutation = useMutation({
     mutationFn: async () => {
@@ -344,10 +340,10 @@ function FeedItem({
             <PopoverTrigger asChild>
               <button className="flex items-center gap-2 hover:opacity-80 transition-opacity">
                 <UserAvatar
-                    name={author?.name}
-                    image={author?.image}
-                    className="h-6 w-6 border border-zinc-200"
-                    fallbackClassName="text-[8px]"
+                  name={author?.name}
+                  image={author?.image}
+                  className="h-6 w-6 border border-zinc-200"
+                  fallbackClassName="text-[8px]"
                 />
                 <span className="text-zinc-900 hover:underline">
                   {author?.name || "Anonymous"}
@@ -357,10 +353,10 @@ function FeedItem({
             <PopoverContent className="w-80" align="start">
               <div className="flex gap-4">
                 <UserAvatar
-                    name={author?.name}
-                    image={author?.image}
-                    className="h-12 w-12 border border-zinc-200"
-                    fallbackClassName="text-sm"
+                  name={author?.name}
+                  image={author?.image}
+                  className="h-12 w-12 border border-zinc-200"
+                  fallbackClassName="text-sm"
                 />
                 <div className="space-y-1">
                   <h4 className="text-sm font-semibold">{author?.name}</h4>
@@ -369,7 +365,9 @@ function FeedItem({
                   </p>
                   <div className="flex items-center pt-2">
                     <span className="text-xs text-muted-foreground">
-                      <span className="font-bold text-foreground">{author?.connections || 0}</span>{" "}
+                      <span className="font-bold text-foreground">
+                        {author?.connections || 0}
+                      </span>{" "}
                       Connections
                     </span>
                   </div>
@@ -435,7 +433,10 @@ function FeedItem({
                   : "group-hover:text-red-400"
               }`}
             />
-            <RollingNumber value={currentLikes} direction={currentIsLiked ? "up" : "down"} />
+            <RollingNumber
+              value={currentLikes}
+              direction={currentIsLiked ? "up" : "down"}
+            />
           </button>
 
           <button
@@ -454,7 +455,10 @@ function FeedItem({
                   : "group-hover:text-blue-400"
               }`}
             />
-            <RollingNumber value={currentSaves} direction={currentIsSaved ? "up" : "down"} />
+            <RollingNumber
+              value={currentSaves}
+              direction={currentIsSaved ? "up" : "down"}
+            />
           </button>
 
           <div className="flex items-center gap-1.5">
@@ -464,24 +468,5 @@ function FeedItem({
         </div>
       </div>
     </motion.div>
-  );
-}
-
-function Loader2({ className }: { className?: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-    </svg>
   );
 }

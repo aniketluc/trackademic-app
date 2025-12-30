@@ -29,6 +29,16 @@ api.interceptors.response.use(
         window.location.href = "/login";
       }
     }
+    // Log more detailed error info for debugging
+    if (process.env.NODE_ENV === 'development') {
+      console.error('API Error:', {
+        status: error.response?.status,
+        statusText: error.response?.statusText,
+        url: error.config?.url,
+        method: error.config?.method,
+        data: error.response?.data
+      });
+    }
     return Promise.reject(error);
   }
 );

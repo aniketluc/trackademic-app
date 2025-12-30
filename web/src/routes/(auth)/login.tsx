@@ -15,6 +15,8 @@ import { ArrowLeft, Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
+import { ResendVerificationDialog } from "@/components/resend-verification-dialog";
+
 export const Route = createFileRoute("/(auth)/login")({
   beforeLoad: () => {
     if (isAuthenticated()) {
@@ -33,14 +35,17 @@ const loginSchema = z.object({
 
 type LoginFormData = z.infer<typeof loginSchema>;
 
+
+
 function LoginComponent() {
   const navigate = useNavigate();
   const {
     register,
     handleSubmit,
     formState: { errors },
+    getValues,
   } = useForm<LoginFormData>({
-    resolver: zodResolver(loginSchema as any),
+    resolver: zodResolver(loginSchema),
   });
 
   const {
@@ -61,6 +66,8 @@ function LoginComponent() {
   const onSubmit = (data: LoginFormData) => {
     login(data);
   };
+
+  const getEmailValue = () => getValues("email") || "";
 
   return (
     <div className="min-h-screen w-full flex flex-col md:flex-row bg-[#F9F9F8] dark:bg-zinc-950">
@@ -127,8 +134,32 @@ function LoginComponent() {
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
             {error && (
               <div className="p-3 text-sm text-red-500 bg-red-50 border border-red-200 rounded-md">
-                {(error as AxiosError<{ message: string }>).response?.data
-                  ?.message || "Something went wrong"}
+                {(error as AxiosError<{ message: string; code?: string }>)?.response?.data?.code === "EMAIL_NOT_VERIFIED" ? (
+                  <div className="space-y-3">
+                    <div>
+                      <p className="font-semibold">Email not verified</p>
+                      <p className="text-xs text-muted-foreground">Please check your email and click verification link.</p>
+                    </div>
+                    
+                    <ResendVerificationDialog 
+                      defaultEmail={getEmailValue()}
+                      trigger={
+                        <Button 
+                          type="button" 
+                          variant="outline" 
+                          size="sm" 
+                          className="w-full"
+                        >
+                          Resend Verification Email
+                        </Button>
+                      }
+                    />
+                  </div>
+                ) : (
+                  <div>
+                    {(error as AxiosError<{ message: string }>)?.response?.data?.message || "Something went wrong"}
+                  </div>
+                )}
               </div>
             )}
 
@@ -152,16 +183,21 @@ function LoginComponent() {
             </div>
 
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
+<div className="flex items-center justify-between">
                 <Label
                   htmlFor="password"
                   className="text-xs font-semibold uppercase tracking-wider text-zinc-500"
                 >
                   Credentials
                 </Label>
-                <Link to="/" className="text-xs text-zinc-400 hover:underline">
-                  Forgot?
-                </Link>
+                <ResendVerificationDialog 
+                  defaultEmail={getEmailValue()}
+                  trigger={
+                    <button type="button" className="text-xs text-zinc-400 hover:underline">
+                      Need Verification?
+                    </button>
+                  }
+                />
               </div>
               <Input
                 id="password"
@@ -187,15 +223,35 @@ function LoginComponent() {
             </Button>
           </form>
 
-          <div className="pt-2 text-center">
-            <p className="text-sm text-muted-foreground">
-              New investigator?{" "}
+          <div className="pt-4 text-center space-y-3">
+            <div className="flex items-center justify-center space-x-4 text-sm text-muted-foreground">
               <Link
                 to="/register"
                 className="font-bold text-zinc-900 underline underline-offset-4 decoration-zinc-300 hover:decoration-zinc-900 transition-all"
               >
                 Create an account
               </Link>
+              <span>•</span>
+              <ResendVerificationDialog 
+                defaultEmail={getEmailValue()}
+                trigger={
+                  <button type="button" className="font-bold text-zinc-900 underline underline-offset-4 decoration-zinc-300 hover:decoration-zinc-900 transition-all">
+                    Resend Verification
+                  </button>
+                }
+              />
+            </div>
+            
+            <p className="text-xs text-zinc-400">
+              Trouble accessing your account?{" "}
+              <ResendVerificationDialog 
+                defaultEmail={getEmailValue()}
+                trigger={
+                  <button type="button" className="underline hover:text-zinc-700">
+                    Get help
+                  </button>
+                }
+              />
             </p>
           </div>
         </div>

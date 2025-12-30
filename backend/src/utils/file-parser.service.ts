@@ -1,0 +1,96 @@
+import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import mammoth from "mammoth";
+import { createRequire } from "module";
+const require = createRequire(import.meta.url);
+const pdf = require("pdf-parse");
+import { Readable } from "stream";
+
+// Helper function to validate AWS environment variables
+const validateAwsConfig = () => {
+  const missing = [];
+  if (!process.env.AWS_REGION) missing.push("AWS_REGION");
+  if (!process.env.AWS_ACCESS_KEY_ID) missing.push("AWS_ACCESS_KEY_ID");
+  if (!process.env.AWS_SECRET_ACCESS_KEY) missing.push("AWS_SECRET_ACCESS_KEY");
+  if (!process.env.S3_BUCKET_NAME) missing.push("S3_BUCKET_NAME");
+  
+  if (missing.length > 0) {
+    console.warn(`AWS environment variables not set: ${missing.join(", ")}. File processing will be disabled.`);
+    return false;
+  }
+  return true;
+};
+
+const getS3Client = () => {
+  if (!validateAwsConfig()) {
+    return null;
+  }
+  return new S3Client({
+    region: process.env.AWS_REGION!,
+    credentials: {
+      accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
+      secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
+    },
+  });
+};
+
+async function streamToBuffer(stream: Readable): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    stream.on("data", (chunk) => chunks.push(chunk));
+    stream.on("error", reject);
+    stream.on("end", () => resolve(Buffer.concat(chunks)));
+  });
+}
+
+export const extractTextFromFile = async (
+  fileUrl: string,
+  fileType: "pdf" | "docx" | "image"
+): Promise<string | null> => {
+  if (fileType === "image") {
+    return null; // Cannot extract text from images yet
+  }
+
+  try {
+    const s3Client = getS3Client();
+    if (!s3Client) {
+      console.warn("S3 client not initialized. Skipping file text extraction.");
+      return null;
+    }
+
+    // Extract S3 key from full URL
+    let s3Key = fileUrl;
+    if (fileUrl.startsWith("https://")) {
+      const url = new URL(fileUrl);
+      s3Key = url.pathname.substring(1); // Remove leading slash
+    }
+
+    console.log("Extracting text from S3 key:", s3Key);
+
+    const command = new GetObjectCommand({
+      Bucket: process.env.S3_BUCKET_NAME!,
+      Key: s3Key,
+    });
+    const { Body } = await s3Client.send(command);
+
+    if (!Body || !(Body instanceof Readable)) {
+      throw new Error("Failed to download file from S3.");
+    }
+
+    const buffer = await streamToBuffer(Body);
+
+    if (fileType === "pdf") {
+      const result = await pdf(buffer);
+      return result.text; // Access .text property
+    }
+
+    if (fileType === "docx") {
+      const { value } = await mammoth.extractRawText({ buffer });
+      return value;
+    }
+
+    return null;
+  } catch (error) {
+    console.error(`Error extracting text from ${fileType} file:`, error);
+    throw new Error("Failed to process file for AI summary.");
+  }
+};

@@ -5,11 +5,13 @@ import {
   getMyProfileController,
   getPublicProfileController,
   updateAvatarController,
+  updateProfileDetailsController,
 } from "./profile.controller.js";
 
 const router: Router = Router();
 
 router.get("/me", requireAuth, getMyProfileController);
+router.patch("/me", requireAuth, updateProfileDetailsController);
 router.post(
   "/avatar",
   requireAuth,

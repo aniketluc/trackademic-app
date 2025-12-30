@@ -11,13 +11,14 @@ import {
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { motion } from "motion/react";
+import type { Post } from "@/hooks/use-user";
 
 export const Route = createFileRoute("/_app/library")({
   component: LibraryPage,
 });
 
 function LibraryPage() {
-  const { data: likedPosts, isLoading: loadingLikes } = useQuery({
+  const { data: likedPosts, isLoading: loadingLikes } = useQuery<Post[]>({
     queryKey: ["posts", "liked"],
     queryFn: async () => {
       const response = await api.get("/actions/liked");
@@ -25,7 +26,7 @@ function LibraryPage() {
     },
   });
 
-  const { data: savedPosts, isLoading: loadingSaves } = useQuery({
+  const { data: savedPosts, isLoading: loadingSaves } = useQuery<Post[]>({
     queryKey: ["posts", "saved"],
     queryFn: async () => {
       const response = await api.get("/actions/saved");
@@ -66,7 +67,7 @@ function LibraryPage() {
             {loadingSaves ? (
               <LoadingState />
             ) : savedPosts && savedPosts.length > 0 ? (
-              savedPosts.map((post: any) => <LibraryItem key={post.id} post={post} />)
+              savedPosts.map((post) => <LibraryItem key={post.id} post={post} />)
             ) : (
               <EmptyState message="No saved records found in your archive." />
             )}
@@ -76,7 +77,7 @@ function LibraryPage() {
             {loadingLikes ? (
               <LoadingState />
             ) : likedPosts && likedPosts.length > 0 ? (
-              likedPosts.map((post: any) => <LibraryItem key={post.id} post={post} />)
+              likedPosts.map((post) => <LibraryItem key={post.id} post={post} />)
             ) : (
               <EmptyState message="You haven't liked any publications yet." />
             )}
@@ -87,7 +88,7 @@ function LibraryPage() {
   );
 }
 
-function LibraryItem({ post }: { post: any }) {
+function LibraryItem({ post }: { post: Post }) {
   return (
     <motion.div 
       initial={{ opacity: 0, y: 10 }}

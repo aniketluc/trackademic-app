@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import {
   getMyProfile,
   getPublicProfile,
+  updateProfileDetails,
   updateProfileImage,
 } from "./profile.service.js";
 
@@ -19,6 +20,7 @@ export const getPublicProfileController = async (
 ) => {
   try {
     const { username } = req.params;
+    const userId = (req as any).user?.id;
 
     if (!username) {
       return res.status(400).json({
@@ -26,13 +28,33 @@ export const getPublicProfileController = async (
       });
     }
 
-    const profile = await getPublicProfile(username);
+    const profile = await getPublicProfile(username, userId);
 
     res.json(profile);
   } catch (err) {
     res.status(404).json({ message: "User not found" });
   }
 };
+
+export const updateProfileDetailsController = async (req: Request, res: Response) => {
+    try {
+        const userId = (req as any).user.id;
+        const { name, headline, bio, location, department, links } = req.body;
+
+        const updated = await updateProfileDetails(userId, {
+            name,
+            headline,
+            bio,
+            location,
+            department,
+            links
+        });
+        res.json(updated);
+    } catch (err: any) {
+        console.error("Error updating profile:", err);
+        res.status(500).json({ message: "Failed to update profile", error: err.message });
+    }
+}
 
 export const updateAvatarController = async (req: Request, res: Response) => {
   try {

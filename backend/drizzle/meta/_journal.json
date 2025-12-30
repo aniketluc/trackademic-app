@@ -78,6 +78,55 @@
       "when": 1766946265389,
       "tag": "0010_brief_krista_starr",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1767030150664,
+      "tag": "0011_unknown_jasper_sitwell",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1767085650444,
+      "tag": "0012_hard_romulus",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1767086783589,
+      "tag": "0013_cultured_wrecker",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1767088502090,
+      "tag": "0014_previous_cerise",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1767090583561,
+      "tag": "0015_long_tempest",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1767091177553,
+      "tag": "0016_yellow_blindfold",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1767093457886,
+      "tag": "0017_far_mordo",
+      "breakpoints": true
     }
   ]
 }

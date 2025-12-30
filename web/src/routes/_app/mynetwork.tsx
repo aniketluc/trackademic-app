@@ -6,45 +6,150 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { UserAvatar } from "@/components/user-avatar";
-import { createFileRoute } from "@tanstack/react-router";
-import { Fingerprint, MessageSquare } from "lucide-react";
+import type { User } from "@/hooks/use-user";
+import { api } from "@/lib/api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Fingerprint, MessageSquare, Loader2, UserPlus, UserMinus, Check, X } from "lucide-react";
+import { useMemo } from "react";
+
 export const Route = createFileRoute("/_app/mynetwork")({
   component: MyNetworkPage,
 });
 
+interface NetworkUser extends User {
+  status: 'pending' | 'accepted';
+  isSender: boolean;
+}
+
 export default function MyNetworkPage() {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
+  const { data: stats, isLoading: statsLoading } = useQuery({
+    queryKey: ["network", "stats"],
+    queryFn: async () => {
+      const res = await api.get("/network/stats");
+      return res.data;
+    },
+    staleTime: 1000 * 60 * 5, // 5 minutes
+    refetchOnWindowFocus: false,
+  });
+
+  const { data: suggestions, isLoading: suggestionsLoading } = useQuery<User[]>({
+    queryKey: ["network", "suggestions"],
+    queryFn: async () => {
+      const res = await api.get("/network/suggestions");
+      return res.data;
+    },
+    staleTime: 1000 * 60 * 5, // 5 minutes
+    refetchOnWindowFocus: false,
+  });
+
+  const { data: connections, isLoading: connectionsLoading } = useQuery<NetworkUser[]>({
+    queryKey: ["network", "connections"],
+    queryFn: async () => {
+      const res = await api.get("/network/connections");
+      return res.data;
+    },
+    staleTime: 1000 * 60 * 5, // 5 minutes
+    refetchOnWindowFocus: false,
+  });
+
+  const connectMutation = useMutation({
+    mutationFn: async (userId: number) => {
+      await api.post(`/network/connect/${userId}`);
+    },
+    onMutate: async (targetUserId) => {
+      await queryClient.cancelQueries({ queryKey: ["network"] });
+      const previousConnections = queryClient.getQueryData<NetworkUser[]>(["network", "connections"]);
+      const previousSuggestions = queryClient.getQueryData<User[]>(["network", "suggestions"]);
+
+      // Update connections optimistically if the user is already there
+      queryClient.setQueryData<NetworkUser[]>(["network", "connections"], (old) => {
+        if (!old) return old;
+        const exists = old.find(u => u.id === targetUserId);
+        if (exists) {
+          return old.map(u => {
+            if (u.id === targetUserId) {
+              if (u.status === 'accepted') return { ...u, status: 'none' as NetworkUser["status"] }; // Will be removed by memo filter
+              if (u.status === 'pending' && u.isSender) return { ...u, status: 'none' as NetworkUser["status"] }; // Cancel request
+              return { ...u, status: 'accepted', isSender: false }; // Accept incoming
+            }
+            return u;
+          });
+        }
+        return old;
+      });
+
+      // Update suggestions (if connecting for first time)
+      queryClient.setQueryData<User[]>(["network", "suggestions"], (old) => {
+        if (!old) return old;
+        return old.filter(u => u.id !== targetUserId);
+      });
+
+      return { previousConnections, previousSuggestions };
+    },
+    onError: (_err, _variables, context) => {
+      if (context?.previousConnections) queryClient.setQueryData(["network", "connections"], context.previousConnections);
+      if (context?.previousSuggestions) queryClient.setQueryData(["network", "suggestions"], context.previousSuggestions);
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["network"] });
+      queryClient.invalidateQueries({ queryKey: ["profile"] });
+    },
+  });
+
+  const respondMutation = useMutation({
+      mutationFn: async ({ userId, action }: { userId: number; action: 'accept' | 'reject' }) => {
+          await api.post(`/network/respond/${userId}`, { action });
+      },
+      onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: ["network"] });
+      }
+  });
+
+  const { receivedRequests, sentRequests, activeConnections } = useMemo(() => {
+    const received: NetworkUser[] = [];
+    const sent: NetworkUser[] = [];
+    const active: NetworkUser[] = [];
+
+    connections?.forEach((user) => {
+      if (user.status === "accepted") active.push(user);
+      else if (user.status === "pending") {
+        if (user.isSender) sent.push(user);
+        else received.push(user);
+      }
+    });
+
+    return { receivedRequests: received, sentRequests: sent, activeConnections: active };
+  }, [connections]);
+
+  const isLoading = statsLoading || suggestionsLoading || connectionsLoading;
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F9F9F8]">
+        <Loader2 className="animate-spin size-8 text-zinc-400" />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#F9F9F8] text-zinc-900">
-      {/* Sub-Header Stat Bar: 
-        Aligns with the max-width of your NavHeader (6xl) 
-      */}
       <div className="border-b border-zinc-200 bg-white/50 backdrop-blur-sm">
         <div className="max-w-6xl mx-auto px-4 h-24 flex items-center gap-16">
           <header className="flex gap-12 items-end">
-            <NetworkStat label="Colleagues" value="428" />
-            <NetworkStat label="Pending Requests" value="03" highlight />
-            <NetworkStat label="Co-Authors" value="15" />
+            <NetworkStat label="Colleagues" value={stats?.colleagues?.toString() || "0"} />
+            <NetworkStat label="Pending Requests" value={stats?.pendingRequests?.toString() || "0"} highlight />
+            <NetworkStat label="Co-Authors" value={stats?.coAuthors?.toString() || "0"} />
           </header>
         </div>
       </div>
 
       <main className="max-w-6xl mx-auto px-4 py-12">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-12 items-start">
-          {/* LEFT: DIRECTORY (Pinned Sidebar) */}
           <aside className="md:col-span-3 space-y-10 md:sticky md:top-28">
-            {/* <section className="space-y-6">
-              <h3 className="text-[10px] font-bold uppercase tracking-[0.3em] text-zinc-400">
-                Directory Index
-              </h3>
-              <nav className="flex flex-col gap-1">
-                <IndexLink label="All Investigators" count="428" active />
-                <IndexLink label="In-Department" count="156" />
-                <IndexLink label="External Peers" count="84" />
-                <IndexLink label="Lab Staff" count="12" />
-              </nav>
-            </section> */}
-
-            {/* Verification Badge: Now matches the 'Sigma' box style */}
             <section className="p-6 bg-zinc-900 text-zinc-100 rounded-none shadow-2xl">
               <Fingerprint className="size-8 mb-4 text-zinc-700" />
               <p className="text-[14px] font-bold uppercase tracking-wide leading-relaxed">
@@ -59,40 +164,92 @@ export default function MyNetworkPage() {
             </section>
           </aside>
 
-          {/* RIGHT: REGISTRY LIST (The List View) */}
-          <div className="md:col-span-9 space-y-1">
-            <div className="flex text-[10px] uppercase font-bold text-zinc-400 px-6 mb-4">
-              <span className="flex-1">Investigator / Affiliation</span>
-              <span className="w-1/3">Academic Field</span>
-              <span className="w-32 text-right">Protocol</span>
-            </div>
+          <div className="md:col-span-9 space-y-8">
+            
+            {/* Received Requests */}
+            {receivedRequests.length > 0 && (
+                <section className="space-y-4">
+                    <h3 className="text-[10px] font-bold uppercase tracking-[0.3em] text-zinc-400 px-6">
+                        Received Requests
+                    </h3>
+                    <div className="bg-white border border-zinc-200 rounded-md">
+                        {receivedRequests.map(user => (
+                            <RequestRow
+                                key={user.id}
+                                user={user}
+                                onAccept={() => respondMutation.mutate({ userId: user.id, action: 'accept' })}
+                                onReject={() => respondMutation.mutate({ userId: user.id, action: 'reject' })}
+                                isPending={respondMutation.isPending}
+                            />
+                        ))}
+                    </div>
+                </section>
+            )}
 
-            <div className="bg-white border border-zinc-200 rounded-md">
-              <PeerRow
-                name="Dr. Elena Vance"
-                institution="Johns Hopkins University"
-                field="Oncology / AI"
-                isConnected={false}
-              />
-              <PeerRow
-                name="Prof. Silas K. Vance"
-                institution="Stanford University"
-                field="Computer Science"
-                isConnected={true}
-              />
-              <PeerRow
-                name="Dr. Aris Thorne"
-                institution="CERN / Geneva"
-                field="Theoretical Physics"
-                isConnected={false}
-              />
-              <PeerRow
-                name="Dr. Mira Jain"
-                institution="MIT Media Lab"
-                field="Data Science / Ethics"
-                isConnected={true}
-              />
-            </div>
+            {/* Sent Requests */}
+            {sentRequests.length > 0 && (
+                <section className="space-y-4">
+                    <h3 className="text-[10px] font-bold uppercase tracking-[0.3em] text-zinc-400 px-6">
+                        Sent Requests
+                    </h3>
+                    <div className="bg-white border border-zinc-200 rounded-md">
+                        {sentRequests.map(user => (
+                            <PeerRow
+                                key={user.id}
+                                user={user}
+                                status="pending"
+                                onConnect={() => connectMutation.mutate(user.id)}
+                                isPending={connectMutation.isPending && connectMutation.variables === user.id}
+                            />
+                        ))}
+                    </div>
+                </section>
+            )}
+
+            {/* Connections Section */}
+            {activeConnections.length > 0 && (
+              <section className="space-y-4">
+                <h3 className="text-[10px] font-bold uppercase tracking-[0.3em] text-zinc-400 px-6">
+                  My Network / Connected Peers
+                </h3>
+                <div className="bg-white border border-zinc-200 rounded-md">
+                  {activeConnections.map((user) => (
+                    <PeerRow
+                      key={user.id}
+                      user={user}
+                      status="accepted"
+                      onConnect={() => connectMutation.mutate(user.id)}
+                      onMessage={() => navigate({ to: '/messages' })}
+                      isPending={connectMutation.isPending && connectMutation.variables === user.id}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Suggestions Section */}
+            <section className="space-y-4">
+              <h3 className="text-[10px] font-bold uppercase tracking-[0.3em] text-zinc-400 px-6">
+                Registry Index / Recommended for You
+              </h3>
+              <div className="bg-white border border-zinc-200 rounded-md">
+                {suggestions && suggestions.length > 0 ? (
+                  suggestions.map((user) => (
+                    <PeerRow
+                      key={user.id}
+                      user={user} // This is regular User, treat as status='none'
+                      status="none"
+                      onConnect={() => connectMutation.mutate(user.id)}
+                      isPending={connectMutation.isPending && connectMutation.variables === user.id}
+                    />
+                  ))
+                ) : (
+                  <div className="p-12 text-center text-zinc-400 italic font-serif">
+                    No new investigators found in your sector.
+                  </div>
+                )}
+              </div>
+            </section>
           </div>
         </div>
       </main>
@@ -100,7 +257,6 @@ export default function MyNetworkPage() {
   );
 }
 
-// Reusable UI Components for consistency
 function NetworkStat({
   label,
   value,
@@ -126,91 +282,162 @@ function NetworkStat({
   );
 }
 
-// function IndexLink({
-//   label,
-//   count,
-//   active = false,
-// }: {
-//   label: string;
-//   count: string;
-//   active?: boolean;
-// }) {
-//   return (
-//     <button
-//       className={`
-//       group flex items-center justify-between px-3 py-2.5 transition-all rounded-none
-//       ${
-//         active
-//           ? "bg-zinc-100 text-zinc-900"
-//           : "text-zinc-400 hover:text-zinc-600 hover:bg-zinc-50"
-//       }
-//     `}
-//     >
-//       <span className="text-xs font-bold uppercase tracking-widest flex items-center gap-3">
-//         <div
-//           className={`size-1.5 rounded-full ${
-//             active ? "bg-zinc-900" : "bg-transparent border border-zinc-300"
-//           }`}
-//         />
-//         {label}
-//       </span>
-//       <span className="text-[10px] font-serif italic opacity-60">
-//         ({count})
-//       </span>
-//     </button>
-//   );
-// }
+function RequestRow({
+    user,
+    onAccept,
+    onReject,
+    isPending
+}: {
+    user: User;
+    onAccept: () => void;
+    onReject: () => void;
+    isPending: boolean;
+}) {
+    return (
+        <div className="flex items-center p-6 hover:bg-zinc-50/50 transition-all border-b border-zinc-100 last:border-0 group">
+            <div className="flex-1 flex items-center gap-4">
+                <UserAvatar name={user.name} image={user.image} className="size-11" fallbackClassName="text-xs" />
+                <div>
+                    <h3 className="font-serif text-lg leading-tight group-hover:underline decoration-zinc-300 underline-offset-4 cursor-pointer">
+                        {user.name}
+                    </h3>
+                    <p className="text-[10px] text-zinc-400 uppercase tracking-wide italic font-medium">
+                        {user.location || "Unknown Institution"}
+                    </p>
+                </div>
+            </div>
+            <div className="flex gap-2">
+                <Button 
+                    size="sm" 
+                    onClick={onAccept} 
+                    disabled={isPending}
+                    className="bg-black text-white hover:bg-zinc-800"
+                >
+                    {isPending ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} className="mr-2" />}
+                    Accept
+                </Button>
+                <Button 
+                    size="sm" 
+                    variant="ghost" 
+                    onClick={onReject} 
+                    disabled={isPending}
+                    className="text-zinc-500 hover:text-red-600"
+                >
+                    <X size={14} />
+                </Button>
+            </div>
+        </div>
+    )
+}
 
 function PeerRow({
-  name,
-  institution,
-  field,
-  isConnected,
+  user,
+  status,
+  onConnect,
+  onMessage,
+  isPending
 }: {
-  name: string;
-  institution: string;
-  field: string;
-  isConnected: boolean;
+  user: User;
+  status: 'none' | 'pending' | 'accepted' | 'pending_sent' | 'pending_received';
+  onConnect: () => void;
+  onMessage?: () => void;
+  isPending: boolean;
 }) {
   return (
     <div className="flex items-center p-6 hover:bg-zinc-50/50 transition-all border-b border-zinc-100 last:border-0 group">
       <div className="flex-1 flex items-center gap-4">
-        <UserAvatar name={name} className="size-11" fallbackClassName="text-xs" />
+        <UserAvatar name={user.name} image={user.image} className="size-11" fallbackClassName="text-xs" />
         <div>
           <h3 className="font-serif text-lg leading-tight group-hover:underline decoration-zinc-300 underline-offset-4 cursor-pointer">
-            {name}
+            {user.name}
           </h3>
           <p className="text-[10px] text-zinc-400 uppercase tracking-wide italic font-medium">
-            {institution}
+            {user.location || "Unknown Institution"}
           </p>
         </div>
       </div>
 
       <div className="w-1/3">
         <span className="text-xs font-bold uppercase tracking-tighter text-zinc-500 bg-zinc-100 px-2 py-1">
-          {field}
+          Academic Peer
         </span>
       </div>
 
       <div className="w-32 flex justify-end gap-2">
-        {isConnected ? (
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button variant="ghost" size="icon">
-                  <MessageSquare size={16} />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent className="rounded-none bg-zinc-900 text-[10px] uppercase tracking-widest">
-                <p>Send Message</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+        {status === 'accepted' ? (
+          <>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                 <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                    onClick={onMessage}
+                 >
+                     <MessageSquare size={16} />
+                   </Button>
+                </TooltipTrigger>
+                <TooltipContent className="rounded-none bg-zinc-900 text-[10px] uppercase tracking-widest">
+                  <p>Send Message</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+            
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    className="text-zinc-400 hover:text-red-600 hover:bg-red-50"
+                    onClick={onConnect}
+                    disabled={isPending}
+                  >
+                    {isPending ? <Loader2 size={16} className="animate-spin" /> : <UserMinus size={16} />}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent className="rounded-none bg-zinc-900 text-[10px] uppercase tracking-widest">
+                  <p>Disconnect</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </>
+        ) : status === 'pending' || status === 'pending_sent' ? (
+             <Button
+                variant="outline"
+                className="h-9 px-4 text-[10px] font-bold uppercase tracking-wide transition-all bg-zinc-100 text-zinc-500"
+                onClick={onConnect}
+                disabled={isPending}
+            >
+                {isPending ? <Loader2 size={14} className="animate-spin mr-2" /> : null}
+                Requested
+            </Button>
+        ) : status === 'pending_received' ? (
+          <Button
+            onClick={onConnect}
+            disabled={isPending}
+            className="h-9 px-4 text-[10px] font-bold uppercase tracking-wide bg-blue-600 text-white hover:bg-blue-700"
+          >
+            {isPending ? (
+              <Loader2 size={14} className="animate-spin mr-2" />
+            ) : (
+              <Check size={14} className="mr-2" />
+            )}
+            Accept
+          </Button>
         ) : (
           <Button
             variant="outline"
-            className="h-9 px-4 text-[10px] font-bold uppercase tracking-wide transition-all"
+            className="h-9 px-4 text-[10px] font-bold uppercase tracking-wide transition-all hover:bg-zinc-900 hover:text-white"
+            onClick={onConnect}
+            disabled={isPending}
           >
+            {isPending ? (
+              <Loader2 size={14} className="animate-spin mr-2" />
+            ) : (
+              <UserPlus size={14} className="mr-2" />
+            )}
             Connect
           </Button>
         )}
