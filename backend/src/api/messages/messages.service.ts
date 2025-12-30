@@ -1,4 +1,4 @@
-import { and, desc, eq, or } from "drizzle-orm";
+import { and, desc, eq, or, count } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { conversationsTable, messagesTable } from "../../db/schema/messages.js";
 import { usersTable } from "../../db/schema/users.js";
@@ -207,7 +207,7 @@ export const markMessagesAsRead = async (conversationId: number, userId: number)
 export const getUnreadMessageCount = async (userId: number) => {
   const [result] = await db
     .select({
-      count: messagesTable.id,
+      count: count(),
     })
     .from(messagesTable)
     .where(

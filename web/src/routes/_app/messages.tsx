@@ -4,7 +4,7 @@ import { UserAvatar } from "@/components/user-avatar";
 import { api } from "@/lib/api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useMessaging } from "@/hooks/use-socket";
+import { useMessaging, useOnlineStatus } from "@/hooks/use-socket";
 import { useUser } from "@/hooks/use-user";
 import {
   MoreVertical,
@@ -59,8 +59,10 @@ export default function MessagesPage() {
     messageSent, 
     emitTyping, 
     typingUser, 
-    markMessagesAsRead 
+    markMessagesAsRead,
+    lastReadConversation
   } = useMessaging();
+  const { isUserOnline } = useOnlineStatus();
 
   const { data: conversations, isLoading: conversationsLoading } = useQuery<Conversation[]>({
     queryKey: ["conversations"],
@@ -117,15 +119,26 @@ export default function MessagesPage() {
     }
   }, [messageSent, selectedConversationId, queryClient]);
 
+  // Handle read receipts
+  useEffect(() => {
+    if (lastReadConversation) {
+      queryClient.invalidateQueries({ queryKey: ["conversations"] });
+      queryClient.invalidateQueries({ queryKey: ["messages", "unread", "count"] });
+      if (selectedConversationId && (lastReadConversation.conversationId === selectedConversationId)) {
+        queryClient.invalidateQueries({ queryKey: ["messages", selectedConversationId] });
+      }
+    }
+  }, [lastReadConversation, selectedConversationId, queryClient]);
+
   // Mark messages as read
   useEffect(() => {
-    if (selectedConversationId && messages && messages.length > 0) {
+    if (selectedConversationId && messages && messages.length > 0 && selectedConversation) {
         const hasUnread = messages.some(m => !m.isRead && m.receiverId === currentUser?.id);
         if (hasUnread) {
-            markMessagesAsRead(selectedConversationId);
+            markMessagesAsRead(selectedConversationId, selectedConversation.user.id);
         }
     }
-  }, [selectedConversationId, messages, markMessagesAsRead, currentUser]);
+  }, [selectedConversationId, messages, markMessagesAsRead, currentUser, selectedConversation]);
 
   const handleSendMessage = () => {
     if (messageInput.trim() && selectedConversation) {
@@ -219,6 +232,7 @@ export default function MessagesPage() {
                   isActive={selectedConversation?.id === conversation.id}
                   onClick={() => setSelectedConversationId(conversation.id)}
                   currentUserId={currentUser?.id}
+                  isOnline={isUserOnline(conversation.user.id)}
                 />
               ))
             ) : (
@@ -256,9 +270,9 @@ export default function MessagesPage() {
                           </span>
                       ) : (
                           <>
-                             <div className="size-1.5 rounded-full bg-emerald-500" />
+                             <div className={`size-1.5 rounded-full ${isUserOnline(selectedConversation.user.id) ? 'bg-emerald-500' : 'bg-zinc-300'}`} />
                              <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
-                               Online
+                               {isUserOnline(selectedConversation.user.id) ? 'Online' : 'Offline'}
                              </span>
                           </>
                       )}
@@ -346,9 +360,10 @@ interface ConversationThreadProps {
   isActive: boolean;
   onClick: () => void;
   currentUserId?: number;
+  isOnline?: boolean;
 }
 
-function ConversationThread({ conversation, isActive, onClick, currentUserId }: ConversationThreadProps) {
+function ConversationThread({ conversation, isActive, onClick, currentUserId, isOnline }: ConversationThreadProps) {
   return (
     <button
       onClick={onClick}
@@ -356,12 +371,17 @@ function ConversationThread({ conversation, isActive, onClick, currentUserId }: 
         isActive ? "bg-primary/5" : "bg-transparent hover:bg-secondary/30"
       }`}
     >
-      <UserAvatar
-        name={conversation.user.name}
-        image={conversation.user.image}
-        className="size-12 shrink-0 border border-border/50 shadow-sm"
-        fallbackClassName="bg-white font-serif italic text-sm"
-      />
+      <div className="relative shrink-0">
+        <UserAvatar
+          name={conversation.user.name}
+          image={conversation.user.image}
+          className="size-12 border border-border/50 shadow-sm"
+          fallbackClassName="bg-white font-serif italic text-sm"
+        />
+        {isOnline && (
+          <span className="absolute bottom-0 right-0 size-3 bg-emerald-500 border-2 border-white rounded-full" />
+        )}
+      </div>
       <div className="flex-1 min-w-0">
         <div className="flex justify-between items-baseline mb-1">
           <div className="flex items-center gap-1">

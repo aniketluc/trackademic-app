@@ -71,8 +71,7 @@ export function ResendVerificationDialog({
         resetMutation() // Reset success state
       }, 2000)
     },
-    onError: (error) => {
-      console.error("Resend failed:", error)
+    onError: () => {
       toast({
         title: "Failed to Send",
         description: "Unable to send verification email. Please try again.",

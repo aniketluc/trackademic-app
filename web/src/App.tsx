@@ -40,8 +40,6 @@ const App = () => {
     });
 
     socket.on('new_notification', (data: { type: string }) => {
-      console.log('[GLOBAL SOCKET] Received notification:', data);
-      
       // Always invalidate notifications
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
       queryClient.refetchQueries({ 
@@ -53,9 +51,9 @@ const App = () => {
       if (
         data.type === 'connection_request' || 
         data.type === 'connection_accepted' || 
-        data.type === 'connection_removed'
+        data.type === 'connection_removed' ||
+        data.type === 'action_fulfilled'
       ) {
-        console.log('[GLOBAL SOCKET] Invaliding network and profile data');
         queryClient.invalidateQueries({ queryKey: ["network"] });
         queryClient.invalidateQueries({ queryKey: ["profile"] });
         
@@ -71,13 +69,21 @@ const App = () => {
       }
 
       if (data.type === 'new_message') {
-        console.log('[GLOBAL SOCKET] Invalidating messages data');
         queryClient.invalidateQueries({ queryKey: ["messages"] });
+        queryClient.invalidateQueries({ queryKey: ["conversations"] });
         queryClient.refetchQueries({ 
           queryKey: ["messages", "unread", "count"], 
           type: 'active' 
         });
       }
+    });
+
+    socket.on('user_connected', () => {
+      queryClient.invalidateQueries({ queryKey: ["profile"] });
+    });
+
+    socket.on('user_disconnected', () => {
+      queryClient.invalidateQueries({ queryKey: ["profile"] });
     });
 
     return () => {

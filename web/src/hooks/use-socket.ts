@@ -30,17 +30,14 @@ export const useSocket = () => {
     });
 
     newSocket.on('connect', () => {
-      console.log('[SOCKET] Connected to server');
       setIsConnected(true);
     });
 
     newSocket.on('disconnect', () => {
-      console.log('[SOCKET] Disconnected from server');
       setIsConnected(false);
     });
 
-    newSocket.on('connect_error', (error) => {
-      console.error('[SOCKET] Connection error:', error);
+    newSocket.on('connect_error', () => {
       setIsConnected(false);
     });
 
@@ -63,6 +60,7 @@ export const useMessaging = () => {
   const [incomingMessage, setIncomingMessage] = useState<Message | null>(null);
   const [messageSent, setMessageSent] = useState<Message | null>(null);
   const [typingUser, setTypingUser] = useState<{ userId: number; isTyping: boolean } | null>(null);
+  const [lastReadConversation, setLastReadConversation] = useState<{ conversationId: number; readerId?: number } | null>(null);
 
   useEffect(() => {
     if (!socket) return;
@@ -76,18 +74,21 @@ export const useMessaging = () => {
     });
 
     socket.on('message_sent', (message: Message) => {
-      console.log('Message sent successfully:', message);
       setMessageSent(message);
     });
 
-    socket.on('message_error', (error: { error: string }) => {
-      console.error('Message error:', error);
+    socket.on('messages_marked_read', (data: { conversationId: number; readerId?: number }) => {
+      setLastReadConversation(data);
+    });
+
+    socket.on('message_error', () => {
     });
 
     return () => {
       socket.off('new_message');
       socket.off('user_typing');
       socket.off('message_sent');
+      socket.off('messages_marked_read');
       socket.off('message_error');
     };
   }, [socket]);
@@ -99,10 +100,10 @@ export const useMessaging = () => {
     return true;
   };
 
-  const markMessagesAsRead = (conversationId: number) => {
+  const markMessagesAsRead = (conversationId: number, senderId?: number) => {
     if (!socket) return false;
     
-    socket.emit('mark_messages_read', { conversationId });
+    socket.emit('mark_messages_read', { conversationId, senderId });
     return true;
   };
 
@@ -120,7 +121,39 @@ export const useMessaging = () => {
     incomingMessage,
     messageSent,
     typingUser,
+    lastReadConversation,
   };
+};
+
+export const useOnlineStatus = () => {
+  const { socket } = useSocket();
+  const [onlineUsers, setOnlineUsers] = useState<number[]>([]);
+
+  useEffect(() => {
+    if (!socket) return;
+
+    socket.on('online_users', (users: number[]) => {
+      setOnlineUsers(users);
+    });
+
+    socket.on('user_connected', ({ userId }: { userId: number }) => {
+      setOnlineUsers((prev) => [...new Set([...prev, userId])]);
+    });
+
+    socket.on('user_disconnected', ({ userId }: { userId: number }) => {
+      setOnlineUsers((prev) => prev.filter((id) => id !== userId));
+    });
+
+    return () => {
+      socket.off('online_users');
+      socket.off('user_connected');
+      socket.off('user_disconnected');
+    };
+  }, [socket]);
+
+  const isUserOnline = (userId: number) => onlineUsers.includes(userId);
+
+  return { onlineUsers, isUserOnline };
 };
 
 export const useNotifications = () => {
@@ -131,7 +164,6 @@ export const useNotifications = () => {
     if (!socket) return;
 
     socket.on('new_notification', (notification: Record<string, unknown>) => {
-        console.log('[SOCKET] Hook received new_notification:', notification);
         setLatestNotification(notification);
     });
 

@@ -1,9 +1,7 @@
 import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import mammoth from "mammoth";
-import { createRequire } from "module";
-const require = createRequire(import.meta.url);
-const pdf = require("pdf-parse");
 import { Readable } from "stream";
+import { signUrl } from "./s3.js";
 
 // Helper function to validate AWS environment variables
 const validateAwsConfig = () => {
@@ -57,7 +55,14 @@ export const extractTextFromFile = async (
       return null;
     }
 
-    // Extract S3 key from full URL
+    // Get signed URL for secure access
+    const signedUrl = await signUrl(fileUrl);
+    if (!signedUrl) {
+      console.warn("Failed to generate signed URL. Skipping file text extraction.");
+      return null;
+    }
+
+    // Extract S3 key from original URL
     let s3Key = fileUrl;
     if (fileUrl.startsWith("https://")) {
       const url = new URL(fileUrl);
@@ -79,8 +84,31 @@ export const extractTextFromFile = async (
     const buffer = await streamToBuffer(Body);
 
     if (fileType === "pdf") {
-      const result = await pdf(buffer);
-      return result.text; // Access .text property
+      try {
+        // Dynamic import for pdf-parse
+        const pdfModule = await import("pdf-parse");
+        
+        let extractedText = "";
+        
+        // Handle different versions of pdf-parse
+        if (pdfModule.PDFParse) {
+          // New API (Mehmet Kozan's version - ^2.0.0)
+          const pdf = new pdfModule.PDFParse({ data: buffer });
+          const result = await pdf.getText();
+          extractedText = result.text;
+          await pdf.destroy();
+        } else {
+          // Old API (original pdf-parse - ^1.0.0)
+          const pdfParse = pdfModule.default || pdfModule;
+          const data = await pdfParse(buffer);
+          extractedText = data.text;
+        }
+        
+        return extractedText;
+      } catch (pdfError) {
+        console.error("PDF parsing error:", pdfError);
+        throw new Error("Failed to parse PDF content");
+      }
     }
 
     if (fileType === "docx") {

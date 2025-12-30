@@ -81,19 +81,11 @@ function ProfilePage() {
       });
       return response.data;
     },
-    onSuccess: (updatedUser) => {
-      console.log("Avatar upload successful. URL:", updatedUser.image);
-      queryClient.setQueryData(
-        ["profile", username],
-        (old: ProfileData | undefined) => {
-          if (!old) return old;
-          return { ...old, user: { ...old.user, image: updatedUser.image } };
-        }
-      );
-      queryClient.setQueryData(["me"], (old: User | undefined) =>
-        old ? { ...old, image: updatedUser.image } : old
-      );
-    },
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["profile", username] });
+        setIsEditDialogOpen(false);
+      },
+
   });
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {

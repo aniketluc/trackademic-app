@@ -37,12 +37,9 @@ function PostDetailComponent() {
 
   // Record view on mount
   useEffect(() => {
-    if (viewRecorded.current) return;
-    viewRecorded.current = true;
-
-    api.post(`/posts/${postId}/view`).catch((err) => {
-       console.error("Failed to record view", err);
-    });
+    if (postId) {
+      api.post(`/posts/${postId}/view`).catch(() => {});
+    }
   }, [postId]);
 
   const {

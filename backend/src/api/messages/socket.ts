@@ -22,6 +22,8 @@ const socketAuth = async (socket: any, next: any) => {
   }
 };
 
+const onlineUsers = new Set<number>();
+
 export const initializeSocketIO = (io: Server) => {
   setIO(io);
   io.use(socketAuth);
@@ -30,8 +32,15 @@ export const initializeSocketIO = (io: Server) => {
     const userId = (socket as any).user.id;
     console.log(`User ${userId} connected to messaging`);
 
-    // Join user to their personal room for private messages
+    // Add to online users and broadcast
+    onlineUsers.add(userId);
+    io.emit("user_connected", { userId });
+
+    // Join user to their personal room for private messages and notifications
     socket.join(`user_${userId}`);
+
+    // Send current online users to the newly connected user
+    socket.emit("online_users", Array.from(onlineUsers));
 
     // Handle sending a message
     socket.on("send_message", async (data: { receiverId: number; content: string }) => {
@@ -52,13 +61,6 @@ export const initializeSocketIO = (io: Server) => {
             createdAt: message.createdAt,
           });
           
-          // Send notification event as well (Socket only, or DB backed if service called)
-          // Since we might call createNotification in service, we might duplicate if we do it here too.
-          // Let's rely on the service to handle notifications if we decide to persist them.
-          // For now, removing the direct notification emission here and relying on what we decide for persistence.
-          // The user requested "notifications page", so persistence is preferred.
-          // I will add createNotification call in messages.service.ts instead.
-
           // Send confirmation back to sender
           socket.emit("message_sent", {
             ...message,
@@ -72,11 +74,20 @@ export const initializeSocketIO = (io: Server) => {
     });
 
     // Handle marking messages as read
-    socket.on("mark_messages_read", async (data: { conversationId: number }) => {
+    socket.on("mark_messages_read", async (data: { conversationId: number; senderId?: number }) => {
       try {
         await markMessagesAsRead(data.conversationId, userId);
         
+        // Notify the user who marked them (for local UI update confirmation)
         socket.emit("messages_marked_read", { conversationId: data.conversationId });
+
+        // If we have the senderId, notify them so they see the blue checkmarks
+        if (data.senderId) {
+          io.to(`user_${data.senderId}`).emit("messages_marked_read", { 
+            conversationId: data.conversationId,
+            readerId: userId
+          });
+        }
       } catch (error) {
         console.error("Error marking messages as read:", error);
       }
@@ -92,6 +103,8 @@ export const initializeSocketIO = (io: Server) => {
 
     socket.on("disconnect", () => {
       console.log(`User ${userId} disconnected from messaging`);
+      onlineUsers.delete(userId);
+      io.emit("user_disconnected", { userId });
     });
   });
 };
