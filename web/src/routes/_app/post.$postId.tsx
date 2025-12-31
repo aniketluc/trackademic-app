@@ -5,12 +5,14 @@ import {
   ArrowLeft,
   Bookmark,
   Calendar,
+  Clock,
   Download,
   ExternalLink,
   Eye,
   FileText,
   Heart,
   MessageSquare,
+  ShieldX,
   Sparkles,
 } from "lucide-react";
 import { Loader, InlineLoader } from "@/components/loader";
@@ -141,6 +143,18 @@ function PostDetailComponent() {
             <h1 className="text-4xl md:text-5xl font-serif leading-tight text-zinc-900">
               {post.title}
             </h1>
+            {post.verificationStatus === "pending" && (
+              <div className="flex items-center gap-2 text-sm text-yellow-600 mt-2">
+                <Clock size={16} />
+                <span>This publication is pending review.</span>
+              </div>
+            )}
+            {post.verificationStatus === "rejected" && (
+              <div className="flex items-center gap-2 text-sm text-red-600 mt-2">
+                <ShieldX size={16} />
+                <span>This publication has been rejected.</span>
+              </div>
+            )}
 
             <div className="flex items-center justify-between pt-2">
               <div className="flex items-center gap-4">

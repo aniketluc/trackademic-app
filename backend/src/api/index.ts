@@ -10,11 +10,13 @@ import networkRoutes from "./network/network.routes.js";
 import notificationRoutes from "./notifications/notifications.routes.js";
 import postRoutes from "./posts/posts.routes.js";
 import profileRoutes from "./profile/profile.routes.js";
+import eventsRoutes from "./events/events.routes.js";
 
 const router: Router = Router();
 
 router.use("/auth", authRoutes);
 router.use("/posts", postRoutes);
+router.use("/events", eventsRoutes);
 router.use("/actions", actionsRoutes);
 router.use("/explore", exploreRoutes);
 router.use("/admin", adminRoutes);

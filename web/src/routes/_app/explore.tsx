@@ -19,13 +19,28 @@ import {
   Heart,
   Bookmark,
   Eye,
+  Clock,
 } from "lucide-react";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { useEffect } from "react";
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+    DialogFooter
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Calendar } from "@/components/ui/calendar";
+import { format } from "date-fns";
+import { CalendarIcon, Plus } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { motion } from "motion/react";
 import { useDispatch, useSelector } from "react-redux";
@@ -36,6 +51,7 @@ import {
   toggleSave,
 } from "@/store/interactions-slice";
 import { UserAvatar } from "@/components/user-avatar";
+import { useUser } from "@/hooks/use-user";
 import type { Post, User } from "@/hooks/use-user";
 
 export const Route = createFileRoute("/_app/explore")({
@@ -43,7 +59,8 @@ export const Route = createFileRoute("/_app/explore")({
 });
 
 function ExploreComponent() {
-  const { data: posts, isLoading } = useQuery<Post[]>({
+  const { data: user } = useUser();
+  const { data: posts, isLoading: isPostsLoading } = useQuery<Post[]>({
     queryKey: ["posts", "explore"],
     queryFn: async () => {
       const response = await api.get("/explore");
@@ -52,6 +69,16 @@ function ExploreComponent() {
     refetchOnWindowFocus: false,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
+
+  const { data: events, isLoading: isEventsLoading } = useQuery<any[]>({
+    queryKey: ["events", "list"],
+    queryFn: async () => {
+      const response = await api.get("/events");
+      return response.data;
+    },
+  });
+
+  const featuredEvent = events?.[0];
 
   return (
     <div className="min-h-screen bg-[#F9F9F8] dark:bg-zinc-950 text-zinc-900">
@@ -88,35 +115,59 @@ function ExploreComponent() {
               </nav>
             </div>
 
-            <Link to="/library">
-              <Button
-                variant="outline"
-                className="w-full justify-start text-[10px] font-bold uppercase tracking-widest border-zinc-200 h-10"
-              >
-                <Library size={14} className="mr-2" /> My Library
-              </Button>
-            </Link>
+            <div className="space-y-2">
+                <Link to="/library">
+                <Button
+                    variant="outline"
+                    className="w-full justify-start text-[10px] font-bold uppercase tracking-widest border-zinc-200 h-10"
+                >
+                    <Library size={14} className="mr-2" /> My Library
+                </Button>
+                </Link>
+                
+                {user?.role === "admin" && <CreateEventDialog />}
+            </div>
           </aside>
 
           {/* CENTER: DISCOVERY STREAM */}
           <div className="md:col-span-6 space-y-12">
             {/* FEATURED DISCOVERY */}
-            <section className="bg-zinc-900 text-zinc-100 p-8 relative overflow-hidden rounded-sm">
+            <section className="bg-zinc-900 text-zinc-100 p-8 relative overflow-hidden rounded-sm min-h-[300px] flex flex-col justify-center">
               <Sparkles className="absolute -right-4 -top-4 size-24 text-zinc-800 opacity-50" />
               <div className="relative z-10">
-                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-400">
-                  Featured Symposium
-                </span>
-                <h2 className="font-serif text-3xl italic mt-2 mb-4">
-                  The Ethics of Neural Networks in Clinical Oncology
-                </h2>
-                <p className="text-sm text-zinc-400 leading-relaxed mb-6 font-serif">
-                  Join 500+ investigators for a live cross-disciplinary debate
-                  on the future of AI-driven diagnostics.
-                </p>
-                <Button className="rounded-none bg-white text-zinc-900 hover:bg-zinc-200 uppercase text-[10px] font-bold tracking-widest px-6 h-10">
-                  Register for Event
-                </Button>
+                {featuredEvent ? (
+                    <>
+                        <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-400">
+                        Trending Event
+                        </span>
+                        <h2 className="font-serif text-3xl italic mt-2 mb-4">
+                        {featuredEvent.title}
+                        </h2>
+                        <p className="text-sm text-zinc-400 leading-relaxed mb-6 font-serif">
+                        {featuredEvent.description}
+                        </p>
+                        <div className="flex items-center gap-4 mb-6">
+                            <div className="flex items-center gap-2 text-[10px] uppercase font-bold text-zinc-500">
+                                <Globe size={12} /> {featuredEvent.location}
+                            </div>
+                            <div className="flex items-center gap-2 text-[10px] uppercase font-bold text-zinc-500">
+                                <Clock size={12} /> {new Date(featuredEvent.eventDate).toLocaleDateString()}
+                            </div>
+                        </div>
+                        <Button className="rounded-none bg-white text-zinc-900 hover:bg-zinc-200 uppercase text-[10px] font-bold tracking-widest px-6 h-10">
+                        View Details
+                        </Button>
+                    </>
+                ) : (
+                    <div className="text-center py-10">
+                        <h2 className="font-serif text-2xl italic mb-4 text-zinc-300">
+                            No active events found.
+                        </h2>
+                        <p className="text-sm text-zinc-500 font-serif max-w-sm mx-auto">
+                            There are no trending events at the moment. Check back later for upcoming academic gatherings.
+                        </p>
+                    </div>
+                )}
               </div>
             </section>
 
@@ -126,7 +177,7 @@ function ExploreComponent() {
                             Recently Indexed
                           </h3>
             
-                          {isLoading ? (
+                          {isPostsLoading ? (
                             <div className="flex flex-col items-center py-20 space-y-4">
                               <Loader2 className="animate-spin text-zinc-300" />
                               <p className="text-[10px] uppercase font-bold text-zinc-400 tracking-widest">
@@ -134,21 +185,25 @@ function ExploreComponent() {
                               </p>
                             </div>
                           ) : posts && posts.length > 0 ? (
-                                            posts.map((post) => (
-                                              <ExploreItem
-                                                key={post.id}
-                                                id={post.id}
-                                                type={post.type}
-                                                title={post.title}
-                                                description={post.description}
-                                                author={post.author!}
-                                                tags={[post.type]}
-                                                impact={post.verificationStatus}
-                                                stats={post.stats || { likes: 0, views: 0, saves: 0 }}
-                                                isLiked={post.isLiked || false}
-                                                isSaved={post.isSaved || false}
-                                              />
-                                            ))
+                                            posts
+                                              .filter(
+                                                (post) => post.verificationStatus !== "rejected"
+                                              )
+                                              .map((post) => (
+                                                <ExploreItem
+                                                  key={post.id}
+                                                  id={post.id}
+                                                  type={post.type}
+                                                  title={post.title}
+                                                  description={post.description}
+                                                  author={post.author!}
+                                                  tags={[post.type]}
+                                                  impact={post.verificationStatus}
+                                                  stats={post.stats || { likes: 0, views: 0, saves: 0 }}
+                                                  isLiked={post.isLiked || false}
+                                                  isSaved={post.isSaved || false}
+                                                />
+                                              ))
                             
                           ) : (
                             <div className="text-center py-20">
@@ -317,9 +372,16 @@ function ExploreComponent() {
         <span className="text-[9px] font-bold uppercase tracking-widest bg-zinc-900 text-white px-2 py-0.5">
           {type}
         </span>
-        <span className="text-[9px] font-bold uppercase tracking-widest text-zinc-400">
-          {impact}
-        </span>
+        {impact === "pending" ? (
+          <span className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-widest text-yellow-600">
+            <Clock size={12} />
+            Pending
+          </span>
+        ) : (
+          <span className="text-[9px] font-bold uppercase tracking-widest text-zinc-400">
+            {impact}
+          </span>
+        )}
       </div>
       <Link to="/post/$postId" params={{ postId: id.toString() }}>
         <h4 className="font-serif text-2xl leading-tight mb-2 group-hover:text-zinc-600 transition-colors cursor-pointer">
@@ -459,5 +521,128 @@ function ExploreComponent() {
         </Link>
       </div>
     </motion.div>
+  );
+}
+
+function CreateEventDialog() {
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [location, setLocation] = useState("");
+  const [date, setDate] = useState<Date>();
+  const queryClient = useQueryClient();
+
+  const createMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await api.post("/events", data);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["events", "list"] });
+      setOpen(false);
+      setTitle("");
+      setDescription("");
+      setLocation("");
+      setDate(undefined);
+    },
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!date) return;
+    createMutation.mutate({
+      title,
+      description,
+      location,
+      eventDate: date.toISOString(),
+    });
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button
+          variant="outline"
+          className="w-full justify-start text-[10px] font-bold uppercase tracking-widest border-zinc-900 h-10 bg-zinc-900 text-white hover:bg-zinc-800 hover:text-white"
+        >
+          <Plus size={14} className="mr-2" /> Create New Event
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-[425px] rounded-none border-2 border-zinc-900 p-0 overflow-hidden">
+        <div className="bg-zinc-900 text-white p-6">
+            <h2 className="font-serif text-2xl italic">Create Trending Event</h2>
+            <p className="text-[10px] uppercase font-bold tracking-[0.2em] text-zinc-400 mt-1">
+                Establish a new platform-wide featured event
+            </p>
+        </div>
+        <form onSubmit={handleSubmit} className="p-6 space-y-6 bg-[#F9F9F8]">
+          <div className="space-y-4">
+            <div className="space-y-1">
+              <label className="text-[10px] uppercase font-bold text-zinc-500 tracking-widest">Event Title</label>
+              <Input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Title of the event..."
+                className="rounded-none border-zinc-200 focus-visible:ring-zinc-900 font-serif italic"
+                required
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-[10px] uppercase font-bold text-zinc-500 tracking-widest">Description</label>
+              <Textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="A brief overview of the event..."
+                className="rounded-none border-zinc-200 focus-visible:ring-zinc-900 min-h-[100px] font-serif"
+                required
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                    <label className="text-[10px] uppercase font-bold text-zinc-500 tracking-widest">Location</label>
+                    <Input
+                        value={location}
+                        onChange={(e) => setLocation(e.target.value)}
+                        placeholder="Campus / Virtual"
+                        className="rounded-none border-zinc-200 focus-visible:ring-zinc-900 text-xs"
+                        required
+                    />
+                </div>
+                <div className="space-y-1 flex flex-col">
+                    <label className="text-[10px] uppercase font-bold text-zinc-500 tracking-widest">Event Date</label>
+                    <Popover>
+                        <PopoverTrigger asChild>
+                            <Button
+                                variant="outline"
+                                className={`rounded-none border-zinc-200 justify-start text-left font-normal h-10 ${!date && "text-muted-foreground"}`}
+                            >
+                                <CalendarIcon className="mr-2 h-4 w-4" />
+                                {date ? format(date, "PPP") : <span>Pick a date</span>}
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0 rounded-none border-2 border-zinc-900" align="start">
+                            <Calendar
+                                mode="single"
+                                selected={date}
+                                onSelect={setDate}
+                                initialFocus
+                            />
+                        </PopoverContent>
+                    </Popover>
+                </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button 
+                type="submit" 
+                className="w-full rounded-none bg-zinc-900 text-white hover:bg-zinc-800 uppercase text-[10px] font-bold tracking-[0.2em] h-12"
+                disabled={createMutation.isPending}
+            >
+              {createMutation.isPending ? "Publishing..." : "Publish Event"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

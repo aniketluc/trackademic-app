@@ -1,0 +1,1 @@
+ALTER TABLE "post_insights" ADD COLUMN "trust_score" integer DEFAULT 0;

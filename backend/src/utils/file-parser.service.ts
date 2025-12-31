@@ -86,7 +86,7 @@ export const extractTextFromFile = async (
     if (fileType === "pdf") {
       try {
         // Dynamic import for pdf-parse
-        const pdfModule = await import("pdf-parse");
+        const pdfModule = (await import("pdf-parse")) as any;
         
         let extractedText = "";
         

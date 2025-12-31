@@ -13,6 +13,7 @@ import { signUrl } from "../../utils/s3.js";
 import { generatePostInsights } from "../../utils/ai.service.js";
 import { extractTextFromFile } from "../../utils/file-parser.service.js";
 import { postInsightsTable } from "../../db/schema/post-insights.js";
+import { extractAcademicIdentifiers } from "../../utils/academic-identifiers.js";
 
 type PostFileType = "pdf" | "docx" | "image";
 
@@ -58,8 +59,6 @@ export const createPost = async (
 
   return post;
 };
-
-import { signUrl } from "../../utils/s3.js";
 
 export const getPostById = async (postId: number, userId?: number) => {
   const post = await db.query.postsTable.findFirst({
@@ -362,15 +361,39 @@ export const generateAndStorePostInsights = async (postId: number, force = false
                 fileContent = await extractTextFromFile(firstFile.fileUrl, firstFile.fileType);
             }
         }
-        
-        // 5. Generate insights
-        const aiResult = await generatePostInsights(post.description || "", fileContent || "");
 
-        // 6. Store the result
+        // 5. Pre-extract identifiers using regex (Reliable fallback)
+        const regexIdentifiers = extractAcademicIdentifiers(`${post.description} ${fileContent || ""}`);
+        
+        let aiResult;
+        try {
+            // 6. Generate AI insights
+            aiResult = await generatePostInsights(post.description || "", fileContent || "");
+        } catch (aiError) {
+            console.warn("AI Insight generation failed, using regex fallback:", aiError);
+            // Fallback result if AI fails (quota or error)
+            aiResult = {
+                summary: "AI analysis unavailable at this time.",
+                insights: ["Manual verification recommended."],
+                identifiers: regexIdentifiers,
+                trustScore: regexIdentifiers.doi ? 50 : 10 // Give a base score if DOI found
+            };
+        }
+
+        // Merge identifiers (prefer AI if it found more, but keep regex as base)
+        const finalIdentifiers = {
+            doi: aiResult.identifiers?.doi || regexIdentifiers.doi,
+            issn: aiResult.identifiers?.issn || regexIdentifiers.issn,
+            isbn: aiResult.identifiers?.isbn || regexIdentifiers.isbn,
+        };
+
+        // 7. Store the result
         const [updatedInsight] = await db.update(postInsightsTable)
             .set({ 
                 summary: aiResult.summary,
                 insights: aiResult.insights,
+                identifiers: finalIdentifiers,
+                trustScore: aiResult.trustScore,
                 status: 'completed',
                 updatedAt: new Date()
             })

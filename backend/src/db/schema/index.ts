@@ -10,3 +10,4 @@ export * from "./post-views";
 export * from "./posts";
 export * from "./user-links";
 export * from "./users";
+export * from "./events";

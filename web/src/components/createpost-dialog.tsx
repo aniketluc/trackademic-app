@@ -30,7 +30,6 @@ import {
   ArrowRight,
   FileIcon,
   Globe,
-  Loader2,
   Lock,
   Plus,
   ShieldCheck,

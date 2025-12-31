@@ -19,6 +19,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Bookmark,
+  Clock,
   Eye,
   GraduationCap,
   Heart,
@@ -136,22 +137,25 @@ export default function HomeComponent() {
                   <Loader label="Accessing Repository..." />
                 </div>
               ) : posts && posts.length > 0 ? (
-                posts.map((post) => (
-                  <FeedItem
-                    key={post.id}
-                    id={post.id}
-                    author={post.author!}
-                    dept={post.type}
-                    time={new Date(post.createdAt).toLocaleDateString()}
-                    title={post.title}
-                    abstract={post.description}
-                    initialLikes={post.stats?.likes || 0}
-                    initialSaves={post.stats?.saves || 0}
-                    initialViews={post.stats?.views || 0}
-                    isLiked={post.isLiked || false}
-                    isSaved={post.isSaved || false}
-                  />
-                ))
+                posts
+                  .filter((post) => post.verificationStatus !== "rejected")
+                  .map((post) => (
+                    <FeedItem
+                      key={post.id}
+                      id={post.id}
+                      author={post.author!}
+                      dept={post.type}
+                      time={new Date(post.createdAt).toLocaleDateString()}
+                      title={post.title}
+                      abstract={post.description}
+                      initialLikes={post.stats?.likes || 0}
+                      initialSaves={post.stats?.saves || 0}
+                      initialViews={post.stats?.views || 0}
+                      isLiked={post.isLiked || false}
+                      isSaved={post.isSaved || false}
+                      verificationStatus={post.verificationStatus}
+                    />
+                  ))
               ) : (
                 <div className="text-center py-20">
                   <p className="text-zinc-500 italic font-serif">
@@ -231,6 +235,7 @@ interface FeedItemProps {
   initialViews: number;
   isLiked: boolean;
   isSaved: boolean;
+  verificationStatus: "pending" | "verified" | "rejected";
 }
 
 function FeedItem({
@@ -245,6 +250,7 @@ function FeedItem({
   initialViews,
   isLiked,
   isSaved,
+  verificationStatus,
 }: FeedItemProps) {
   const dispatch = useDispatch();
 
@@ -375,6 +381,12 @@ function FeedItem({
           {title}
         </h3>
       </Link>
+      {verificationStatus === "pending" && (
+        <div className="flex items-center gap-2 text-[10px] text-yellow-600 mt-2">
+          <Clock size={12} />
+          <span>Pending review</span>
+        </div>
+      )}
       <p className="text-sm text-zinc-600 leading-relaxed line-clamp-3 font-serif italic">
         "{abstract}"
       </p>
@@ -387,9 +399,7 @@ function FeedItem({
           >
             Read Record
           </Link>
-          <button className="text-[10px] font-bold uppercase tracking-widest hover:text-zinc-900 text-zinc-400 border-b border-transparent hover:border-zinc-900 pb-1 transition-all">
-            Cite
-          </button>
+
         </div>
         <div className="flex items-center gap-4 select-none">
           <button

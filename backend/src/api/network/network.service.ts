@@ -3,6 +3,7 @@ import { db } from "../../db/index.js";
 import { followsTable } from "../../db/schema/follows.js";
 import { usersTable } from "../../db/schema/users.js";
 import { signUrl } from "../../utils/s3.js";
+import { sendRealTimeNotification } from "../../utils/socket-emitter.js";
 import { createNotification } from "../notifications/notifications.service.js";
 
 export const getNetworkSuggestions = async (userId: number) => {

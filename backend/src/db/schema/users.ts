@@ -19,7 +19,7 @@ export const usersTable = pgTable("users", {
   email: varchar("email", { length: 255 }).notNull().unique(),
   passwordHash: text("password_hash").notNull(),
   role: varchar("role", { length: 20 })
-    .$type<"user" | "admin">()
+    .$type<"user" | "admin" | "faculty">()
     .notNull()
     .default("user"),
   headline: text("headline"),

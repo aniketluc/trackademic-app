@@ -26,6 +26,7 @@ import {
   MapPin,
   MoreVertical,
   Pencil,
+  ShieldX,
   Trash2,
   UserIcon,
   Bookmark,
@@ -627,6 +628,18 @@ function ManageablePost({
           {post.title}
         </h3>
       </Link>
+      {post.verificationStatus === "pending" && (
+        <div className="flex items-center gap-2 text-sm text-yellow-600 mt-2">
+          <Clock size={16} />
+          <span>Pending review</span>
+        </div>
+      )}
+      {post.verificationStatus === "rejected" && (
+        <div className="flex items-center gap-2 text-sm text-red-600 mt-2">
+          <ShieldX size={16} />
+          <span>This publication has been rejected.</span>
+        </div>
+      )}
 
       {post.description && (
         <p className="text-sm text-zinc-600 leading-relaxed line-clamp-3">

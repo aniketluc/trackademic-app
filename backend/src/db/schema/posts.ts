@@ -38,11 +38,9 @@ export const postsTable = pgTable("posts", {
     .default("pending")
     .notNull(),
 
-  verifiedBy: varchar("verified_by", { length: 20 }).$type<
-    "admin" | "ai" | null
-  >(),
-
-  isDeleted: boolean("is_deleted").notNull().default(false),
+  verifiedBy: varchar("verified_by", { length: 255 }), // admin username or id
+  verifiedAt: timestamp("verified_at"),
+  isDeleted: boolean("is_deleted").default(false).notNull(),
 
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),

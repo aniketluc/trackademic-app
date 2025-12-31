@@ -17,6 +17,8 @@ export const postInsightsTable = pgTable("post_insights", {
     .unique(), // Each post should have only one insight record
   summary: text("summary"),
   insights: jsonb("insights"), // For storing structured data like key points
+  identifiers: jsonb("identifiers"), // For storing DOI, ISSN, ISBN
+  trustScore: integer("trust_score").default(0),
   status: text("status", { enum: ["pending", "completed", "failed"] }).default("pending"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
