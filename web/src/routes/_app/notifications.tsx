@@ -3,7 +3,8 @@ import { UserAvatar } from "@/components/user-avatar";
 import { api } from "@/lib/api";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Loader2, Bell, Check, UserPlus, MessageSquare } from "lucide-react";
+import { Bell, Check, UserPlus, MessageSquare } from "lucide-react";
+import { Loader } from "@/components/loader";
 import { formatDistanceToNow } from "date-fns";
 
 export const Route = createFileRoute("/_app/notifications")({
@@ -88,7 +89,7 @@ export default function NotificationsPage() {
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F9F9F8]">
-        <Loader2 className="animate-spin size-8 text-zinc-400" />
+        <Loader label="Retrieving Notifications..." />
       </div>
     );
   }

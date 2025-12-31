@@ -38,6 +38,7 @@ import {
   Trash2,
   UploadCloud,
 } from "lucide-react";
+import { InlineLoader } from "@/components/loader";
 import { motion, type Variants } from "motion/react";
 import * as React from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -498,7 +499,7 @@ export default function CreatePostDialog({
                   disabled={mutation.isPending}
                 >
                   {mutation.isPending ? (
-                    <Loader2 size={14} className="animate-spin" />
+                    <InlineLoader className="scale-75 white-loader" />
                   ) : null}
                   {post ? "Update Entry" : "Commit Entry"}{" "}
                   {!mutation.isPending && (

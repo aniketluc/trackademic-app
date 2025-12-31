@@ -13,9 +13,9 @@ import {
   Search,
   Send,
   ShieldCheck,
-  Loader2,
   CheckCheck,
 } from "lucide-react";
+import { InlineLoader, Loader } from "@/components/loader";
 import { motion } from "motion/react";
 import { useEffect, useState, useRef } from "react";
 import type { User } from "@/hooks/use-user";
@@ -195,7 +195,7 @@ export default function MessagesPage() {
   if (conversationsLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-white">
-        <Loader2 className="animate-spin size-8 text-zinc-400" />
+        <Loader label="Opening Academic Comms..." />
       </div>
     );
   }
@@ -294,7 +294,7 @@ export default function MessagesPage() {
 
                 {messagesLoading ? (
                   <div className="flex items-center justify-center">
-                    <Loader2 className="animate-spin size-6 text-muted-foreground" />
+                    <InlineLoader />
                   </div>
                 ) : messages && messages.length > 0 ? (
                   messages.map((message) => (

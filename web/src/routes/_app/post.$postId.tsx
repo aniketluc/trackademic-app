@@ -10,14 +10,14 @@ import {
   Eye,
   FileText,
   Heart,
-  Loader2,
   MessageSquare,
   Sparkles,
 } from "lucide-react";
+import { Loader, InlineLoader } from "@/components/loader";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { UserAvatar } from "@/components/user-avatar";
 import {
   Popover,
@@ -33,7 +33,6 @@ export const Route = createFileRoute("/_app/post/$postId")({
 function PostDetailComponent() {
   const { postId } = Route.useParams();
   const queryClient = useQueryClient();
-  const viewRecorded = useRef(false);
 
   // Record view on mount
   useEffect(() => {
@@ -81,11 +80,8 @@ function PostDetailComponent() {
 
   if (isPending) {
     return (
-      <div className="min-h-[80vh] flex flex-col items-center justify-center space-y-4">
-        <Loader2 className="size-8 animate-spin text-zinc-400" />
-        <p className="text-sm text-muted-foreground font-serif italic">
-          Retrieving academic record...
-        </p>
+      <div className="min-h-[80vh] flex flex-col items-center justify-center">
+        <Loader label="Retrieving Academic Record..." />
       </div>
     );
   }
@@ -281,7 +277,7 @@ function PostDetailComponent() {
                     </div>
                     {(insightsStatus === 'completed' || insightsStatus === 'pending') && (
                         <Button variant="ghost" size="sm" className="text-xs" onClick={() => generateInsights()} disabled={isGeneratingInsights}>
-                            {isGeneratingInsights ? <Loader2 className="size-3 mr-2 animate-spin" /> : null}
+                            {isGeneratingInsights ? <InlineLoader className="scale-75 mr-2" /> : null}
                             Regenerate
                         </Button>
                     )}
@@ -313,7 +309,7 @@ function PostDetailComponent() {
                     <div className="text-center py-4">
                         <p className="text-xs text-red-500 mb-2">Failed to generate AI summary.</p>
                         <Button size="sm" onClick={() => generateInsights()} disabled={isGeneratingInsights}>
-                            {isGeneratingInsights ? <Loader2 className="size-3 mr-2 animate-spin" /> : null}
+                            {isGeneratingInsights ? <InlineLoader className="scale-75 mr-2" /> : null}
                             Try Again
                         </Button>
                     </div>
@@ -321,7 +317,7 @@ function PostDetailComponent() {
                     <div className="text-center py-4">
                         <p className="text-xs text-zinc-500 mb-2">Generate an AI-powered summary and key insights from the abstract and attached documents.</p>
                         <Button size="sm" onClick={() => generateInsights()} disabled={isGeneratingInsights}>
-                            {isGeneratingInsights ? <Loader2 className="size-3 mr-2 animate-spin" /> : <Sparkles className="size-3 mr-2" />}
+                            {isGeneratingInsights ? <InlineLoader className="scale-75 mr-2" /> : <Sparkles className="size-3 mr-2" />}
                             Generate Insights
                         </Button>
                     </div>

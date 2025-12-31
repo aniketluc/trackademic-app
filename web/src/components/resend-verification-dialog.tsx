@@ -1,5 +1,6 @@
 import { useState } from "react"
-import { Loader2, Mail } from "lucide-react"
+import { Mail } from "lucide-react"
+import { InlineLoader } from "@/components/loader"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -157,7 +158,7 @@ export function ResendVerificationDialog({
               >
                 {isPending ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <InlineLoader className="mr-2 scale-75 white-loader" />
                     Sending...
                   </>
                 ) : (

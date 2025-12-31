@@ -1,5 +1,6 @@
 import { EditProfileDialog } from "@/components/edit-profile-dialog";
 import CreatePostDialog from "@/components/createpost-dialog";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UserAvatar } from "@/components/user-avatar";
@@ -8,6 +9,7 @@ import { api } from "@/lib/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AxiosError } from "axios";
+import * as React from "react";
 import { useRef, type ChangeEvent } from "react";
 import { Area, AreaChart, ResponsiveContainer } from "recharts";
 import {
@@ -19,7 +21,6 @@ import {
   FileJson,
   FileSpreadsheet,
   Heart,
-  Loader2,
   Lock,
   LogOut,
   MapPin,
@@ -32,6 +33,7 @@ import {
   UserMinus,
   MessageSquare,
 } from "lucide-react";
+import { Loader, InlineLoader } from "@/components/loader";
 
 export const Route = createFileRoute("/_app/profile/$username")({
   component: ProfilePage,
@@ -83,7 +85,6 @@ function ProfilePage() {
     },
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: ["profile", username] });
-        setIsEditDialogOpen(false);
       },
 
   });
@@ -173,12 +174,7 @@ function ProfilePage() {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-[#FDFDFC] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-2">
-          <div className="size-6 border-2 border-zinc-900 border-t-transparent rounded-full animate-spin" />
-          <p className="text-xs font-bold uppercase tracking-widest text-zinc-400">
-            Loading Investigator...
-          </p>
-        </div>
+        <Loader label="Loading Investigator..." />
       </div>
     );
   }
@@ -233,7 +229,7 @@ function ProfilePage() {
                   className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer z-10"
                 >
                   {uploadMutation.isPending ? (
-                    <Loader2 size={24} className="text-white animate-spin" />
+                    <InlineLoader className="white-loader" />
                   ) : (
                     <Pencil size={24} className="text-white" />
                   )}
@@ -341,7 +337,7 @@ function ProfilePage() {
                           className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9 text-zinc-400 hover:text-red-600"
                         >
                           {connectMutation.isPending ? (
-                            <Loader2 size={12} className="mr-2 animate-spin" />
+                            <InlineLoader className="scale-75 mr-2" />
                           ) : (
                             <UserMinus size={12} className="mr-2" />
                           )}
@@ -356,7 +352,7 @@ function ProfilePage() {
                         className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9 text-zinc-500 border-zinc-200 hover:bg-zinc-50"
                       >
                         {connectMutation.isPending ? (
-                          <Loader2 size={12} className="mr-2 animate-spin" />
+                          <InlineLoader className="scale-75 mr-2" />
                         ) : (
                           <Clock size={12} className="mr-2" />
                         )}
@@ -369,7 +365,7 @@ function ProfilePage() {
                         className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9 bg-blue-600 text-white hover:bg-blue-700"
                       >
                         {connectMutation.isPending ? (
-                          <Loader2 size={12} className="mr-2 animate-spin" />
+                          <InlineLoader className="scale-75 mr-2 white-loader" />
                         ) : (
                           <UserPlus size={12} className="mr-2" />
                         )}
@@ -382,7 +378,7 @@ function ProfilePage() {
                         className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9 bg-zinc-900 text-white hover:bg-zinc-800"
                       >
                         {connectMutation.isPending ? (
-                          <Loader2 size={12} className="mr-2 animate-spin" />
+                          <InlineLoader className="scale-75 mr-2 white-loader" />
                         ) : (
                           <UserPlus size={12} className="mr-2" />
                         )}
@@ -548,6 +544,7 @@ function ManageablePost({
 }) {
   const queryClient = useQueryClient();
   const { data: user } = useUser();
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
 
   const deleteMutation = useMutation({
     mutationFn: async () => {
@@ -557,13 +554,12 @@ function ManageablePost({
       queryClient.invalidateQueries({
         queryKey: ["profile", `@${user?.username}`],
       });
+      setIsDeleteDialogOpen(false);
     },
   });
 
   const handleDelete = () => {
-    if (confirm("Are you sure you want to delete this publication?")) {
-      deleteMutation.mutate();
-    }
+    deleteMutation.mutate();
   };
 
   const formattedDate = new Date(post.createdAt)
@@ -576,6 +572,15 @@ function ManageablePost({
 
   return (
     <div className="group space-y-4 border-b border-zinc-100 pb-10 last:border-0">
+      <ConfirmDialog 
+        open={isDeleteDialogOpen}
+        onOpenChange={setIsDeleteDialogOpen}
+        onConfirm={handleDelete}
+        isLoading={deleteMutation.isPending}
+        title="Delete Publication"
+        description="Are you sure you want to delete this publication? This action cannot be undone."
+        confirmText="Delete"
+      />
       <div className="flex items-center justify-between text-[10px] font-bold uppercase text-zinc-500">
         <div className="flex items-center gap-4">
           <span className="text-zinc-900">
@@ -604,7 +609,7 @@ function ManageablePost({
               }
             />
             <button
-              onClick={handleDelete}
+              onClick={() => setIsDeleteDialogOpen(true)}
               disabled={deleteMutation.isPending}
               className="cursor-pointer text-red-500 hover:text-red-700 transition-colors disabled:opacity-50"
             >

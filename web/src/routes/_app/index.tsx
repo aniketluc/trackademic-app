@@ -1,3 +1,4 @@
+import CreatePostDialog from "@/components/createpost-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -6,7 +7,7 @@ import {
 } from "@/components/ui/popover";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { UserAvatar } from "@/components/user-avatar";
-import type { Post, User } from "@/hooks/use-user";
+import { useUser, type Post, type User } from "@/hooks/use-user";
 import { api } from "@/lib/api";
 import type { RootState } from "@/store";
 import {
@@ -19,13 +20,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Bookmark,
   Eye,
-  FileSearch,
   GraduationCap,
   Heart,
-  Loader2,
   Plus,
   TrendingUp,
 } from "lucide-react";
+import { Loader } from "@/components/loader";
 import { motion } from "motion/react";
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
@@ -35,6 +35,7 @@ export const Route = createFileRoute("/_app/")({
 });
 
 export default function HomeComponent() {
+  const { data: user } = useUser();
   const { data: posts, isPending } = useQuery<Post[]>({
     queryKey: ["posts"],
     queryFn: async () => {
@@ -64,13 +65,13 @@ export default function HomeComponent() {
                 Quick Actions
               </h3>
               <nav className="space-y-1">
-                <ShortcutButton
-                  icon={<Plus size={16} />}
-                  label="New Publication"
-                />
-                <ShortcutButton
-                  icon={<FileSearch size={16} />}
-                  label="Peer Review"
+                <CreatePostDialog
+                  trigger={
+                    <ShortcutButton
+                      icon={<Plus size={16} />}
+                      label="New Publication"
+                    />
+                  }
                 />
                 <Link to="/library">
                   <ShortcutButton
@@ -79,23 +80,6 @@ export default function HomeComponent() {
                   />
                 </Link>
               </nav>
-            </section>
-
-            <section className="border-t border-zinc-200 pt-4">
-              <h3 className="text-[10px] font-bold uppercase text-zinc-500 mb-4">
-                Trackademic Statistics
-              </h3>
-              <div className="space-y-4 px-2">
-                <Metric label="Active Users" value="2,847" />
-                <Metric label="Publications" value="1,234" />
-                <Metric label="Total Citations" value="89.2K" />
-                <Metric label="Research Hours" value="47.3K" />
-                <div className="bg-zinc-100 p-3 mt-4">
-                  <p className="text-[11px] leading-snug text-zinc-600">
-                    Contributing to academic research and collaboration
-                  </p>
-                </div>
-              </div>
             </section>
           </div>
 
@@ -148,11 +132,8 @@ export default function HomeComponent() {
             {/* MAIN FEED - Animated Scroll List */}
             <section className="space-y-12">
               {isPending ? (
-                <div className="flex flex-col items-center py-20 space-y-4">
-                  <Loader2 className="animate-spin text-zinc-300" />
-                  <p className="text-[10px] uppercase font-bold text-zinc-400 tracking-widest">
-                    Accessing Repository...
-                  </p>
+                <div className="flex flex-col items-center py-20">
+                  <Loader label="Accessing Repository..." />
                 </div>
               ) : posts && posts.length > 0 ? (
                 posts.map((post) => (
@@ -192,15 +173,18 @@ export default function HomeComponent() {
               </div>
               <div className="space-y-4">
                 <div>
-                  <p className="font-serif text-xl">Dr. Alexander Morgan</p>
+                  <p className="font-serif text-xl">
+                    {user?.name || "Anonymous User"}
+                  </p>
                   <p className="text-xs text-zinc-500 italic">
-                    PI / Oncology Division
+                    {user?.headline || "Academic Investigator"}
                   </p>
                 </div>
-                <p className="text-xs text-zinc-600 leading-relaxed border-l border-zinc-200 pl-3">
-                  Investigating AI-driven diagnostics for early stage cellular
-                  mutations.
-                </p>
+                {user?.bio && (
+                  <p className="text-xs text-zinc-600 leading-relaxed border-l border-zinc-200 pl-3">
+                    {user.bio}
+                  </p>
+                )}
               </div>
             </section>
           </div>
@@ -213,14 +197,16 @@ export default function HomeComponent() {
 function ShortcutButton({
   icon,
   label,
+  ...props
 }: {
   icon: React.ReactNode;
   label: string;
-}) {
+} & React.ComponentProps<typeof Button>) {
   return (
     <Button
       className="w-full flex items-center justify-between px-2 py-2.5 text-xs font-bold uppercase tracking-wide "
       variant={"ghost"}
+      {...props}
     >
       <span className="flex items-center gap-3">
         {icon}
@@ -230,17 +216,6 @@ function ShortcutButton({
         →
       </span>
     </Button>
-  );
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex justify-between items-baseline border-b border-zinc-100 pb-2">
-      <span className="text-[10px] uppercase tracking-tighter text-zinc-400 font-bold">
-        {label}
-      </span>
-      <span className="font-serif text-2xl italic">{value}</span>
-    </div>
   );
 }
 

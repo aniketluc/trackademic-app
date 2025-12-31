@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import {
   Tooltip,
   TooltipContent,
@@ -10,7 +11,9 @@ import type { User } from "@/hooks/use-user";
 import { api } from "@/lib/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Fingerprint, MessageSquare, Loader2, UserPlus, UserMinus, Check, X } from "lucide-react";
+import { Fingerprint, MessageSquare, UserPlus, UserMinus, Check, X } from "lucide-react";
+import { Loader, InlineLoader } from "@/components/loader";
+import * as React from "react";
 import { useMemo } from "react";
 
 export const Route = createFileRoute("/_app/mynetwork")({
@@ -25,6 +28,7 @@ interface NetworkUser extends User {
 export default function MyNetworkPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const [userToDisconnect, setUserToDisconnect] = React.useState<number | null>(null);
 
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ["network", "stats"],
@@ -127,16 +131,32 @@ export default function MyNetworkPage() {
 
   const isLoading = statsLoading || suggestionsLoading || connectionsLoading;
 
+  const handleDisconnect = () => {
+    if (userToDisconnect) {
+      connectMutation.mutate(userToDisconnect);
+      setUserToDisconnect(null);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F9F9F8]">
-        <Loader2 className="animate-spin size-8 text-zinc-400" />
+        <Loader label="Syncing Academic Network..." />
       </div>
     );
   }
 
   return (
     <div className="min-h-screen bg-[#F9F9F8] text-zinc-900">
+      <ConfirmDialog 
+        open={userToDisconnect !== null}
+        onOpenChange={(open) => !open && setUserToDisconnect(null)}
+        onConfirm={handleDisconnect}
+        isLoading={connectMutation.isPending}
+        title="Disconnect Peer"
+        description="Are you sure you want to disconnect from this peer? This will remove your mutual connection."
+        confirmText="Disconnect"
+      />
       <div className="border-b border-zinc-200 bg-white/50 backdrop-blur-sm">
         <div className="max-w-6xl mx-auto px-4 h-24 flex items-center gap-16">
           <header className="flex gap-12 items-end">
@@ -218,7 +238,7 @@ export default function MyNetworkPage() {
                       key={user.id}
                       user={user}
                       status="accepted"
-                      onConnect={() => connectMutation.mutate(user.id)}
+                      onConnect={() => setUserToDisconnect(user.id)}
                       onMessage={() => navigate({ to: '/messages' })}
                       isPending={connectMutation.isPending && connectMutation.variables === user.id}
                     />
@@ -313,7 +333,7 @@ function RequestRow({
                     disabled={isPending}
                     className="bg-black text-white hover:bg-zinc-800"
                 >
-                    {isPending ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} className="mr-2" />}
+                    {isPending ? <InlineLoader className="scale-75" /> : <Check size={14} className="mr-2" />}
                     Accept
                 </Button>
                 <Button 
@@ -394,7 +414,7 @@ function PeerRow({
                     onClick={onConnect}
                     disabled={isPending}
                   >
-                    {isPending ? <Loader2 size={16} className="animate-spin" /> : <UserMinus size={16} />}
+                    {isPending ? <InlineLoader className="scale-75" /> : <UserMinus size={16} />}
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent className="rounded-none bg-zinc-900 text-[10px] uppercase tracking-widest">
@@ -410,7 +430,7 @@ function PeerRow({
                 onClick={onConnect}
                 disabled={isPending}
             >
-                {isPending ? <Loader2 size={14} className="animate-spin mr-2" /> : null}
+                {isPending ? <InlineLoader className="scale-75 mr-2" /> : null}
                 Requested
             </Button>
         ) : status === 'pending_received' ? (
@@ -420,7 +440,7 @@ function PeerRow({
             className="h-9 px-4 text-[10px] font-bold uppercase tracking-wide bg-blue-600 text-white hover:bg-blue-700"
           >
             {isPending ? (
-              <Loader2 size={14} className="animate-spin mr-2" />
+              <InlineLoader className="scale-75 mr-2 white-loader" />
             ) : (
               <Check size={14} className="mr-2" />
             )}
@@ -434,7 +454,7 @@ function PeerRow({
             disabled={isPending}
           >
             {isPending ? (
-              <Loader2 size={14} className="animate-spin mr-2" />
+              <InlineLoader className="scale-75 mr-2" />
             ) : (
               <UserPlus size={14} className="mr-2" />
             )}

@@ -157,3 +157,5 @@
     placeholder:text-muted-foreground/40 shadow-none py-2;
   }
 }
+
+.white-loader div { background-color: white !important; }
