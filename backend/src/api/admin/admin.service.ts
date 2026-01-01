@@ -103,8 +103,24 @@ export const getDashboardStats = async () => {
 
 /* Pending posts */
 export const getPendingPosts = async () => {
-  return db.query.postsTable.findMany({
-    where: (posts, { and, eq }) => and(eq(postsTable.verificationStatus, "pending"), eq(postsTable.isDeleted, false)),
+  // First, let's see all posts to debug
+  const allPosts = await db.query.postsTable.findMany({
+    columns: {
+      id: true,
+      title: true,
+      verificationStatus: true,
+      isDeleted: true,
+      createdAt: true
+    }
+  });
+  
+  console.log(`[DEBUG] All posts in database:`);
+  allPosts.forEach(post => {
+    console.log(`[DEBUG] Post ID: ${post.id}, Title: ${post.title}, Status: ${post.verificationStatus}, Deleted: ${post.isDeleted}`);
+  });
+  
+  const posts = await db.query.postsTable.findMany({
+    where: (posts, { and, eq }) => and(eq(posts.verificationStatus, "pending"), eq(posts.isDeleted, false)),
     with: {
       author: {
         columns: {
@@ -114,8 +130,15 @@ export const getPendingPosts = async () => {
         }
       }
     },
-    orderBy: (posts, { desc }) => [desc(postsTable.createdAt)]
+    orderBy: (posts, { desc }) => [desc(posts.createdAt)]
   });
+  
+  console.log(`[PENDING POSTS] Found ${posts.length} pending posts`);
+  posts.forEach(post => {
+    console.log(`[PENDING POST] ID: ${post.id}, Status: ${post.verificationStatus}, Deleted: ${post.isDeleted}`);
+  });
+  
+  return posts;
 };
 
 /* Single post with files */
@@ -304,10 +327,11 @@ export const updateUserAvatar = async (userId: number, imageUrl: string) => {
 
 /* Events Management */
 export const getAllEventsAdmin = async () => {
-  return db
+return db
     .select({
       id: eventsTable.id,
       title: eventsTable.title,
+      description: eventsTable.description,
       location: eventsTable.location,
       eventDate: eventsTable.eventDate,
       isDeleted: eventsTable.isDeleted,

@@ -499,13 +499,14 @@ export default function CreatePostDialog({
                 >
                   {mutation.isPending ? (
                     <InlineLoader className="scale-75 white-loader" />
-                  ) : null}
-                  {post ? "Update Entry" : "Commit Entry"}{" "}
-                  {!mutation.isPending && (
-                    <ArrowRight
-                      size={14}
-                      className="group-hover:translate-x-1 transition-transform"
-                    />
+                  ) : (
+                    <>
+                        {post ? "Update Entry" : "Commit Entry"}{" "}
+                        <ArrowRight
+                            size={14}
+                            className="group-hover:translate-x-1 transition-transform"
+                        />
+                    </>
                   )}
                 </Button>
               </div>

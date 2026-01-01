@@ -4,11 +4,11 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Bookmark,
   Heart,
-  Loader2,
   BookOpen,
   ArrowLeft,
   Clock,
 } from "lucide-react";
+import { Loader } from "@/components/loader";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { motion } from "motion/react";
 import type { Post } from "@/hooks/use-user";
@@ -134,8 +134,7 @@ function LibraryItem({ post }: { post: Post }) {
 function LoadingState() {
   return (
     <div className="flex flex-col items-center py-20 space-y-4">
-      <Loader2 className="animate-spin text-zinc-300" />
-      <p className="text-[10px] uppercase font-bold text-zinc-400 tracking-widest">Synchronizing Library...</p>
+      <Loader />
     </div>
   );
 }

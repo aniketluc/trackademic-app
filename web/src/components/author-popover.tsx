@@ -3,7 +3,8 @@ import { UserAvatar } from "@/components/user-avatar";
 import { api } from "@/lib/api";
 import { useMutation, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Loader2, MessageSquare, UserPlus, UserMinus } from "lucide-react";
+import { MessageSquare, UserPlus, UserMinus } from "lucide-react";
+import { InlineLoader } from "@/components/loader";
 import { PopoverContent } from "@/components/ui/popover";
 
 interface AuthorPopoverProps {
@@ -71,8 +72,16 @@ export function AuthorPopover({ author, queryKeyToInvalidate }: AuthorPopoverPro
                   onClick={() => connectMutation.mutate()}
                   disabled={connectMutation.isPending}
                 >
-                  {connectMutation.isPending ? <Loader2 size={12} className="mr-2 animate-spin" /> : <UserMinus size={12} className="mr-2" />}
-                  Disconnect
+                  {connectMutation.isPending ? (
+                    <div className="w-full flex justify-center">
+                        <InlineLoader className="scale-75" />
+                    </div>
+                  ) : (
+                    <>
+                        <UserMinus size={12} className="mr-2" />
+                        Disconnect
+                    </>
+                  )}
                 </Button>
               </>
             ) : (
@@ -83,8 +92,16 @@ export function AuthorPopover({ author, queryKeyToInvalidate }: AuthorPopoverPro
                 onClick={() => connectMutation.mutate()}
                 disabled={connectMutation.isPending}
               >
-                {connectMutation.isPending ? <Loader2 size={12} className="mr-2 animate-spin" /> : <UserPlus size={12} className="mr-2" />}
-                Connect Peer
+                {connectMutation.isPending ? (
+                    <div className="w-full flex justify-center">
+                        <InlineLoader className="scale-75" />
+                    </div>
+                ) : (
+                    <>
+                        <UserPlus size={12} className="mr-2" />
+                        Connect Peer
+                    </>
+                )}
               </Button>
             )}
             

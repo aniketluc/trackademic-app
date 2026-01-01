@@ -14,13 +14,13 @@ import {
   Globe,
   Library,
   Sparkles,
-  Loader2,
   ArrowRight,
   Heart,
   Bookmark,
   Eye,
   Clock,
 } from "lucide-react";
+import { Loader, InlineLoader } from "@/components/loader";
 import {
   Popover,
   PopoverContent,
@@ -29,8 +29,6 @@ import {
 import {
     Dialog,
     DialogContent,
-    DialogHeader,
-    DialogTitle,
     DialogTrigger,
     DialogFooter
 } from "@/components/ui/dialog";
@@ -70,7 +68,7 @@ function ExploreComponent() {
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
 
-  const { data: events, isLoading: isEventsLoading } = useQuery<any[]>({
+  const { data: events } = useQuery<any[]>({
     queryKey: ["events", "list"],
     queryFn: async () => {
       const response = await api.get("/events");
@@ -179,10 +177,7 @@ function ExploreComponent() {
             
                           {isPostsLoading ? (
                             <div className="flex flex-col items-center py-20 space-y-4">
-                              <Loader2 className="animate-spin text-zinc-300" />
-                              <p className="text-[10px] uppercase font-bold text-zinc-400 tracking-widest">
-                                Querying Global Archive...
-                              </p>
+                              <Loader />
                             </div>
                           ) : posts && posts.length > 0 ? (
                                             posts
@@ -638,7 +633,9 @@ function CreateEventDialog() {
                 className="w-full rounded-none bg-zinc-900 text-white hover:bg-zinc-800 uppercase text-[10px] font-bold tracking-[0.2em] h-12"
                 disabled={createMutation.isPending}
             >
-              {createMutation.isPending ? "Publishing..." : "Publish Event"}
+              {createMutation.isPending ? (
+                <InlineLoader />
+              ) : "Publish Event"}
             </Button>
           </DialogFooter>
         </form>

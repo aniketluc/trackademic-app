@@ -157,10 +157,7 @@ export function ResendVerificationDialog({
                 className="flex-1"
               >
                 {isPending ? (
-                  <>
-                    <InlineLoader className="mr-2 scale-75 white-loader" />
-                    Sending...
-                  </>
+                  <InlineLoader className="scale-75 white-loader" />
                 ) : (
                   "Send Email"
                 )}

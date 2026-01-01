@@ -1,7 +1,8 @@
 import { api } from "@/lib/api";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CheckCircle2, Loader2, XCircle } from "lucide-react";
+import { CheckCircle2, XCircle } from "lucide-react";
+import { Loader } from "@/components/loader";
 import { Button } from "@/components/ui/button";
 import { AxiosError } from "axios";
 import { useToast } from "@/components/ui/use-toast";
@@ -72,7 +73,7 @@ function VerifyEmailComponent() {
         {isPending && (
           <>
             <div className="flex justify-center">
-              <Loader2 className="size-16 text-zinc-400 animate-spin" />
+              <Loader size="lg" />
             </div>
             <h2 className="text-3xl font-serif font-medium">Verifying Credentials</h2>
             <p className="text-muted-foreground">

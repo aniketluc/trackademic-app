@@ -19,6 +19,112 @@ import {
 } from "./admin.service.js";
 import { analyzeAcademicPost } from "./analysis.service.js";
 import { generateAndStorePostInsights } from "../posts/posts.service.js";
+import ExcelJS from 'exceljs';
+
+export const exportSystemData = async (_: Request, res: Response) => {
+  try {
+    const users = await getAllUsers();
+    const posts = await getAllPosts();
+    const events = await getAllEventsAdmin();
+
+    const workbook = new ExcelJS.Workbook();
+    
+    // Sheet 0: Analysis
+    const analysisSheet = workbook.addWorksheet('Analysis');
+    analysisSheet.columns = [
+      { header: 'Metric', key: 'metric', width: 30 },
+      { header: 'Count', key: 'count', width: 15 },
+    ];
+    analysisSheet.getRow(1).font = { bold: true };
+
+    const totalUsers = users.length;
+    const totalPosts = posts.length;
+    const researchPosts = posts.filter(p => p.type === 'research').length;
+    const achievementPosts = posts.filter(p => p.type === 'achievement').length;
+    const pendingPosts = posts.filter(p => p.verificationStatus === 'pending').length;
+    const verifiedPosts = posts.filter(p => p.verificationStatus === 'verified').length;
+    const totalEvents = events.length;
+
+    analysisSheet.addRows([
+        { metric: 'Total Users', count: totalUsers },
+        { metric: 'Total Posts', count: totalPosts },
+        { metric: 'Research Publications', count: researchPosts },
+        { metric: 'Achievements', count: achievementPosts },
+        { metric: 'Pending Verifications', count: pendingPosts },
+        { metric: 'Verified Posts', count: verifiedPosts },
+        { metric: 'Total Events', count: totalEvents },
+    ]);
+
+    // Sheet 1: Users
+    const userSheet = workbook.addWorksheet('Users');
+    userSheet.columns = [
+      { header: 'ID', key: 'id', width: 10 },
+      { header: 'Username', key: 'username', width: 20 },
+      { header: 'Name', key: 'name', width: 25 },
+      { header: 'Email', key: 'email', width: 30 },
+      { header: 'Role', key: 'role', width: 10 },
+      { header: 'Status', key: 'isActive', width: 10 },
+      { header: 'Department', key: 'department', width: 20 }, // Assumes getAllUsers returns department if added to service select, if not it will be undefined which is fine
+      { header: 'Joined', key: 'createdAt', width: 20 },
+    ];
+    // Bold header
+    userSheet.getRow(1).font = { bold: true };
+    userSheet.addRows(users.map(u => ({
+        ...u, 
+        isActive: u.isActive ? 'Active' : 'Inactive',
+        createdAt: new Date(u.createdAt).toLocaleDateString()
+    })));
+
+    // Sheet 2: Posts
+    const postSheet = workbook.addWorksheet('Posts');
+    postSheet.columns = [
+      { header: 'ID', key: 'id', width: 10 },
+      { header: 'Title', key: 'title', width: 40 },
+      { header: 'Author', key: 'author', width: 20 },
+      { header: 'Type', key: 'type', width: 15 },
+      { header: 'Status', key: 'verificationStatus', width: 15 },
+      { header: 'Visibility', key: 'visibility', width: 10 },
+      { header: 'Date', key: 'createdAt', width: 20 },
+    ];
+    postSheet.getRow(1).font = { bold: true };
+    postSheet.addRows(posts.map(p => ({
+        ...p, 
+        author: p.author?.username || 'Unknown',
+        createdAt: new Date(p.createdAt).toLocaleDateString()
+    })));
+
+     // Sheet 3: Events
+    const eventSheet = workbook.addWorksheet('Events');
+    eventSheet.columns = [
+      { header: 'ID', key: 'id', width: 10 },
+      { header: 'Title', key: 'title', width: 40 },
+      { header: 'Date', key: 'eventDate', width: 20 },
+      { header: 'Location', key: 'location', width: 25 },
+      { header: 'Organizer', key: 'organizer', width: 20 },
+    ];
+    eventSheet.getRow(1).font = { bold: true };
+    eventSheet.addRows(events.map(e => ({
+        ...e,
+        organizer: e.organizer?.username || 'Unknown',
+        eventDate: new Date(e.eventDate).toLocaleDateString()
+    })));
+
+    res.setHeader(
+      "Content-Type",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
+    res.setHeader(
+      "Content-Disposition",
+      "attachment; filename=" + "trackademic_export.xlsx"
+    );
+
+    await workbook.xlsx.write(res);
+    res.end();
+  } catch (error: any) {
+    console.error("Export failed:", error);
+    res.status(500).json({ message: "Export failed" });
+  }
+};
 
 export const getStats = async (_: Request, res: Response) => {
   const stats = await getDashboardStats();

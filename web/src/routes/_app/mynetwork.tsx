@@ -141,7 +141,7 @@ export default function MyNetworkPage() {
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F9F9F8]">
-        <Loader label="Syncing Academic Network..." />
+        <Loader />
       </div>
     );
   }
@@ -333,8 +333,12 @@ function RequestRow({
                     disabled={isPending}
                     className="bg-black text-white hover:bg-zinc-800"
                 >
-                    {isPending ? <InlineLoader className="scale-75" /> : <Check size={14} className="mr-2" />}
-                    Accept
+                    {isPending ? <InlineLoader className="scale-75" /> : (
+                        <>
+                            <Check size={14} className="mr-2" />
+                            Accept
+                        </>
+                    )}
                 </Button>
                 <Button 
                     size="sm" 
@@ -430,8 +434,7 @@ function PeerRow({
                 onClick={onConnect}
                 disabled={isPending}
             >
-                {isPending ? <InlineLoader className="scale-75 mr-2" /> : null}
-                Requested
+                {isPending ? <InlineLoader className="scale-75" /> : "Requested"}
             </Button>
         ) : status === 'pending_received' ? (
           <Button
@@ -440,11 +443,13 @@ function PeerRow({
             className="h-9 px-4 text-[10px] font-bold uppercase tracking-wide bg-blue-600 text-white hover:bg-blue-700"
           >
             {isPending ? (
-              <InlineLoader className="scale-75 mr-2 white-loader" />
+              <InlineLoader className="scale-75 white-loader" />
             ) : (
-              <Check size={14} className="mr-2" />
+              <>
+                <Check size={14} className="mr-2" />
+                Accept
+              </>
             )}
-            Accept
           </Button>
         ) : (
           <Button
@@ -454,11 +459,13 @@ function PeerRow({
             disabled={isPending}
           >
             {isPending ? (
-              <InlineLoader className="scale-75 mr-2" />
+              <InlineLoader className="scale-75" />
             ) : (
-              <UserPlus size={14} className="mr-2" />
+              <>
+                <UserPlus size={14} className="mr-2" />
+                Connect
+              </>
             )}
-            Connect
           </Button>
         )}
       </div>

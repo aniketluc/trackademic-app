@@ -16,6 +16,8 @@ import * as React from 'react';
 import { DataGrid, type GridColDef } from '@mui/x-data-grid';
 import Button from '@mui/material/Button';
 
+import api from '../../lib/api';
+
 export default function MainGrid({ stats }: { stats?: any }) {
   const theme = useTheme();
   const navigate = useNavigate();
@@ -88,6 +90,25 @@ export default function MainGrid({ stats }: { stats?: any }) {
     },
   ];
 
+  const handleExport = async () => {
+    try {
+      const response = await api.get('/api/admin/export', {
+          responseType: 'blob'
+      });
+      
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', 'trackademic_admin_export.xlsx');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (error) {
+      console.error("Export failed", error);
+      alert("Failed to export data");
+    }
+  };
+
   return (
     <Box sx={{ width: '100%', maxWidth: { sm: '100%', md: '1700px' } }}>
       <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
@@ -99,10 +120,10 @@ export default function MainGrid({ stats }: { stats?: any }) {
             variant="outlined" 
             size="small" 
             startIcon={<TrendingUpIcon />}
-            onClick={() => navigate({ to: '/' })}
+            onClick={handleExport}
             sx={{ borderRadius: 1.5, fontWeight: 700, textTransform: 'none', fontSize: '0.75rem' }}
         >
-            Analytics
+            Export Data
         </Button>
       </Stack>
 

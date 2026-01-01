@@ -83,7 +83,7 @@ function PostDetailComponent() {
   if (isPending) {
     return (
       <div className="min-h-[80vh] flex flex-col items-center justify-center">
-        <Loader label="Retrieving Academic Record..." />
+        <Loader />
       </div>
     );
   }

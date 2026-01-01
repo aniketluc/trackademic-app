@@ -19,12 +19,14 @@ import {
   listAllEvents,
   createEventAdmin,
   deleteEventAdmin,
+  exportSystemData,
 } from "./admin.controller.js";
 
 const router: Router = Router();
 
 router.use(requireAuth, requireAdmin);
 
+router.get("/export", exportSystemData);
 router.get("/stats", getStats);
 router.get("/users", listAllUsers);
 router.get("/users/:userId/posts", listUserPosts);

@@ -6,11 +6,18 @@ import { usersTable } from "../../db/schema/users.js";
 export const getCVData = async (userId: number) => {
   const user = await db.query.usersTable.findFirst({
     where: eq(usersTable.id, userId),
+    with: {
+      links: true,
+    },
     columns: {
       name: true,
       email: true,
       username: true,
       createdAt: true,
+      headline: true,
+      bio: true,
+      location: true,
+      department: true,
     },
   });
 

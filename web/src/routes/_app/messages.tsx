@@ -194,8 +194,8 @@ export default function MessagesPage() {
 
   if (conversationsLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
-        <Loader label="Opening Academic Comms..." />
+      <div className="h-screen w-full flex items-center justify-center bg-[#F9F9F8]">
+        <Loader />
       </div>
     );
   }

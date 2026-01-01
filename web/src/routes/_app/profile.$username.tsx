@@ -1,6 +1,7 @@
-import { EditProfileDialog } from "@/components/edit-profile-dialog";
-import CreatePostDialog from "@/components/createpost-dialog";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import CreatePostDialog from "@/components/createpost-dialog";
+import { EditProfileDialog } from "@/components/edit-profile-dialog";
+import { InlineLoader, Loader } from "@/components/loader";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UserAvatar } from "@/components/user-avatar";
@@ -9,32 +10,29 @@ import { api } from "@/lib/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AxiosError } from "axios";
-import * as React from "react";
-import { useRef, type ChangeEvent } from "react";
-import { Area, AreaChart, ResponsiveContainer } from "recharts";
 import {
+  Bookmark,
   CheckCircle2,
   Clock,
   Download,
   ExternalLink,
   Eye,
-  FileJson,
-  FileSpreadsheet,
   Heart,
   Lock,
   LogOut,
   MapPin,
+  MessageSquare,
   MoreVertical,
   Pencil,
   ShieldX,
   Trash2,
   UserIcon,
-  Bookmark,
-  UserPlus,
   UserMinus,
-  MessageSquare,
+  UserPlus,
 } from "lucide-react";
-import { Loader, InlineLoader } from "@/components/loader";
+import * as React from "react";
+import { useRef, type ChangeEvent } from "react";
+import { Area, AreaChart, ResponsiveContainer } from "recharts";
 
 export const Route = createFileRoute("/_app/profile/$username")({
   component: ProfilePage,
@@ -59,6 +57,9 @@ interface ProfileData {
   user: User;
   posts: Post[];
   activities: Activity[];
+  stats?: {
+    impactScore: number;
+  };
 }
 
 interface Activity {
@@ -84,10 +85,9 @@ function ProfilePage() {
       });
       return response.data;
     },
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ["profile", username] });
-      },
-
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["profile", username] });
+    },
   });
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -132,31 +132,37 @@ function ProfilePage() {
       const previousProfile = queryClient.getQueryData(["profile", username]);
 
       // Optimistically update to the new value
-      queryClient.setQueryData(["profile", username], (old: ProfileData | undefined) => {
-        if (!old) return old;
-        
-        let nextStatus: User["connectionStatus"] = "none";
-        const current = old.user.connectionStatus;
-        
-        if (current === "none") nextStatus = "pending_sent";
-        else if (current === "pending_sent") nextStatus = "none";
-        else if (current === "pending_received") nextStatus = "accepted";
-        else if (current === "accepted") nextStatus = "none";
+      queryClient.setQueryData(
+        ["profile", username],
+        (old: ProfileData | undefined) => {
+          if (!old) return old;
 
-        return {
-          ...old,
-          user: {
-            ...old.user,
-            connectionStatus: nextStatus
-          }
-        };
-      });
+          let nextStatus: User["connectionStatus"] = "none";
+          const current = old.user.connectionStatus;
+
+          if (current === "none") nextStatus = "pending_sent";
+          else if (current === "pending_sent") nextStatus = "none";
+          else if (current === "pending_received") nextStatus = "accepted";
+          else if (current === "accepted") nextStatus = "none";
+
+          return {
+            ...old,
+            user: {
+              ...old.user,
+              connectionStatus: nextStatus,
+            },
+          };
+        }
+      );
 
       return { previousProfile };
     },
     onError: (_err, _variables, context) => {
       if (context?.previousProfile) {
-        queryClient.setQueryData(["profile", username], context.previousProfile);
+        queryClient.setQueryData(
+          ["profile", username],
+          context.previousProfile
+        );
       }
     },
     onSettled: () => {
@@ -165,6 +171,26 @@ function ProfilePage() {
       queryClient.invalidateQueries({ queryKey: ["network"] });
     },
   });
+
+  const [isDownloadingCV, setIsDownloadingCV] = React.useState(false);
+
+  const handleDownloadCV = async () => {
+    try {
+      setIsDownloadingCV(true);
+      const response = await api.get('/cv/export', { responseType: 'blob' });
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `cv_${username}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (error) {
+      console.error("Failed to download CV", error);
+    } finally {
+      setIsDownloadingCV(false);
+    }
+  };
 
   const handleLogout = () => {
     localStorage.removeItem("token");
@@ -175,7 +201,7 @@ function ProfilePage() {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-[#FDFDFC] flex items-center justify-center">
-        <Loader label="Loading Investigator..." />
+        <Loader />
       </div>
     );
   }
@@ -194,8 +220,8 @@ function ProfilePage() {
           {isError && (
             <p className="text-xs text-red-500 bg-red-50 p-2 rounded border border-red-100">
               Error:{" "}
-              {(error as AxiosError<{ message: string }>)?.response?.data?.message ||
-                (error as Error).message}
+              {(error as AxiosError<{ message: string }>)?.response?.data
+                ?.message || (error as Error).message}
             </p>
           )}
           <Button variant="outline" onClick={() => navigate({ to: "/" })}>
@@ -216,13 +242,13 @@ function ProfilePage() {
         <section className="grid grid-cols-12 gap-8 border-b border-zinc-200 pb-12 mb-12">
           <div className="col-span-3">
             <div className="aspect-square bg-zinc-100 border border-zinc-200 relative group">
-              <UserAvatar 
+              <UserAvatar
                 name={profileUser.name}
                 image={profileUser.image}
                 className="w-full h-full rounded-none"
                 fallbackClassName="text-4xl rounded-none"
               />
-              
+
               {/* EDIT PROFILE PIC */}
               {isOwnProfile && (
                 <div
@@ -263,7 +289,7 @@ function ProfilePage() {
                   {profileUser.headline || "No headline provided."}
                 </p>
                 <p className="text-sm text-zinc-600">
-                    {profileUser.department || "No department specified."}
+                  {profileUser.department || "No department specified."}
                 </p>
 
                 <div className="flex items-center gap-6 text-[10px] font-bold text-zinc-600 uppercase tracking-tighter">
@@ -272,15 +298,21 @@ function ProfilePage() {
                     {profileUser.location || "Unknown Location"}
                   </span>
                   <span className="flex items-center gap-1">
-                    {getLastActiveText(profileUser.lastActiveAt || undefined) === "Online" ? (
+                    {getLastActiveText(
+                      profileUser.lastActiveAt || undefined
+                    ) === "Online" ? (
                       <div className="size-2 rounded-full bg-emerald-500 animate-pulse" />
                     ) : (
                       <Clock size={12} />
                     )}
-                    {getLastActiveText(profileUser.lastActiveAt || undefined) === "Online" ? (
+                    {getLastActiveText(
+                      profileUser.lastActiveAt || undefined
+                    ) === "Online" ? (
                       <span className="text-emerald-600 font-bold">Online</span>
                     ) : (
-                      `Last active: ${getLastActiveText(profileUser.lastActiveAt || undefined)}`
+                      `Last active: ${getLastActiveText(
+                        profileUser.lastActiveAt || undefined
+                      )}`
                     )}
                   </span>
                   {/* VIEWER ACTIVITY */}
@@ -299,15 +331,15 @@ function ProfilePage() {
                 {isOwnProfile ? (
                   <>
                     <EditProfileDialog
-                        user={profileUser}
-                        trigger={
-                            <Button
-                                variant="secondary"
-                                className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9"
-                            >
-                                <Pencil size={12} className="mr-2" /> Edit Profile
-                            </Button>
-                        }
+                      user={profileUser}
+                      trigger={
+                        <Button
+                          variant="secondary"
+                          className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9"
+                        >
+                          <Pencil size={12} className="mr-2" /> Edit Profile
+                        </Button>
+                      }
                     />
                     <CreatePostDialog className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9 bg-zinc-900 text-white hover:bg-zinc-800" />
                     <Button
@@ -328,7 +360,11 @@ function ProfilePage() {
                           asChild
                         >
                           <Link to="/messages">
-                            <MessageSquare size={12} className="mr-2 text-blue-600" /> Message
+                            <MessageSquare
+                              size={12}
+                              className="mr-2 text-blue-600"
+                            />{" "}
+                            Message
                           </Link>
                         </Button>
                         <Button
@@ -338,11 +374,15 @@ function ProfilePage() {
                           className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9 text-zinc-400 hover:text-red-600"
                         >
                           {connectMutation.isPending ? (
-                            <InlineLoader className="scale-75 mr-2" />
+                            <div className="w-full flex justify-center">
+                                <InlineLoader />
+                            </div>
                           ) : (
-                            <UserMinus size={12} className="mr-2" />
+                            <>
+                                <UserMinus size={12} className="mr-2" />
+                                Disconnect
+                            </>
                           )}
-                          Disconnect
                         </Button>
                       </>
                     ) : profileUser.connectionStatus === "pending_sent" ? (
@@ -353,11 +393,15 @@ function ProfilePage() {
                         className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9 text-zinc-500 border-zinc-200 hover:bg-zinc-50"
                       >
                         {connectMutation.isPending ? (
-                          <InlineLoader className="scale-75 mr-2" />
+                            <div className="w-full flex justify-center">
+                                <InlineLoader />
+                            </div>
                         ) : (
-                          <Clock size={12} className="mr-2" />
+                            <>
+                                <Clock size={12} className="mr-2" />
+                                Requested
+                            </>
                         )}
-                        Requested
                       </Button>
                     ) : profileUser.connectionStatus === "pending_received" ? (
                       <Button
@@ -366,11 +410,15 @@ function ProfilePage() {
                         className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9 bg-blue-600 text-white hover:bg-blue-700"
                       >
                         {connectMutation.isPending ? (
-                          <InlineLoader className="scale-75 mr-2 white-loader" />
+                            <div className="w-full flex justify-center">
+                                <InlineLoader className="white-loader" />
+                            </div>
                         ) : (
-                          <UserPlus size={12} className="mr-2" />
+                            <>
+                                <UserPlus size={12} className="mr-2" />
+                                Accept Request
+                            </>
                         )}
-                        Accept Request
                       </Button>
                     ) : (
                       <Button
@@ -379,11 +427,15 @@ function ProfilePage() {
                         className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9 bg-zinc-900 text-white hover:bg-zinc-800"
                       >
                         {connectMutation.isPending ? (
-                          <InlineLoader className="scale-75 mr-2 white-loader" />
+                            <div className="w-full flex justify-center">
+                                <InlineLoader className="white-loader" />
+                            </div>
                         ) : (
-                          <UserPlus size={12} className="mr-2" />
+                            <>
+                                <UserPlus size={12} className="mr-2" />
+                                Connect Peer
+                            </>
                         )}
-                        Connect Peer
                       </Button>
                     )}
                   </>
@@ -446,7 +498,7 @@ function ProfilePage() {
                 value="activity"
                 className="space-y-8 border-none p-0 outline-none ring-0"
               >
-                 {activities && activities.length > 0 ? (
+                {activities && activities.length > 0 ? (
                   activities.map((activity, idx) => (
                     <ActivityItem key={idx} activity={activity} />
                   ))
@@ -476,7 +528,7 @@ function ProfilePage() {
                     <p className="text-[9px] font-bold text-zinc-500 uppercase mb-1">
                       Impact Score
                     </p>
-                    <p className="text-4xl font-serif italic">1,402</p>
+                    <p className="text-4xl font-serif italic">{profileData?.stats?.impactScore?.toLocaleString() || 0}</p>
                   </div>
                   <div className="h-12 w-24 opacity-40">
                     <MiniChart />
@@ -488,17 +540,19 @@ function ProfilePage() {
                 <h3 className="text-[12px] font-bold uppercase tracking-wide text-zinc-500">
                   Data_Governance
                 </h3>
-                <div className="grid grid-cols-2 gap-2">
-                  <Button className="flex items-center justify-center gap-2 bg-zinc-800 p-3 text-[10px] font-bold uppercase hover:bg-zinc-700 transition-all border border-zinc-700">
-                    <FileSpreadsheet size={14} /> Excel
-                  </Button>
-                  <Button className="flex items-center justify-center gap-2 bg-zinc-800 p-3 text-[10px] font-bold uppercase hover:bg-zinc-700 transition-all border border-zinc-700">
-                    <FileJson size={14} /> JSON
-                  </Button>
-                </div>
                 {/* AUTO-CV GENERATION */}
-                <Button className="w-full bg-emerald-500 text-zinc-950 font-bold uppercase text-[10px] h-11 hover:bg-emerald-400">
-                  <Download size={14} className="mr-2" /> Auto-Generate CV
+                <Button 
+                  onClick={handleDownloadCV} 
+                  disabled={isDownloadingCV}
+                  className="w-full bg-emerald-500 text-zinc-950 font-bold uppercase text-[10px] h-11 hover:bg-emerald-400"
+                >
+                  {isDownloadingCV ? (
+                    <InlineLoader className="text-zinc-950" />
+                  ) : (
+                    <>
+                      <Download size={14} className="mr-2" /> Auto-Generate CV
+                    </>
+                  )}
                 </Button>
               </div>
             </section>
@@ -508,23 +562,25 @@ function ProfilePage() {
               </h4>
               <div className="space-y-3">
                 {profileUser.links && profileUser.links.length > 0 ? (
-                    profileUser.links.map(link => (
-                        <a
-                            key={link.id}
-                            href={link.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center justify-between text-sm text-zinc-600 hover:text-zinc-900 group capitalize"
-                        >
-                            {link.type}{" "}
-                            <ExternalLink
-                                size={12}
-                                className="opacity-0 group-hover:opacity-100 transition-opacity"
-                            />
-                        </a>
-                    ))
+                  profileUser.links.map((link) => (
+                    <a
+                      key={link.id}
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between text-sm text-zinc-600 hover:text-zinc-900 group capitalize"
+                    >
+                      {link.type}{" "}
+                      <ExternalLink
+                        size={12}
+                        className="opacity-0 group-hover:opacity-100 transition-opacity"
+                      />
+                    </a>
+                  ))
                 ) : (
-                    <p className="text-xs text-zinc-400 italic">No external links provided.</p>
+                  <p className="text-xs text-zinc-400 italic">
+                    No external links provided.
+                  </p>
                 )}
               </div>
             </div>
@@ -573,7 +629,7 @@ function ManageablePost({
 
   return (
     <div className="group space-y-4 border-b border-zinc-100 pb-10 last:border-0">
-      <ConfirmDialog 
+      <ConfirmDialog
         open={isDeleteDialogOpen}
         onOpenChange={setIsDeleteDialogOpen}
         onConfirm={handleDelete}
@@ -648,13 +704,23 @@ function ManageablePost({
       )}
 
       <div className="flex gap-6 pt-2">
-        <div className={`flex items-center gap-1.5 text-[10px] font-bold ${post.isLiked ? 'text-red-600' : 'text-zinc-400'}`}>
-          <Heart size={12} className={post.isLiked ? "fill-current" : ""} /> {post.stats?.likes || 0}
+        <div
+          className={`flex items-center gap-1.5 text-[10px] font-bold ${
+            post.isLiked ? "text-red-600" : "text-zinc-400"
+          }`}
+        >
+          <Heart size={12} className={post.isLiked ? "fill-current" : ""} />{" "}
+          {post.stats?.likes || 0}
         </div>
-        <div className={`flex items-center gap-1.5 text-[10px] font-bold ${post.isSaved ? 'text-blue-600' : 'text-zinc-400'}`}>
-          <Bookmark size={12} className={post.isSaved ? "fill-current" : ""} /> {post.stats?.saves || 0}
+        <div
+          className={`flex items-center gap-1.5 text-[10px] font-bold ${
+            post.isSaved ? "text-blue-600" : "text-zinc-400"
+          }`}
+        >
+          <Bookmark size={12} className={post.isSaved ? "fill-current" : ""} />{" "}
+          {post.stats?.saves || 0}
         </div>
-         <div className="flex items-center gap-1.5 text-[10px] font-bold text-zinc-400">
+        <div className="flex items-center gap-1.5 text-[10px] font-bold text-zinc-400">
           <Eye size={12} /> {post.stats?.views || 0}
         </div>
       </div>
@@ -666,40 +732,54 @@ function ActivityItem({ activity }: { activity: Activity }) {
   const date = new Date(activity.createdAt).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
-    year: "numeric"
+    year: "numeric",
   });
 
   return (
-     <div className="group flex gap-4 items-start border-b border-zinc-100 pb-6 last:border-0">
-        <div className="mt-1">
-           {activity.type === 'liked' ? (
-             <div className="size-8 rounded-full bg-red-50 flex items-center justify-center text-red-500">
-                <Heart size={14} className="fill-current" />
-             </div>
-           ) : (
-             <div className="size-8 rounded-full bg-blue-50 flex items-center justify-center text-blue-500">
-                <Bookmark size={14} className="fill-current" />
-             </div>
-           )}
-        </div>
-        <div className="space-y-1 flex-1">
-          <div className="flex items-center gap-2 text-[10px] uppercase font-bold text-zinc-400">
-             <span>{activity.type === 'liked' ? 'Liked Publication' : 'Saved to Library'}</span>
-             <span>•</span>
-             <span>{date}</span>
+    <div className="group flex gap-4 items-start border-b border-zinc-100 pb-6 last:border-0">
+      <div className="mt-1">
+        {activity.type === "liked" ? (
+          <div className="size-8 rounded-full bg-red-50 flex items-center justify-center text-red-500">
+            <Heart size={14} className="fill-current" />
           </div>
-          <Link to="/post/$postId" params={{ postId: activity.post.id.toString() }}>
-            <h4 className="font-serif text-lg leading-tight group-hover:text-zinc-600 transition-colors">
-              {activity.post.title}
-            </h4>
-          </Link>
-          <div className="flex items-center gap-2 mt-2">
-            <UserAvatar name={activity.post.author?.name || ""} image={activity.post.author?.image} className="size-4" fallbackClassName="text-[8px]" />
-            <span className="text-xs text-zinc-500">{activity.post.author?.name || ""}</span>
+        ) : (
+          <div className="size-8 rounded-full bg-blue-50 flex items-center justify-center text-blue-500">
+            <Bookmark size={14} className="fill-current" />
           </div>
+        )}
+      </div>
+      <div className="space-y-1 flex-1">
+        <div className="flex items-center gap-2 text-[10px] uppercase font-bold text-zinc-400">
+          <span>
+            {activity.type === "liked"
+              ? "Liked Publication"
+              : "Saved to Library"}
+          </span>
+          <span>•</span>
+          <span>{date}</span>
         </div>
-     </div>
-  )
+        <Link
+          to="/post/$postId"
+          params={{ postId: activity.post.id.toString() }}
+        >
+          <h4 className="font-serif text-lg leading-tight group-hover:text-zinc-600 transition-colors">
+            {activity.post.title}
+          </h4>
+        </Link>
+        <div className="flex items-center gap-2 mt-2">
+          <UserAvatar
+            name={activity.post.author?.name || ""}
+            image={activity.post.author?.image}
+            className="size-4"
+            fallbackClassName="text-[8px]"
+          />
+          <span className="text-xs text-zinc-500">
+            {activity.post.author?.name || ""}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function MiniChart() {

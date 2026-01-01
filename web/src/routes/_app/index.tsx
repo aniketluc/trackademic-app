@@ -134,7 +134,7 @@ export default function HomeComponent() {
             <section className="space-y-12">
               {isPending ? (
                 <div className="flex flex-col items-center py-20">
-                  <Loader label="Accessing Repository..." />
+                  <Loader />
                 </div>
               ) : posts && posts.length > 0 ? (
                 posts

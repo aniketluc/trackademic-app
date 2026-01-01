@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Loader2, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2 } from "lucide-react";
+import { InlineLoader } from "@/components/loader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -171,9 +172,8 @@ function ResendVerificationComponent() {
               disabled={isPending}
             >
               {isPending ? (
-                <Loader2 className="mr-2 size-4 animate-spin" />
-              ) : null}
-              {isPending ? "Sending..." : "Send Verification Email"}
+                <InlineLoader className="scale-75" />
+              ) : "Send Verification Email"}
             </Button>
           </form>
 

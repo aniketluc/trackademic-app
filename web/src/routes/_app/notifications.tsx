@@ -89,7 +89,7 @@ export default function NotificationsPage() {
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F9F9F8]">
-        <Loader label="Retrieving Notifications..." />
+        <Loader />
       </div>
     );
   }

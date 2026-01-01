@@ -4,14 +4,10 @@ import { Label } from "@/components/ui/label";
 import { api, isAuthenticated } from "@/lib/api";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
-import {
-  createFileRoute,
-  Link,
-  redirect,
-  useNavigate,
-} from "@tanstack/react-router";
+import { useNavigate, createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { AxiosError } from "axios";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { InlineLoader } from "@/components/loader";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -217,9 +213,8 @@ function LoginComponent() {
               disabled={isPending}
             >
               {isPending ? (
-                <Loader2 className="mr-2 size-4 animate-spin" />
-              ) : null}
-              {isPending ? "Authenticating..." : "Authenticate"}
+                <InlineLoader className="scale-75" />
+              ) : "Authenticate"}
             </Button>
           </form>
 

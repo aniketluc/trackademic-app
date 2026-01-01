@@ -6,7 +6,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { AxiosError } from "axios";
-import { ArrowLeft, CheckCircle2, Loader2, Microscope } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Microscope } from "lucide-react";
+import { InlineLoader } from "@/components/loader";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -237,9 +238,8 @@ function RegisterComponent() {
               disabled={isPending}
             >
               {isPending ? (
-                <Loader2 className="mr-2 size-4 animate-spin" />
-              ) : null}
-              {isPending ? "Initializing..." : "Initialize Account"}
+                <InlineLoader className="scale-75" />
+              ) : "Initialize Account"}
             </Button>
           </form>
 

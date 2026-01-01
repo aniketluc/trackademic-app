@@ -157,11 +157,18 @@ export const getMyProfile = async (userId: number) => {
   const posts = await fetchPostsWithStats(userId, userId, false);
   const activities = await getUserActivities(userId);
 
+  const totalLikes = posts.reduce((sum, p) => sum + p.stats.likes, 0);
+  const totalSaves = posts.reduce((sum, p) => sum + p.stats.saves, 0);
+  const totalViews = posts.reduce((sum, p) => sum + p.stats.views, 0);
+  const verifiedCount = posts.filter((p) => p.verificationStatus === "verified").length;
+
+  const impactScore = (totalLikes * 10) + (totalSaves * 20) + (totalViews * 1) + (verifiedCount * 50);
+
   const stats = {
     totalPosts: posts.length,
     publicPosts: posts.filter((p) => p.visibility === "public").length,
-    verifiedPosts: posts.filter((p) => p.verificationStatus === "verified")
-      .length,
+    verifiedPosts: verifiedCount,
+    impactScore,
   };
 
   return {
@@ -229,9 +236,19 @@ export const getPublicProfile = async (username: string, currentUserId?: number)
 
   const posts = await fetchPostsWithStats(userWithDetails.id, currentUserId, true);
 
+  const totalLikes = posts.reduce((sum, p) => sum + p.stats.likes, 0);
+  const totalSaves = posts.reduce((sum, p) => sum + p.stats.saves, 0);
+  const totalViews = posts.reduce((sum, p) => sum + p.stats.views, 0);
+  const verifiedCount = posts.filter((p) => p.verificationStatus === "verified").length;
+
+  const impactScore = (totalLikes * 10) + (totalSaves * 20) + (totalViews * 1) + (verifiedCount * 50);
+
   return {
     user: userWithDetails,
     posts,
+    stats: {
+      impactScore
+    }
   };
 };
 
