@@ -271,28 +271,33 @@ export const getPublicProfile = async (username: string, currentUserId?: number)
    const [statsResult] = await db.select({
       connections: sql<number>`(SELECT COUNT(*) FROM ${followsTable} f WHERE (f.follower_id = ${userResult.id} OR f.following_id = ${userResult.id}) AND f.status = 'accepted')`,
       isConnected: currentUserId
-        ? sql<boolean>`EXISTS (
-            SELECT 1 FROM ${followsTable} f 
-            WHERE (
-              (f.follower_id = ${currentUserId} AND f.following_id = ${userResult.id}) 
-              OR 
-              (f.follower_id = ${userResult.id} AND f.following_id = ${currentUserId})
-            ) 
-            AND f.status = 'accepted'
+        ? sql<boolean>`(
+            SELECT EXISTS (
+              SELECT 1 FROM ${followsTable} f 
+              WHERE (
+                (f.follower_id = ${currentUserId} AND f.following_id = ${userResult.id}) 
+                OR 
+                (f.follower_id = ${userResult.id} AND f.following_id = ${currentUserId})
+              ) 
+              AND f.status = 'accepted'
+            )
           )`
         : sql<boolean>`false`,
       connectionStatus: currentUserId
         ? sql<string>`(
-            SELECT 
-              CASE 
-                WHEN status = 'accepted' THEN 'accepted'
-                WHEN follower_id = ${currentUserId} THEN 'pending_sent'
-                ELSE 'pending_received'
-              END
-            FROM ${followsTable}
-            WHERE (follower_id = ${currentUserId} AND following_id = ${userResult.id})
-               OR (follower_id = ${userResult.id} AND following_id = ${currentUserId})
-            LIMIT 1
+            SELECT COALESCE((
+              SELECT 
+                CASE 
+                  WHEN status = 'accepted' THEN 'accepted'
+                  WHEN follower_id = ${currentUserId} THEN 'pending_sent'
+                  ELSE 'pending_received'
+                END
+              FROM ${followsTable}
+              WHERE (follower_id = ${currentUserId} AND following_id = ${userResult.id})
+                 OR (follower_id = ${userResult.id} AND following_id = ${currentUserId})
+              ORDER BY (CASE WHEN status = 'accepted' THEN 0 ELSE 1 END) ASC
+              LIMIT 1
+            ), 'none')
           )`
         : sql<string>`'none'`,
     }).from(usersTable).where(eq(usersTable.id, userResult.id));

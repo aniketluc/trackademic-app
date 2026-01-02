@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { requireAuth } from "../../middleware/auth.middleware.js";
+import { requireAuth, optionalAuth } from "../../middleware/auth.middleware.js";
 import { uploadAvatar } from "../../middleware/upload.middleware.js";
 import {
   getMyProfileController,
@@ -19,7 +19,7 @@ router.post(
   uploadAvatar.single("image"),
   updateAvatarController
 );
-router.get("/:username/posts", getProfilePostsController);
-router.get("/:username", getPublicProfileController);
+router.get("/:username/posts", optionalAuth, getProfilePostsController);
+router.get("/:username", optionalAuth, getPublicProfileController);
 
 export default router;

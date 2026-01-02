@@ -10,6 +10,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { formatDistanceToNow } from "date-fns";
 import { UserAvatar } from "./user-avatar";
+import { useState } from "react";
 
 interface Notification {
   id: number;
@@ -29,6 +30,7 @@ interface Notification {
 export default function NotificationMenu() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
 
   const { data: notifications = [] } = useQuery<Notification[]>({
     queryKey: ["notifications"],
@@ -61,19 +63,22 @@ export default function NotificationMenu() {
       markReadMutation.mutate(n.id);
     }
 
+    setOpen(false);
+
     // Navigation logic
     switch (n.type) {
       case "connection_request":
         navigate({ to: "/mynetwork" });
         break;
-            case "connection_accepted":
-              if (n.sender?.username) {
-                navigate({
-                  to: "/profile/$username",
-                  params: { username: n.sender.username }
-                });
-              }
-              break;      case "new_message":
+      case "connection_accepted":
+        if (n.sender?.username) {
+          navigate({
+            to: "/profile/$username",
+            params: { username: n.sender.username },
+          });
+        }
+        break;
+      case "new_message":
         navigate({ to: "/messages" });
         break;
       case "post_like":
@@ -81,9 +86,9 @@ export default function NotificationMenu() {
       case "post_verified":
       case "post_rejected":
         if (n.referenceId) {
-          navigate({ 
-            to: "/post/$postId", 
-            params: { postId: n.referenceId.toString() } 
+          navigate({
+            to: "/post/$postId",
+            params: { postId: n.referenceId.toString() },
           });
         }
         break;
@@ -105,7 +110,7 @@ export default function NotificationMenu() {
   const unreadCount = unreadData?.count || 0;
 
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button className="group relative flex flex-col items-center justify-center min-w-16 h-full cursor-pointer transition-colors text-muted-foreground hover:text-black dark:hover:text-white outline-none">
           <div className="relative">
@@ -126,7 +131,10 @@ export default function NotificationMenu() {
         <div className="flex items-center justify-between px-4 py-3 border-b">
           <h3 className="font-semibold text-sm">Notifications</h3>
           <button
-            onClick={() => markAllReadMutation.mutate()}
+            onClick={(e) => {
+              e.stopPropagation();
+              markAllReadMutation.mutate();
+            }}
             className="text-xs font-semibold text-muted-foreground hover:text-black"
           >
             Mark all as read
@@ -173,6 +181,7 @@ export default function NotificationMenu() {
         <div className="p-2 border-t text-center">
           <Link 
             to="/notifications"
+            onClick={() => setOpen(false)}
             className="text-xs font-semibold text-muted-foreground hover:text-black w-full py-1 block"
           >
             View all notifications

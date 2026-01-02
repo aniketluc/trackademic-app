@@ -170,13 +170,24 @@ function ProfilePage() {
           if (!old) return old;
           let nextStatus: User["connectionStatus"] = "none";
           const current = old.user.connectionStatus;
-          if (current === "none") nextStatus = "pending_sent";
-          else if (current === "pending_sent") nextStatus = "none";
-          else if (current === "pending_received") nextStatus = "accepted";
-          else if (current === "accepted") nextStatus = "none";
+          
+          if (current === "none") {
+            nextStatus = "pending_sent";
+          } else if (current === "pending_sent") {
+            nextStatus = "none";
+          } else if (current === "pending_received") {
+            nextStatus = "accepted";
+          } else if (current === "accepted") {
+            nextStatus = "none";
+          }
+
           return {
             ...old,
-            user: { ...old.user, connectionStatus: nextStatus },
+            user: { 
+              ...old.user, 
+              connectionStatus: nextStatus,
+              isConnected: nextStatus === "accepted"
+            },
           };
         }
       );
@@ -188,7 +199,7 @@ function ProfilePage() {
       }
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["profile"] });
+      queryClient.invalidateQueries({ queryKey: ["profile", username] });
       queryClient.invalidateQueries({ queryKey: ["network"] });
     },
   });
