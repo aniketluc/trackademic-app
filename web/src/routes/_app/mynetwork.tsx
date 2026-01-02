@@ -162,8 +162,8 @@ export default function MyNetworkPage() {
         confirmText="Disconnect"
       />
       <div className="border-b border-zinc-200 bg-white/50 backdrop-blur-sm">
-        <div className="max-w-6xl mx-auto px-4 h-24 flex items-center gap-16">
-          <header className="flex gap-12 items-end">
+        <div className="max-w-6xl mx-auto px-4 min-h-24 py-6 md:py-0 flex flex-wrap items-center gap-8 md:gap-16">
+          <header className="flex flex-wrap gap-8 md:gap-12 items-end">
             <NetworkStat label="Colleagues" value={stats?.colleagues?.toString() || "0"} />
             <NetworkStat label="Pending Requests" value={stats?.pendingRequests?.toString() || "0"} highlight />
             <NetworkStat label="Co-Authors" value={stats?.coAuthors?.toString() || "0"} />
@@ -171,9 +171,9 @@ export default function MyNetworkPage() {
         </div>
       </div>
 
-      <main className="max-w-6xl mx-auto px-4 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-12 items-start">
-          <aside className="md:col-span-3 space-y-10 md:sticky md:top-28">
+      <main className="max-w-6xl mx-auto px-4 py-8 md:py-12">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-start">
+          <aside className="md:col-span-3 space-y-10 md:sticky md:top-28 order-2 md:order-1">
             <section className="p-6 bg-zinc-900 text-zinc-100 rounded-none shadow-2xl">
               <Fingerprint className="size-8 mb-4 text-zinc-700" />
               <p className="text-[14px] font-bold uppercase tracking-wide leading-relaxed">
@@ -307,172 +307,341 @@ function NetworkStat({
 }
 
 function RequestRow({
+
     user,
+
     onAccept,
+
     onReject,
+
     isPending
+
 }: {
+
     user: User;
+
     onAccept: () => void;
+
     onReject: () => void;
+
     isPending: boolean;
+
 }) {
+
     return (
-        <div className="flex items-center p-6 hover:bg-zinc-50/50 transition-all border-b border-zinc-100 last:border-0 group">
+
+        <div className="flex flex-col sm:flex-row sm:items-center p-4 md:p-6 hover:bg-zinc-50/50 transition-all border-b border-zinc-100 last:border-0 group gap-4">
+
             <div className="flex-1 flex items-center gap-4">
+
                 <UserAvatar name={user.name} image={user.image} className="size-11" fallbackClassName="text-xs" />
-                <div>
-                    <h3 className="font-serif text-lg leading-tight group-hover:underline decoration-zinc-300 underline-offset-4 cursor-pointer">
+
+                <div className="min-w-0">
+
+                    <h3 className="font-serif text-lg leading-tight group-hover:underline decoration-zinc-300 underline-offset-4 cursor-pointer truncate">
+
                         {user.name}
+
                     </h3>
-                    <p className="text-[10px] text-zinc-400 uppercase tracking-wide italic font-medium">
+
+                    <p className="text-[10px] text-zinc-400 uppercase tracking-wide italic font-medium truncate">
+
                         {user.location || "Unknown Institution"}
+
                     </p>
+
                 </div>
+
             </div>
-            <div className="flex gap-2">
+
+            <div className="flex gap-2 self-end sm:self-center">
+
                 <Button 
+
                     size="sm" 
+
                     onClick={onAccept} 
+
                     disabled={isPending}
-                    className="bg-black text-white hover:bg-zinc-800"
+
+                    className="bg-black text-white hover:bg-zinc-800 text-[10px] h-8 px-3"
+
                 >
+
                     {isPending ? <InlineLoader className="scale-75" /> : (
+
                         <>
+
                             <Check size={14} className="mr-2" />
+
                             Accept
+
                         </>
+
                     )}
+
                 </Button>
+
                 <Button 
+
                     size="sm" 
+
                     variant="ghost" 
+
                     onClick={onReject} 
+
                     disabled={isPending}
-                    className="text-zinc-500 hover:text-red-600"
+
+                    className="text-zinc-500 hover:text-red-600 h-8 w-8 p-0"
+
                 >
+
                     <X size={14} />
+
                 </Button>
+
             </div>
+
         </div>
+
     )
+
 }
 
+
+
 function PeerRow({
+
   user,
+
   status,
+
   onConnect,
+
   onMessage,
+
   isPending
+
 }: {
+
   user: User;
+
   status: 'none' | 'pending' | 'accepted' | 'pending_sent' | 'pending_received';
+
   onConnect: () => void;
+
   onMessage?: () => void;
+
   isPending: boolean;
+
 }) {
+
   return (
-    <div className="flex items-center p-6 hover:bg-zinc-50/50 transition-all border-b border-zinc-100 last:border-0 group">
+
+    <div className="flex flex-col sm:flex-row sm:items-center p-4 md:p-6 hover:bg-zinc-50/50 transition-all border-b border-zinc-100 last:border-0 group gap-4">
+
       <div className="flex-1 flex items-center gap-4">
+
         <UserAvatar name={user.name} image={user.image} className="size-11" fallbackClassName="text-xs" />
-        <div>
-          <h3 className="font-serif text-lg leading-tight group-hover:underline decoration-zinc-300 underline-offset-4 cursor-pointer">
+
+        <div className="min-w-0">
+
+          <h3 className="font-serif text-lg leading-tight group-hover:underline decoration-zinc-300 underline-offset-4 cursor-pointer truncate">
+
             {user.name}
+
           </h3>
-          <p className="text-[10px] text-zinc-400 uppercase tracking-wide italic font-medium">
+
+          <p className="text-[10px] text-zinc-400 uppercase tracking-wide italic font-medium truncate">
+
             {user.location || "Unknown Institution"}
+
           </p>
+
         </div>
+
       </div>
 
-      <div className="w-1/3">
+
+
+      <div className="hidden lg:block w-1/3">
+
         <span className="text-xs font-bold uppercase tracking-tighter text-zinc-500 bg-zinc-100 px-2 py-1">
+
           Academic Peer
+
         </span>
+
       </div>
 
-      <div className="w-32 flex justify-end gap-2">
+
+
+      <div className="flex justify-end gap-2 self-end sm:self-center">
+
         {status === 'accepted' ? (
+
           <>
+
             <TooltipProvider>
+
               <Tooltip>
+
                 <TooltipTrigger asChild>
+
                  <Button 
+
                     variant="ghost" 
+
                     size="icon" 
-                    className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+
+                    className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 size-8"
+
                     onClick={onMessage}
+
                  >
+
                      <MessageSquare size={16} />
+
                    </Button>
+
                 </TooltipTrigger>
+
                 <TooltipContent className="rounded-none bg-zinc-900 text-[10px] uppercase tracking-widest">
+
                   <p>Send Message</p>
+
                 </TooltipContent>
+
               </Tooltip>
+
             </TooltipProvider>
+
             
+
             <TooltipProvider>
+
               <Tooltip>
+
                 <TooltipTrigger asChild>
+
                   <Button 
+
                     variant="ghost" 
+
                     size="icon" 
-                    className="text-zinc-400 hover:text-red-600 hover:bg-red-50"
+
+                    className="text-zinc-400 hover:text-red-600 hover:bg-red-50 size-8"
+
                     onClick={onConnect}
+
                     disabled={isPending}
+
                   >
+
                     {isPending ? <InlineLoader className="scale-75" /> : <UserMinus size={16} />}
+
                   </Button>
+
                 </TooltipTrigger>
+
                 <TooltipContent className="rounded-none bg-zinc-900 text-[10px] uppercase tracking-widest">
+
                   <p>Disconnect</p>
+
                 </TooltipContent>
+
               </Tooltip>
+
             </TooltipProvider>
+
           </>
+
         ) : status === 'pending' || status === 'pending_sent' ? (
+
              <Button
+
                 variant="outline"
-                className="h-9 px-4 text-[10px] font-bold uppercase tracking-wide transition-all bg-zinc-100 text-zinc-500"
+
+                className="h-8 px-4 text-[10px] font-bold uppercase tracking-wide transition-all bg-zinc-100 text-zinc-500"
+
                 onClick={onConnect}
+
                 disabled={isPending}
+
             >
+
                 {isPending ? <InlineLoader className="scale-75" /> : "Requested"}
+
             </Button>
+
         ) : status === 'pending_received' ? (
+
           <Button
+
             onClick={onConnect}
+
             disabled={isPending}
-            className="h-9 px-4 text-[10px] font-bold uppercase tracking-wide bg-blue-600 text-white hover:bg-blue-700"
+
+            className="h-8 px-4 text-[10px] font-bold uppercase tracking-wide bg-blue-600 text-white hover:bg-blue-700"
+
           >
+
             {isPending ? (
+
               <InlineLoader className="scale-75 white-loader" />
+
             ) : (
+
               <>
+
                 <Check size={14} className="mr-2" />
+
                 Accept
+
               </>
+
             )}
+
           </Button>
+
         ) : (
+
           <Button
+
             variant="outline"
-            className="h-9 px-4 text-[10px] font-bold uppercase tracking-wide transition-all hover:bg-zinc-900 hover:text-white"
+
+            className="h-8 px-4 text-[10px] font-bold uppercase tracking-wide transition-all hover:bg-zinc-900 hover:text-white"
+
             onClick={onConnect}
+
             disabled={isPending}
+
           >
+
             {isPending ? (
+
               <InlineLoader className="scale-75" />
+
             ) : (
+
               <>
+
                 <UserPlus size={14} className="mr-2" />
+
                 Connect
+
               </>
+
             )}
+
           </Button>
+
         )}
+
       </div>
+
     </div>
+
   );
+
 }

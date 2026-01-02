@@ -86,45 +86,47 @@ export default function HomeComponent() {
 
   return (
     <main className="min-h-screen bg-[#F9F9F8] dark:bg-zinc-950 text-zinc-900">
-      <div className="max-w-6xl mx-auto px-4 py-8">
+      <div className="max-w-6xl mx-auto px-4 py-6 md:py-8">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
-          {/* LEFT: QUICK ACTIONS */}
-          <div className="md:col-span-3 space-y-6 sticky top-24">
-            <section className="pt-4">
-              <h3 className="text-[10px] font-bold uppercase text-zinc-500 mb-4">
-                Quick Actions
-              </h3>
-              <nav className="space-y-1">
-                <CreatePostDialog
-                  trigger={
-                    <ShortcutButton
-                      icon={<Plus size={16} />}
-                      label="New Publication"
-                    />
-                  }
-                />
-                <Link to="/library">
-                  <ShortcutButton
-                    icon={<Bookmark size={16} />}
-                    label="Library"
-                  />
-                </Link>
-              </nav>
+          {/* RIGHT: IDENTITY & CONNECT - Top on mobile */}
+          <div className="md:col-span-3 space-y-8 md:sticky md:top-24 order-first md:order-last">
+            <section className="bg-white border border-zinc-200 p-6 shadow-sm rounded-md">
+              <div className="flex items-center gap-3 mb-4">
+                <GraduationCap size={20} className="text-zinc-400" />
+                <h3 className="text-[10px] font-bold uppercase text-zinc-500">
+                  Identity
+                </h3>
+              </div>
+              <div className="space-y-4">
+                <div>
+                  <p className="font-serif text-xl">
+                    {user?.name || "Anonymous User"}
+                  </p>
+                  <p className="text-xs text-zinc-500 italic">
+                    {user?.headline || "Academic Investigator"}
+                  </p>
+                </div>
+                {user?.bio && (
+                  <p className="text-xs text-zinc-600 leading-relaxed border-l border-zinc-200 pl-3">
+                    {user.bio}
+                  </p>
+                )}
+              </div>
             </section>
           </div>
 
           {/* CENTER: THE ARCHIVE FEED */}
-          <div className="md:col-span-6 space-y-12">
+          <div className="md:col-span-6 space-y-10 md:space-y-12 order-none md:order-none">
             {/* TRENDING SECTION */}
             <section>
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-2">
                   <TrendingUp size={16} className="text-zinc-400" />
-                  <h2 className="font-serif text-2xl italic">
+                  <h2 className="font-serif text-xl md:text-2xl italic">
                     Trending Publications
                   </h2>
                 </div>
-                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest hidden sm:inline">
                   Dec 2025
                 </span>
               </div>
@@ -134,14 +136,14 @@ export default function HomeComponent() {
                   to="/post/$postId"
                   params={{ postId: trendingPost.id.toString() }}
                 >
-                  <div className="group cursor-pointer border-l-2 border-zinc-900 pl-6 py-2 hover:bg-zinc-100/50 transition-colors">
+                  <div className="group cursor-pointer border-l-2 border-zinc-900 pl-4 md:pl-6 py-2 hover:bg-zinc-100/50 transition-colors">
                     <span className="text-[10px] font-bold text-blue-600 uppercase tracking-tighter mb-2 block">
                       {trendingPost.type}
                     </span>
-                    <h3 className="font-serif text-2xl leading-tight mb-2 group-hover:underline decoration-1 underline-offset-4">
+                    <h3 className="font-serif text-xl md:text-2xl leading-tight mb-2 group-hover:underline decoration-1 underline-offset-4">
                       {trendingPost.title}
                     </h3>
-                    <div className="flex items-center gap-4 text-xs text-zinc-500">
+                    <div className="flex flex-wrap items-center gap-3 md:gap-4 text-[10px] md:text-xs text-zinc-500">
                       <span className="font-medium text-zinc-900">
                         {trendingPost.author?.name}
                       </span>
@@ -160,7 +162,7 @@ export default function HomeComponent() {
             <div className="h-px bg-zinc-200 w-full" />
 
             {/* MAIN FEED - Animated Scroll List */}
-            <section className="space-y-12">
+            <section className="space-y-10 md:space-y-12">
               {isPending ? (
                 <div className="flex flex-col items-center py-20">
                   <Loader />
@@ -201,30 +203,28 @@ export default function HomeComponent() {
             </section>
           </div>
 
-          {/* RIGHT: IDENTITY & CONNECT */}
-          <div className="md:col-span-3 space-y-8 sticky top-24">
-            <section className="bg-white border border-zinc-200 p-6 shadow-sm rounded-md">
-              <div className="flex items-center gap-3 mb-4">
-                <GraduationCap size={20} className="text-zinc-400" />
-                <h3 className="text-[10px] font-bold uppercase text-zinc-500">
-                  Identity
-                </h3>
-              </div>
-              <div className="space-y-4">
-                <div>
-                  <p className="font-serif text-xl">
-                    {user?.name || "Anonymous User"}
-                  </p>
-                  <p className="text-xs text-zinc-500 italic">
-                    {user?.headline || "Academic Investigator"}
-                  </p>
-                </div>
-                {user?.bio && (
-                  <p className="text-xs text-zinc-600 leading-relaxed border-l border-zinc-200 pl-3">
-                    {user.bio}
-                  </p>
-                )}
-              </div>
+          {/* LEFT: QUICK ACTIONS - Bottom on mobile */}
+          <div className="md:col-span-3 space-y-6 md:sticky md:top-24 order-last md:order-first">
+            <section className="pt-4 md:pt-0">
+              <h3 className="text-[10px] font-bold uppercase text-zinc-500 mb-4 px-2 md:px-0">
+                Quick Actions
+              </h3>
+              <nav className="space-y-1">
+                <CreatePostDialog
+                  trigger={
+                    <ShortcutButton
+                      icon={<Plus size={16} />}
+                      label="New Publication"
+                    />
+                  }
+                />
+                <Link to="/library">
+                  <ShortcutButton
+                    icon={<Bookmark size={16} />}
+                    label="Library"
+                  />
+                </Link>
+              </nav>
             </section>
           </div>
         </div>

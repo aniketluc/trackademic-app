@@ -113,77 +113,26 @@ function ExploreComponent() {
 
   return (
     <div className="min-h-screen bg-[#F9F9F8] dark:bg-zinc-950 text-zinc-900">
-      <div className="max-w-6xl mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 items-start">
-          {/* LEFT: DISCOVERY FILTERS */}
-          <aside className="md:col-span-3 space-y-8 sticky top-24">
-            <div>
-              <h3 className="text-[10px] font-bold uppercase tracking-wide text-zinc-500 mb-4 flex items-center gap-2">
-                <Filter size={14} /> Refine Research
-              </h3>
-              <nav className="space-y-4">
-                <div className="space-y-1.5">
-                  <span className="text-[10px] uppercase font-bold text-zinc-400">
-                    Discipline
-                  </span>
-                  <Select onValueChange={(val) => setDiscipline(val === "all" ? undefined : val)} value={discipline || ""}>
-                    <SelectTrigger className="rounded-none border-b-2 border-zinc-200 bg-transparent h-8 text-xs font-bold uppercase tracking-wider focus:ring-0">
-                      <SelectValue placeholder="Select Field" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Disciplines</SelectItem>
-                      <SelectItem value="CS">Computer Science</SelectItem>
-                      <SelectItem value="IT">Information Technology</SelectItem>
-                      <SelectItem value="AIDS">Artificial Intelligence</SelectItem>
-                      <SelectItem value="ME">Mechanical Engineering</SelectItem>
-                      <SelectItem value="CE">Civil Engineering</SelectItem>
-                      <SelectItem value="ECE">Electronics & Comm.</SelectItem>
-                      <SelectItem value="BT">Biotechnology</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-1">
-                  <CategoryLink 
-                    label="All Categories" 
-                    count={formatCount(stats?.total || 0)}
-                    active={type === undefined} 
-                    onClick={() => setType(undefined)}
-                  />
-                  <CategoryLink 
-                    label="Research" 
-                    count={formatCount(stats?.research || 0)}
-                    active={type === "research"} 
-                    onClick={() => setType(type === "research" ? undefined : "research")}
-                  />
-                  <CategoryLink 
-                    label="Achievements" 
-                    count={formatCount(stats?.achievement || 0)}
-                    active={type === "achievement"}
-                    onClick={() => setType(type === "achievement" ? undefined : "achievement")}
-                  />
-                </div>
-              </nav>
-            </div>
-          </aside>
-
-          {/* CENTER: DISCOVERY STREAM */}
-          <div className="md:col-span-6 space-y-12">
+      <div className="max-w-6xl mx-auto px-4 py-6 md:py-8">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-10 items-start">
+          {/* CENTER: DISCOVERY STREAM - Top on mobile */}
+          <div className="md:col-span-6 space-y-10 md:space-y-12 order-1 md:order-2">
             {/* FEATURED DISCOVERY */}
-            <section className="bg-zinc-900 text-zinc-100 p-8 relative overflow-hidden rounded-sm min-h-[300px] flex flex-col justify-center">
-              <Sparkles className="absolute -right-4 -top-4 size-24 text-zinc-800 opacity-50" />
+            <section className="bg-zinc-900 text-zinc-100 p-6 md:p-8 relative overflow-hidden rounded-sm min-h-[250px] md:min-h-[300px] flex flex-col justify-center">
+              <Sparkles className="absolute -right-4 -top-4 size-20 md:size-24 text-zinc-800 opacity-50" />
               <div className="relative z-10">
                 {featuredEvent ? (
                     <>
                         <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-400">
                         Trending Event
                         </span>
-                        <h2 className="font-serif text-3xl italic mt-2 mb-4">
+                        <h2 className="font-serif text-2xl md:text-3xl italic mt-2 mb-4 leading-tight">
                         {featuredEvent.title}
                         </h2>
-                        <p className="text-sm text-zinc-400 leading-relaxed mb-6 font-serif">
+                        <p className="text-sm text-zinc-400 leading-relaxed mb-6 font-serif line-clamp-3 md:line-clamp-none">
                         {featuredEvent.description}
                         </p>
-                        <div className="flex items-center gap-4 mb-6">
+                        <div className="flex flex-wrap items-center gap-4 mb-6">
                             <div className="flex items-center gap-2 text-[10px] uppercase font-bold text-zinc-500">
                                 <Globe size={12} /> {featuredEvent.location}
                             </div>
@@ -191,7 +140,7 @@ function ExploreComponent() {
                                 <Clock size={12} /> {new Date(featuredEvent.eventDate).toLocaleDateString()}
                             </div>
                         </div>
-                        <Button className="rounded-none bg-white text-zinc-900 hover:bg-zinc-200 uppercase text-[10px] font-bold tracking-widest px-6 h-10">
+                        <Button className="w-full sm:w-auto rounded-none bg-white text-zinc-900 hover:bg-zinc-200 uppercase text-[10px] font-bold tracking-widest px-6 h-10">
                         View Details
                         </Button>
                     </>
@@ -209,7 +158,7 @@ function ExploreComponent() {
             </section>
 
             {/* EXPLORE FEED */}
-            <section className="space-y-12 pt-4">
+            <section className="space-y-10 md:space-y-12 pt-4">
               <h3 className="font-serif text-xl italic border-b border-zinc-200 pb-2">
                 Recently Indexed
               </h3>
@@ -254,8 +203,59 @@ function ExploreComponent() {
             </section>
           </div>
 
-          {/* RIGHT: GLOBAL TRENDS */}
-          <aside className="md:col-span-3 space-y-8 sticky top-24">
+          {/* LEFT: DISCOVERY FILTERS - Bottom on mobile */}
+          <aside className="md:col-span-3 space-y-8 md:sticky md:top-24 order-2 md:order-1">
+            <div className="bg-white md:bg-transparent p-6 md:p-0 border border-zinc-200 md:border-none rounded-md">
+              <h3 className="text-[10px] font-bold uppercase tracking-wide text-zinc-500 mb-4 flex items-center gap-2">
+                <Filter size={14} /> Refine Research
+              </h3>
+              <nav className="space-y-6">
+                <div className="space-y-1.5">
+                  <span className="text-[10px] uppercase font-bold text-zinc-400 px-2">
+                    Discipline
+                  </span>
+                  <Select onValueChange={(val) => setDiscipline(val === "all" ? undefined : val)} value={discipline || ""}>
+                    <SelectTrigger className="rounded-none border-b-2 border-zinc-200 bg-transparent h-10 text-xs font-bold uppercase tracking-wider focus:ring-0">
+                      <SelectValue placeholder="Select Field" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Disciplines</SelectItem>
+                      <SelectItem value="CS">Computer Science</SelectItem>
+                      <SelectItem value="IT">Information Technology</SelectItem>
+                      <SelectItem value="AIDS">Artificial Intelligence</SelectItem>
+                      <SelectItem value="ME">Mechanical Engineering</SelectItem>
+                      <SelectItem value="CE">Civil Engineering</SelectItem>
+                      <SelectItem value="ECE">Electronics & Comm.</SelectItem>
+                      <SelectItem value="BT">Biotechnology</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1">
+                  <CategoryLink 
+                    label="All Categories" 
+                    count={formatCount(stats?.total || 0)}
+                    active={type === undefined} 
+                    onClick={() => setType(undefined)}
+                  />
+                  <CategoryLink 
+                    label="Research" 
+                    count={formatCount(stats?.research || 0)}
+                    active={type === "research"} 
+                    onClick={() => setType(type === "research" ? undefined : "research")}
+                  />
+                  <CategoryLink 
+                    label="Achievements" 
+                    count={formatCount(stats?.achievement || 0)}
+                    active={type === "achievement"}
+                    onClick={() => setType(type === "achievement" ? undefined : "achievement")}
+                  />
+                </div>
+              </nav>
+            </div>
+          </aside>
+
+          {/* RIGHT: GLOBAL TRENDS - Bottom on mobile */}
+          <aside className="md:col-span-3 space-y-8 md:sticky md:top-24 order-3 md:order-3">
             <section className="bg-zinc-100 p-6 space-y-4 rounded-md">
               <div className="flex items-center gap-2 text-zinc-900">
                 <Library size={16} />

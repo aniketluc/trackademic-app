@@ -11,15 +11,24 @@ import { CompassIcon } from "@phosphor-icons/react/dist/csr/Compass";
 import { HouseIcon } from "@phosphor-icons/react/dist/csr/House";
 import { UsersIcon } from "@phosphor-icons/react/dist/csr/Users";
 import { Link } from "@tanstack/react-router";
-import { Search } from "lucide-react";
+import { Search, Menu } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useState } from "react";
 import { SearchDialog } from "@/components/search-dialog";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
 
 const NavHeader = () => {
   const { data: user } = useUser();
   const [searchOpen, setSearchOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const { data: networkStats } = useQuery({
     queryKey: ["network", "stats"],
@@ -41,17 +50,45 @@ const NavHeader = () => {
     staleTime: 30000,
   });
 
+  const navItems = [
+    {
+      to: "/",
+      icon: (w: "fill" | "light") => <HouseIcon weight={w} />,
+      label: "Home",
+    },
+    {
+      to: "/explore",
+      icon: (w: "fill" | "light") => <CompassIcon weight={w} />,
+      label: "Explore",
+    },
+    {
+      to: "/mynetwork",
+      icon: (w: "fill" | "light") => <UsersIcon weight={w} />,
+      label: "My Network",
+      badge: networkStats?.pendingRequests,
+    },
+    {
+      to: "/messages",
+      icon: (w: "fill" | "light") => <ChatCircleDotsIcon weight={w} />,
+      label: "Messages",
+      badge: messagesUnread?.unreadCount,
+    },
+  ];
+
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-white dark:bg-zinc-900">
-      <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
+      <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
         {/* Left: Logo and Search */}
-        <div className="flex gap-2 items-center flex-1">
-          <img 
-            src="/trackademic-logo.svg" 
-            alt="Trackademic" 
-            className="size-9 rounded-md drop-shadow-md"
-          />
+        <div className="flex gap-2 items-center flex-1 min-w-0">
+          <Link to="/">
+            <img 
+              src="/trackademic-logo.svg" 
+              alt="Trackademic" 
+              className="size-9 min-w-9 rounded-md drop-shadow-md"
+            />
+          </Link>
 
+          {/* Desktop Search */}
           <div 
             className="hidden md:block w-full max-w-70 cursor-pointer"
             onClick={() => setSearchOpen(true)}
@@ -67,57 +104,108 @@ const NavHeader = () => {
               />
             </InputGroup>
           </div>
+
+          {/* Mobile Search Trigger */}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="md:hidden text-muted-foreground"
+            onClick={() => setSearchOpen(true)}
+          >
+            <Search size={20} />
+          </Button>
+
           <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
         </div>
 
         {/* Center/Right: Navigation */}
         <nav className="flex items-center h-full">
-          <ul className="flex items-center h-full sm:gap-4 md:gap-8">
-            <NavItem
-              to="/"
-              icon={(w) => <HouseIcon weight={w} />}
-              label="Home"
-            />
-            <NavItem
-              to="/explore"
-              icon={(w) => <CompassIcon weight={w} />}
-              label="Explore"
-            />
-            <NavItem
-              to="/mynetwork"
-              icon={(w) => <UsersIcon weight={w} />}
-              label="My Network"
-              badge={networkStats?.pendingRequests}
-            />
+          {/* Desktop Navigation */}
+          <ul className="hidden sm:flex items-center h-full sm:gap-2 md:gap-4 lg:gap-8">
+            {navItems.map((item) => (
+              <NavItem
+                key={item.to}
+                to={item.to}
+                icon={item.icon}
+                label={item.label}
+                badge={item.badge}
+              />
+            ))}
 
-            <NavItem
-              to="/messages"
-              icon={(w) => <ChatCircleDotsIcon weight={w} />}
-              label="Messages"
-              badge={messagesUnread?.unreadCount}
-            />
-
-            <div className="h-full flex items-center px-2">
+            <div className="h-full flex items-center px-1">
               <NotificationMenu />
             </div>
 
-            {/* Profile Dropdown Simulation */}
             {user && (
               <Link
                 to="/profile/$username"
                 params={{ username: user.username }}
-                className="flex gap-1 items-center justify-center min-w-16 cursor-pointer border-l pl-4 hover:text-black text-muted-foreground transition-colors"
+                className="flex gap-1 items-center justify-center min-w-16 cursor-pointer border-l pl-4 hover:text-black text-muted-foreground transition-colors h-full"
               >
-                <UserAvatar
-                  name={user.name}
-                  image={user.image}
-                  className="size-8 border"
-                  fallbackClassName="text-[10px]"
-                />
-                <span className="text-[12px] hidden sm:block mt-1">Me</span>
+                <div className="flex flex-col items-center justify-center">
+                  <UserAvatar
+                    name={user.name}
+                    image={user.image}
+                    className="size-7 border"
+                    fallbackClassName="text-[10px]"
+                  />
+                  <span className="text-[10px] mt-0.5 font-medium">Me</span>
+                </div>
               </Link>
             )}
           </ul>
+
+          {/* Mobile Navigation Trigger */}
+          <div className="flex sm:hidden items-center gap-2">
+            <NotificationMenu />
+            <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon" className="text-muted-foreground">
+                  <Menu size={24} />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="right" className="w-[280px] sm:w-[350px] p-0">
+                <SheetHeader className="text-left border-b p-6">
+                  <SheetTitle className="flex items-center gap-3">
+                    <img src="/trackademic-logo.svg" alt="" className="size-8 rounded-md" />
+                    <span className="font-serif italic text-lg">Trackademic</span>
+                  </SheetTitle>
+                </SheetHeader>
+                <div className="flex flex-col py-4 px-2">
+                  {user && (
+                    <Link
+                      to="/profile/$username"
+                      params={{ username: user.username }}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center gap-4 p-4 mx-2 mb-4 rounded-xl bg-slate-50 border border-slate-100 transition-colors"
+                    >
+                      <UserAvatar
+                        name={user.name}
+                        image={user.image}
+                        className="size-12 border-2 border-white shadow-sm"
+                      />
+                      <div className="flex flex-col min-w-0">
+                        <span className="font-bold text-sm truncate">{user.name}</span>
+                        <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">View Profile</span>
+                      </div>
+                    </Link>
+                  )}
+                  <div className="space-y-1 px-2">
+                    {navItems.map((item) => (
+                      <MobileNavItem
+                        key={item.to}
+                        to={item.to}
+                        icon={item.icon}
+                        label={item.label}
+                        badge={item.badge}
+                        onClick={() => setMobileMenuOpen(false)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </SheetContent>
+            </Sheet>
+          </div>
         </nav>
       </div>
     </header>
@@ -126,7 +214,6 @@ const NavHeader = () => {
 
 interface NavItemProps {
   to: string;
-  // Change icon to a function that receives weight
   icon: (weight: "fill" | "light") => React.ReactNode;
   label: string;
   badge?: number;
@@ -136,12 +223,11 @@ const NavItem = ({ to, icon, label, badge }: NavItemProps) => {
   return (
     <Link
       to={to}
-      // Ensure the Link itself is h-full to anchor the border at the header bottom
       className="h-full"
       children={({ isActive }) => (
         <div
           className={`
-            relative flex flex-col items-center justify-center min-w-[72px] h-full cursor-pointer transition-colors
+            relative flex flex-col items-center justify-center min-w-[64px] md:min-w-[72px] h-full cursor-pointer transition-colors
             ${
               isActive
                 ? "text-black dark:text-white"
@@ -149,8 +235,7 @@ const NavItem = ({ to, icon, label, badge }: NavItemProps) => {
             }
           `}
         >
-          {/* 1. Dynamic Icon Weight: Filled when active */}
-          <div className="text-[24px] relative">
+          <div className="text-[22px] md:text-[24px] relative">
             {icon(isActive ? "fill" : "light")}
             {badge !== undefined && badge > 0 && (
               <span className="absolute -top-1 -right-2 bg-red-600 text-white text-[10px] font-bold px-1 rounded-full min-w-4 h-4 flex items-center justify-center">
@@ -159,17 +244,45 @@ const NavItem = ({ to, icon, label, badge }: NavItemProps) => {
             )}
           </div>
 
-          <span className="text-[12px] hidden md:block font-medium">
+          <span className="text-[10px] md:text-[12px] hidden sm:block font-medium mt-0.5">
             {label}
           </span>
 
-          {/* 2. Fixed Bottom Border: Anchored to the very bottom of the h-14 header */}
           {isActive && (
             <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-black dark:bg-white" />
           )}
         </div>
       )}
     />
+  );
+};
+
+const MobileNavItem = ({ 
+  to, 
+  icon, 
+  label, 
+  badge, 
+  onClick 
+}: NavItemProps & { onClick: () => void }) => {
+  return (
+    <Link
+      to={to}
+      onClick={onClick}
+      className="flex items-center justify-between w-full p-3 rounded-lg hover:bg-slate-100 transition-colors group"
+      activeProps={{ className: "bg-slate-100 text-black font-semibold" }}
+    >
+      <div className="flex items-center gap-3">
+        <div className="text-2xl group-[.active]:text-black text-muted-foreground">
+          {icon("light")}
+        </div>
+        <span className="text-sm">{label}</span>
+      </div>
+      {badge !== undefined && badge > 0 && (
+        <span className="bg-red-600 text-white text-[10px] font-bold px-1.5 rounded-full min-w-5 h-5 flex items-center justify-center">
+          {badge > 99 ? "99+" : badge}
+        </span>
+      )}
+    </Link>
   );
 };
 

@@ -258,10 +258,10 @@ function ProfilePage() {
 
   return (
     <main className="min-h-screen bg-[#FDFDFC] text-foreground font-sans">
-      <div className="max-w-6xl mx-auto px-6 py-12">
-        <section className="grid grid-cols-12 gap-8 border-b border-zinc-200 pb-12 mb-12">
-          <div className="col-span-3">
-            <div className="aspect-square bg-zinc-100 border border-zinc-200 relative group">
+      <div className="max-w-6xl mx-auto px-4 md:px-6 py-8 md:py-12">
+        <section className="flex flex-col md:grid md:grid-cols-12 gap-8 border-b border-zinc-200 pb-12 mb-12">
+          <div className="md:col-span-3">
+            <div className="aspect-square bg-zinc-100 border border-zinc-200 relative group max-w-[200px] md:max-w-none mx-auto md:mx-0">
               <UserAvatar
                 name={profileUser.name}
                 image={profileUser.image}
@@ -279,16 +279,16 @@ function ProfilePage() {
               <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileChange} />
             </div>
           </div>
-          <div className="col-span-9 flex flex-col justify-between">
-            <div className="flex items-start justify-between gap-8">
-              <div className="space-y-4 flex-1">
-                <div className="flex items-center gap-3">
-                  <h1 className="text-3xl font-serif font-bold italic tracking-tight">{profileUser.name}</h1>
+          <div className="md:col-span-9 flex flex-col justify-between">
+            <div className="flex flex-col md:flex-row items-start justify-between gap-8">
+              <div className="space-y-4 flex-1 w-full text-center md:text-left">
+                <div className="flex items-center justify-center md:justify-start gap-3">
+                  <h1 className="text-2xl md:text-3xl font-serif font-bold italic tracking-tight">{profileUser.name}</h1>
                   {profileUser.isEmailVerified && <CheckCircle2 size={20} className="text-emerald-500" />}
                 </div>
                 <p className="text-[12px] font-medium text-zinc-500 uppercase tracking-wide">{profileUser.headline || "No headline provided."}</p>
                 <p className="text-sm text-zinc-600">{profileUser.department || "No department specified."}</p>
-                <div className="flex items-center gap-6 text-[10px] font-bold text-zinc-600 uppercase tracking-tighter">
+                <div className="flex flex-wrap items-center justify-center md:justify-start gap-3 md:gap-6 text-[10px] font-bold text-zinc-600 uppercase tracking-tighter">
                   <span className="flex items-center gap-1"><MapPin size={12} /> {profileUser.location || "Unknown Location"}</span>
                   <span className="flex items-center gap-1">
                     {getLastActiveText(profileUser.lastActiveAt || undefined) === "Online" ? (
@@ -301,32 +301,32 @@ function ProfilePage() {
                   <span className="flex items-center gap-1 text-zinc-500 bg-zinc-100 px-2 py-0.5"><UserIcon size={12} /> {profileUser.connections || 0} Connections</span>
                 </div>
               </div>
-              <div className="flex flex-col gap-2 min-w-40 shrink-0">
+              <div className="flex flex-col gap-2 w-full md:min-w-40 md:w-auto shrink-0">
                 {isOwnProfile ? (
                   <>
-                    <EditProfileDialog user={profileUser} trigger={<Button variant="secondary" className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9"><Pencil size={12} className="mr-2" /> Edit Profile</Button>} />
-                    <CreatePostDialog className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9 bg-zinc-900 text-white hover:bg-zinc-800" />
-                    <Button variant="destructive" onClick={handleLogout} className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9 bg-red-600 hover:bg-red-700"><LogOut size={12} className="mr-2" /> Logout</Button>
+                    <EditProfileDialog user={profileUser} trigger={<Button variant="secondary" className="w-full justify-center md:justify-start text-[10px] font-bold uppercase tracking-wider h-9"><Pencil size={12} className="mr-2" /> Edit Profile</Button>} />
+                    <CreatePostDialog className="w-full justify-center md:justify-start text-[10px] font-bold uppercase tracking-wider h-9 bg-zinc-900 text-white hover:bg-zinc-800" />
+                    <Button variant="destructive" onClick={handleLogout} className="w-full justify-center md:justify-start text-[10px] font-bold uppercase tracking-wider h-9 bg-red-600 hover:bg-red-700"><LogOut size={12} className="mr-2" /> Logout</Button>
                   </>
                 ) : (
                   <>
                     {profileUser.connectionStatus === "accepted" ? (
                       <>
-                        <Button variant="outline" className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9 border-zinc-200" asChild><Link to="/messages"><MessageSquare size={12} className="mr-2 text-blue-600" /> Message</Link></Button>
-                        <Button variant="ghost" onClick={() => connectMutation.mutate(profileUser.id)} disabled={connectMutation.isPending} className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9 text-zinc-400 hover:text-red-600">
+                        <Button variant="outline" className="w-full justify-center md:justify-start text-[10px] font-bold uppercase tracking-wider h-9 border-zinc-200" asChild><Link to="/messages"><MessageSquare size={12} className="mr-2 text-blue-600" /> Message</Link></Button>
+                        <Button variant="ghost" onClick={() => connectMutation.mutate(profileUser.id)} disabled={connectMutation.isPending} className="w-full justify-center md:justify-start text-[10px] font-bold uppercase tracking-wider h-9 text-zinc-400 hover:text-red-600">
                           {connectMutation.isPending ? <div className="w-full flex justify-center"><InlineLoader /></div> : <><UserMinus size={12} className="mr-2" /> Disconnect</>}
                         </Button>
                       </>
                     ) : profileUser.connectionStatus === "pending_sent" ? (
-                      <Button variant="outline" onClick={() => connectMutation.mutate(profileUser.id)} disabled={connectMutation.isPending} className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9 text-zinc-500 border-zinc-200 hover:bg-zinc-50">
+                      <Button variant="outline" onClick={() => connectMutation.mutate(profileUser.id)} disabled={connectMutation.isPending} className="w-full justify-center md:justify-start text-[10px] font-bold uppercase tracking-wider h-9 text-zinc-500 border-zinc-200 hover:bg-zinc-50">
                         {connectMutation.isPending ? <div className="w-full flex justify-center"><InlineLoader /></div> : <><Clock size={12} className="mr-2" /> Requested</>}
                       </Button>
                     ) : profileUser.connectionStatus === "pending_received" ? (
-                      <Button onClick={() => connectMutation.mutate(profileUser.id)} disabled={connectMutation.isPending} className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9 bg-blue-600 text-white hover:bg-blue-700">
+                      <Button onClick={() => connectMutation.mutate(profileUser.id)} disabled={connectMutation.isPending} className="w-full justify-center md:justify-start text-[10px] font-bold uppercase tracking-wider h-9 bg-blue-600 text-white hover:bg-blue-700">
                         {connectMutation.isPending ? <div className="w-full flex justify-center"><InlineLoader className="white-loader" /></div> : <><UserPlus size={12} className="mr-2" /> Accept Request</>}
                       </Button>
                     ) : (
-                      <Button onClick={() => connectMutation.mutate(profileUser.id)} disabled={connectMutation.isPending} className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9 bg-zinc-900 text-white hover:bg-zinc-800">
+                      <Button onClick={() => connectMutation.mutate(profileUser.id)} disabled={connectMutation.isPending} className="w-full justify-center md:justify-start text-[10px] font-bold uppercase tracking-wider h-9 bg-zinc-900 text-white hover:bg-zinc-800">
                         {connectMutation.isPending ? <div className="w-full flex justify-center"><InlineLoader className="white-loader" /></div> : <><UserPlus size={12} className="mr-2" /> Connect Peer</>}
                       </Button>
                     )}
@@ -334,15 +334,15 @@ function ProfilePage() {
                 )}
               </div>
             </div>
-            <p className="text-md text-zinc-500 font-serif italic leading-relaxed max-w-3xl mt-6">{profileUser.bio || "No bio provided."}</p>
+            <p className="text-md text-zinc-500 font-serif italic leading-relaxed max-w-3xl mt-6 text-center md:text-left">{profileUser.bio || "No bio provided."}</p>
           </div>
         </section>
-        <div className="grid grid-cols-12 gap-12">
-          <div className="col-span-8">
+        <div className="flex flex-col lg:grid lg:grid-cols-12 gap-12">
+          <div className="lg:col-span-8 order-2 lg:order-1">
             <Tabs defaultValue="posts" className="w-full border-none shadow-none ring-0">
-              <TabsList className="bg-transparent h-10 gap-8 border-b border-zinc-100 w-full justify-start rounded-none mb-8 px-0">
-                <TabsTrigger value="posts" className="rounded-none border-b-2 border-transparent data-[state=active]:border-zinc-900 data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 pb-2 font-bold uppercase text-[10px] tracking-widest text-zinc-400 transition-all">My Publications {profileData.stats?.totalPosts !== undefined && <span className="ml-2 text-zinc-500">({profileData.stats.totalPosts})</span>}</TabsTrigger>
-                <TabsTrigger value="activity" className="rounded-none border-b-2 border-transparent data-[state=active]:border-zinc-900 data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 pb-2 font-bold uppercase text-[10px] tracking-wide text-zinc-400 transition-all">Activity Log</TabsTrigger>
+              <TabsList className="bg-transparent h-10 gap-4 md:gap-8 border-b border-zinc-100 w-full justify-start rounded-none mb-8 px-0 overflow-x-auto overflow-y-hidden">
+                <TabsTrigger value="posts" className="rounded-none border-b-2 border-transparent data-[state=active]:border-zinc-900 data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 pb-2 font-bold uppercase text-[10px] tracking-widest text-zinc-400 transition-all whitespace-nowrap">My Publications {profileData.stats?.totalPosts !== undefined && <span className="ml-1 md:ml-2 text-zinc-500">({profileData.stats.totalPosts})</span>}</TabsTrigger>
+                <TabsTrigger value="activity" className="rounded-none border-b-2 border-transparent data-[state=active]:border-zinc-900 data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 pb-2 font-bold uppercase text-[10px] tracking-wide text-zinc-400 transition-all whitespace-nowrap">Activity Log</TabsTrigger>
               </TabsList>
               <TabsContent value="posts" className="space-y-12 border-none p-0 outline-none ring-0">
                 {isPostsPending ? <div className="flex justify-center py-12"><Loader /></div> : posts && posts.length > 0 ? <>{posts.map((post) => <ManageablePost key={post.id} post={post} isOwnProfile={isOwnProfile} />)}<div ref={loadMoreRef} className="flex justify-center py-8">{isFetchingNextPage && <Loader />}</div></> : <div className="py-12 text-center text-zinc-400"><p className="text-sm italic font-serif">No publications yet.</p></div>}
@@ -352,12 +352,12 @@ function ProfilePage() {
               </TabsContent>
             </Tabs>
           </div>
-          <div className="col-span-4 space-y-8">
-            <section className="bg-zinc-900 text-white p-8 space-y-8">
+          <div className="lg:col-span-4 space-y-8 order-1 lg:order-2">
+            <section className="bg-zinc-900 text-white p-6 md:p-8 space-y-8">
               <div className="space-y-6">
                 <div className="flex items-center justify-between border-b border-zinc-800 pb-4"><h3 className="text-sm font-bold uppercase tracking-wide text-zinc-500">Analytics_Private</h3><Lock size={12} className="text-zinc-600" /></div>
                 <div className="flex items-end justify-between">
-                  <div><p className="text-[9px] font-bold text-zinc-500 uppercase mb-1">Impact Score</p><p className="text-4xl font-serif italic">{profileData?.stats?.impactScore?.toLocaleString() || 0}</p></div>
+                  <div><p className="text-[9px] font-bold text-zinc-500 uppercase mb-1">Impact Score</p><p className="text-3xl md:text-4xl font-serif italic">{profileData?.stats?.impactScore?.toLocaleString() || 0}</p></div>
                   <div className="h-12 w-24 opacity-40"><MiniChart /></div>
                 </div>
               </div>
@@ -381,7 +381,6 @@ function ProfilePage() {
 
 function ManageablePost({ post, isOwnProfile }: { post: Post; isOwnProfile: boolean }) {
   const queryClient = useQueryClient();
-  const { data: user } = useUser();
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
   const deleteMutation = useMutation({
     mutationFn: async () => { await api.delete(`/posts/${post.id}`); },

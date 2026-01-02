@@ -22,7 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useUser, type Post } from "@/hooks/use-user";
+import { type Post } from "@/hooks/use-user";
 import { api } from "@/lib/api";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -91,7 +91,7 @@ export default function CreatePostDialog({
   const [files, setFiles] = React.useState<File[]>([]);
   const [fileError, setFileError] = React.useState<string | null>(null);
   const queryClient = useQueryClient();
-  const { data: user } = useUser();
+
 
   const {
     register,

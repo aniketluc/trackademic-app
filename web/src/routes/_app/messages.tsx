@@ -14,11 +14,14 @@ import {
   Send,
   ShieldCheck,
   CheckCheck,
+  ChevronLeft,
+  MessageSquare,
 } from "lucide-react";
 import { InlineLoader, Loader } from "@/components/loader";
 import { motion } from "motion/react";
 import { useEffect, useState, useRef } from "react";
 import type { User } from "@/hooks/use-user";
+import { cn } from "@/lib/utils";
 
 interface Conversation {
   id: number;
@@ -48,6 +51,7 @@ export const Route = createFileRoute("/_app/messages")({
 export default function MessagesPage() {
   const { data: currentUser } = useUser();
   const [selectedConversationId, setSelectedConversationId] = useState<number | null>(null);
+  const [showMobileChat, setShowMobileChat] = useState(false);
 
   useEffect(() => {
     document.title = "Messages | Trackademic";
@@ -89,14 +93,14 @@ export default function MessagesPage() {
     enabled: !!selectedConversationId,
   });
 
-  const selectedConversation = conversations?.find((c) => c.id === selectedConversationId) || conversations?.[0];
+  const selectedConversation = conversations?.find((c) => c.id === selectedConversationId);
 
   useEffect(() => {
     if (conversations && conversations.length > 0 && !selectedConversationId) {
-      const selectFirstConversation = () => {
+      // Only auto-select on desktop
+      if (window.innerWidth >= 768) {
         setSelectedConversationId(conversations[0].id);
-      };
-      selectFirstConversation();
+      }
     }
   }, [conversations, selectedConversationId]);
 
@@ -147,7 +151,6 @@ export default function MessagesPage() {
 
   const handleSendMessage = () => {
     if (messageInput.trim() && selectedConversation) {
-      // Send via Socket.IO ONLY
       const sent = sendSocketMessage(selectedConversation.user.id, messageInput.trim());
       if (sent) {
         setMessageInput("");
@@ -172,29 +175,34 @@ export default function MessagesPage() {
     setMessageInput(value);
     
     if (selectedConversation) {
-        // Start typing status if not already
         if (!isTyping && value.trim()) {
           setIsTyping(true);
           emitTyping(selectedConversation.user.id, true);
         }
 
-        // Clear existing timeout
         if (typingTimeoutRef.current) {
           clearTimeout(typingTimeoutRef.current);
         }
 
-        // Set new timeout to stop typing after 2 seconds of inactivity
         if (value.trim()) {
           typingTimeoutRef.current = setTimeout(() => {
             setIsTyping(false);
             emitTyping(selectedConversation.user.id, false);
           }, 2000);
         } else {
-            // If empty, stop immediately
             setIsTyping(false);
             emitTyping(selectedConversation.user.id, false);
         }
     }
+  };
+
+  const handleSelectConversation = (id: number) => {
+    setSelectedConversationId(id);
+    setShowMobileChat(true);
+  };
+
+  const handleBackToList = () => {
+    setShowMobileChat(false);
   };
 
   if (conversationsLoading) {
@@ -206,14 +214,17 @@ export default function MessagesPage() {
   }
 
   return (
-    <main className="h-[calc(100vh-3.6rem)] bg-background overflow-hidden flex flex-col font-sans">
-      <div className="max-w-7xl mx-auto w-full flex-1 flex overflow-hidden border-x border-border">
+    <main className="h-[calc(100vh-3.5rem)] bg-background overflow-hidden flex flex-col font-sans">
+      <div className="max-w-7xl mx-auto w-full flex-1 flex overflow-hidden border-x border-border relative">
         {/* LEFT: CONVERSATIONS LIST */}
-        <aside className="w-80 md:w-96 border-r border-border flex flex-col bg-white">
-          <div className="p-5 border-b border-border space-y-4">
+        <aside className={cn(
+          "w-full md:w-80 lg:w-96 border-r border-border flex flex-col bg-white transition-all duration-300",
+          showMobileChat ? "hidden md:flex" : "flex"
+        )}>
+          <div className="p-4 md:p-5 border-b border-border space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold tracking-tight text-foreground">
-                Messages
+              <h2 className="text-sm font-bold tracking-tight text-foreground uppercase">
+                Academic Discussions
               </h2>
               <Button size="icon" variant="ghost" className="size-8 rounded-full">
                 <Plus size={18} />
@@ -222,8 +233,8 @@ export default function MessagesPage() {
             <div className="relative group">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
               <Input
-                placeholder="Search conversations..."
-                className="w-full bg-secondary/50 border-none rounded-full py-2 pl-10 pr-4 text-sm focus:ring-1 focus:ring-primary/20 outline-none transition-all placeholder:text-muted-foreground/60"
+                placeholder="Search..."
+                className="w-full bg-secondary/50 border-none rounded-full py-2 pl-10 pr-4 text-xs focus:ring-1 focus:ring-primary/20 outline-none transition-all placeholder:text-muted-foreground/60 h-9"
               />
             </div>
           </div>
@@ -234,65 +245,76 @@ export default function MessagesPage() {
                 <ConversationThread
                   key={conversation.id}
                   conversation={conversation}
-                  isActive={selectedConversation?.id === conversation.id}
-                  onClick={() => setSelectedConversationId(conversation.id)}
+                  isActive={selectedConversationId === conversation.id}
+                  onClick={() => handleSelectConversation(conversation.id)}
                   currentUserId={currentUser?.id}
                   isOnline={isUserOnline(conversation.user.id)}
                 />
               ))
             ) : (
-              <div className="p-8 text-center text-zinc-400 italic text-sm">
-                No conversations yet. Connect with investigators to start messaging.
+              <div className="p-8 text-center text-zinc-400 italic text-sm font-serif">
+                No active archives found.
               </div>
             )}
           </div>
         </aside>
 
         {/* RIGHT: CONVERSATION VIEW */}
-        <section className="flex-1 flex flex-col bg-secondary/10">
+        <section className={cn(
+          "flex-1 flex flex-col bg-secondary/5 transition-all duration-300",
+          !showMobileChat ? "hidden md:flex" : "flex"
+        )}>
           {selectedConversation ? (
             <>
               {/* Active Conversation Header */}
-              <header className="h-16 border-b border-border px-6 flex items-center justify-between bg-white/80 backdrop-blur-md sticky top-0 z-10">
+              <header className="h-14 border-b border-border px-4 md:px-6 flex items-center justify-between bg-white/80 backdrop-blur-md sticky top-0 z-10">
                 <div className="flex items-center gap-3">
+                  <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    className="md:hidden -ml-2 text-muted-foreground"
+                    onClick={handleBackToList}
+                  >
+                    <ChevronLeft size={24} />
+                  </Button>
                   <UserAvatar
                     name={selectedConversation.user.name}
                     image={selectedConversation.user.image}
-                    className="size-9 border border-border"
-                    fallbackClassName="bg-primary/5 text-primary text-xs font-bold uppercase"
+                    className="size-8 md:size-9 border border-border"
+                    fallbackClassName="bg-primary/5 text-primary text-[10px] md:text-xs font-bold uppercase"
                   />
-                  <div>
+                  <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <h3 className="text-sm font-bold text-foreground leading-none">
+                      <h3 className="text-sm font-bold text-foreground leading-none truncate">
                         {selectedConversation.user.name}
                       </h3>
-                      <ShieldCheck size={14} className="text-primary" />
+                      <ShieldCheck size={14} className="text-primary shrink-0" />
                     </div>
                     <div className="flex items-center gap-1.5 mt-1">
                       {typingUser?.userId === selectedConversation.user.id && typingUser.isTyping ? (
-                          <span className="text-[10px] font-medium text-green-600 animate-pulse">
-                              Typing...
+                          <span className="text-[10px] font-medium text-green-600 animate-pulse uppercase tracking-tighter">
+                              Transmitting...
                           </span>
                       ) : (
                           <>
                              <div className={`size-1.5 rounded-full ${isUserOnline(selectedConversation.user.id) ? 'bg-emerald-500' : 'bg-zinc-300'}`} />
                              <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
-                               {isUserOnline(selectedConversation.user.id) ? 'Online' : 'Offline'}
+                               {isUserOnline(selectedConversation.user.id) ? 'Active' : 'Offline'}
                              </span>
                           </>
                       )}
                     </div>
                   </div>
                 </div>
-                <Button variant="ghost" size="icon" className="rounded-full">
+                <Button variant="ghost" size="icon" className="rounded-full shrink-0">
                   <MoreVertical size={18} className="text-muted-foreground" />
                 </Button>
               </header>
 
               {/* Message List */}
-              <div className="flex-1 overflow-y-auto p-6 space-y-6 flex flex-col">
+              <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 flex flex-col">
                 <div className="flex justify-center mb-4">
-                  <span className="text-[10px] font-bold text-muted-foreground/50 uppercase bg-secondary/50 px-3 py-1 rounded-full">
+                  <span className="text-[9px] font-bold text-muted-foreground/40 uppercase bg-secondary/40 px-3 py-1 rounded-full tracking-widest">
                     Academic Session: {new Date().toLocaleDateString()}
                   </span>
                 </div>
@@ -312,20 +334,20 @@ export default function MessagesPage() {
                     />
                   ))
                 ) : (
-                  <div className="text-center text-muted-foreground italic">
-                    No messages yet. Start the conversation!
+                  <div className="text-center text-muted-foreground italic text-xs font-serif">
+                    The discussion is currently empty.
                   </div>
                 )}
                 <div ref={messagesEndRef} />
               </div>
 
               {/* Message Input */}
-              <div className="p-4 bg-white border-t border-border">
-                <div className="max-w-3xl mx-auto flex items-end gap-2 bg-secondary/40 rounded-2xl p-2 pr-3">
+              <div className="p-3 md:p-4 bg-white border-t border-border">
+                <div className="max-w-3xl mx-auto flex items-end gap-2 bg-secondary/40 rounded-2xl p-1.5 md:p-2 pr-2 md:pr-3">
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="rounded-full text-muted-foreground shrink-0"
+                    className="rounded-full text-muted-foreground shrink-0 hidden sm:flex"
                   >
                     <Paperclip size={20} />
                   </Button>
@@ -333,7 +355,7 @@ export default function MessagesPage() {
                     value={messageInput}
                     onChange={handleInputChange}
                     onKeyPress={handleKeyPress}
-                    placeholder={typingUser?.isTyping ? "User is typing..." : "Type a message..."}
+                    placeholder={typingUser?.isTyping ? "Transmitting..." : "Compose record..."}
                     className="flex-1 bg-transparent focus-visible:border-none focus-visible:ring-0 outline-none shadow-none border-none focus:ring-0 resize-none text-sm py-2 px-2 min-h-[40px] max-h-[150px] placeholder:text-muted-foreground/60"
                   />
                   <motion.button
@@ -348,8 +370,11 @@ export default function MessagesPage() {
               </div>
             </>
           ) : (
-            <div className="flex-1 flex items-center justify-center text-zinc-400 italic">
-              Select a conversation to start messaging.
+            <div className="flex-1 flex flex-col items-center justify-center text-zinc-400 p-8 text-center">
+              <div className="size-16 rounded-full bg-secondary/30 flex items-center justify-center mb-4">
+                <MessageSquare size={32} className="text-zinc-300" />
+              </div>
+              <p className="text-sm font-serif italic">Select a peer to begin correspondence.</p>
             </div>
           )}
         </section>
@@ -372,15 +397,16 @@ function ConversationThread({ conversation, isActive, onClick, currentUserId, is
   return (
     <button
       onClick={onClick}
-      className={`w-full p-4 flex gap-3 text-left transition-all border-b border-border/40 ${
+      className={cn(
+        "w-full p-4 flex gap-3 text-left transition-all border-b border-border/40",
         isActive ? "bg-primary/5" : "bg-transparent hover:bg-secondary/30"
-      }`}
+      )}
     >
       <div className="relative shrink-0">
         <UserAvatar
           name={conversation.user.name}
           image={conversation.user.image}
-          className="size-12 border border-border/50 shadow-sm"
+          className="size-11 md:size-12 border border-border/50 shadow-sm"
           fallbackClassName="bg-white font-serif italic text-sm"
         />
         {isOnline && (
@@ -389,34 +415,34 @@ function ConversationThread({ conversation, isActive, onClick, currentUserId, is
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex justify-between items-baseline mb-1">
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 min-w-0">
             <span
-              className={`text-sm tracking-tight truncate ${
-                isActive
-                  ? "font-bold text-foreground"
-                  : "font-semibold text-muted-foreground group-hover:text-foreground"
-              }`}
+              className={cn(
+                "text-sm tracking-tight truncate",
+                isActive ? "font-bold text-foreground" : "font-semibold text-muted-foreground"
+              )}
             >
               {conversation.user.name}
             </span>
-            <ShieldCheck size={12} className="text-primary" />
+            <ShieldCheck size={12} className="text-primary shrink-0" />
           </div>
-          <span className="text-[10px] font-medium text-muted-foreground/60">
+          <span className="text-[10px] font-medium text-muted-foreground/60 whitespace-nowrap ml-2">
             {conversation.lastMessage
               ? new Date(conversation.lastMessage.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
               : ""}
           </span>
         </div>
         <p
-          className={`text-xs truncate leading-snug ${
+          className={cn(
+            "text-xs truncate leading-snug",
             isActive ? "text-foreground font-medium" : "text-muted-foreground"
-          }`}
+          )}
         >
           {conversation.lastMessage
             ? conversation.lastMessage.senderId === currentUserId
               ? `You: ${conversation.lastMessage.content}`
               : conversation.lastMessage.content
-            : "No messages yet"}
+            : "No records found."}
         </p>
       </div>
     </button>
@@ -435,31 +461,30 @@ function MessageBubble({ content, time, isOwn, isRead }: MessageBubbleProps) {
     <motion.div
       initial={{ opacity: 0, y: 5 }}
       animate={{ opacity: 1, y: 0 }}
-      className={`flex ${isOwn ? "justify-end" : "justify-start"}`}
+      className={cn("flex", isOwn ? "justify-end" : "justify-start")}
     >
       <div
-        className={`max-w-[80%] md:max-w-[60%] flex flex-col ${
+        className={cn(
+          "max-w-[85%] md:max-w-[70%] flex flex-col",
           isOwn ? "items-end" : "items-start"
-        }`}
+        )}
       >
         <div
-          className={`
-          px-4 py-2.5 text-sm leading-relaxed
-          ${
+          className={cn(
+            "px-4 py-2.5 text-sm leading-relaxed shadow-sm",
             isOwn
-              ? "bg-primary text-white rounded-2xl rounded-tr-none shadow-sm shadow-primary/10"
-              : "bg-white text-foreground border border-border rounded-2xl rounded-tl-none shadow-sm"
-          }
-        `}
+              ? "bg-primary text-white rounded-2xl rounded-tr-none"
+              : "bg-white text-foreground border border-border rounded-2xl rounded-tl-none"
+          )}
         >
           {content}
         </div>
-        <div className="flex items-center gap-1 mt-1.5 select-none">
-            <span className="text-[10px] font-bold text-muted-foreground/40 uppercase tracking-tighter">
+        <div className="flex items-center gap-1 mt-1.5 select-none opacity-60">
+            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-tighter">
                 {time}
             </span>
             {isOwn && (
-                <CheckCheck size={14} className={isRead ? "text-blue-500" : "text-muted-foreground/30"} />
+                <CheckCheck size={14} className={isRead ? "text-blue-500" : "text-muted-foreground"} />
             )}
         </div>
       </div>

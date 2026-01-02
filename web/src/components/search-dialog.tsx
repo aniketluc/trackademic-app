@@ -59,11 +59,6 @@ export function SearchDialog({
     enabled: !!debouncedQuery,
   });
 
-  const handleSelect = (path: string) => {
-    navigate({ to: path });
-    onOpenChange(false);
-  };
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[600px] p-0 gap-0 overflow-hidden top-[20%] translate-y-0">
