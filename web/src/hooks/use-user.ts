@@ -57,6 +57,7 @@ export interface Post {
   visibility: "public" | "private";
   verificationStatus: "pending" | "verified" | "rejected";
   verifiedBy: "admin" | "ai" | null;
+  rejectionReason?: string | null;
   isDeleted: boolean;
   createdAt: string;
   updatedAt: string;

@@ -43,6 +43,7 @@ export const postsTable = pgTable("posts", {
 
   verifiedBy: varchar("verified_by", { length: 255 }), // admin username or id
   verifiedAt: timestamp("verified_at"),
+  rejectionReason: text("rejection_reason"),
   isDeleted: boolean("is_deleted").default(false).notNull(),
 
   createdAt: timestamp("created_at").defaultNow().notNull(),

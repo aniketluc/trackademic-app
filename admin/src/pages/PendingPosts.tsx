@@ -27,11 +27,15 @@ export default function PendingPosts() {
   const theme = useTheme();
   const queryClient = useQueryClient();
   const [reviewPostId, setReviewPostId] = React.useState<number | null>(null);
+  const [paginationModel, setPaginationModel] = React.useState({
+    page: 0,
+    pageSize: 10,
+  });
   
-  const { data: posts, isLoading } = useQuery<PendingPost[]>({
-    queryKey: ['admin', 'posts', 'pending'],
+  const { data, isLoading } = useQuery<{ data: PendingPost[], total: number }>({
+    queryKey: ['admin', 'posts', 'pending', paginationModel.page, paginationModel.pageSize],
     queryFn: async () => {
-      const response = await api.get('/api/admin/posts-pending-only');
+      const response = await api.get(`/api/admin/posts-pending-only?page=${paginationModel.page + 1}&limit=${paginationModel.pageSize}`);
       return response.data;
     },
   });
@@ -48,8 +52,8 @@ export default function PendingPosts() {
   });
 
   const rejectMutation = useMutation({
-    mutationFn: async (postId: number) => {
-      await api.post(`/api/admin/posts/${postId}/reject`, { reason: 'Policy violation' });
+    mutationFn: async ({ postId, reason }: { postId: number; reason?: string }) => {
+      await api.post(`/api/admin/posts/${postId}/reject`, { reason });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'posts', 'pending'] });
@@ -63,8 +67,9 @@ export default function PendingPosts() {
       field: 'serialNo', 
       headerName: 'Sr No', 
       width: 70,
-      renderCell: (params) => params.api.getAllRowIds().indexOf(params.id) + 1
+      renderCell: (params) => (paginationModel.page * paginationModel.pageSize) + params.api.getAllRowIds().indexOf(params.id) + 1
     },
+    // ... (rest of columns)
     { field: 'title', headerName: 'Title', flex: 1.5, minWidth: 250 },
     { 
       field: 'type', 
@@ -144,15 +149,26 @@ export default function PendingPosts() {
               },
             }}>
               <DataGrid<PendingPost>
-                rows={posts || []}
-                columns={columns}
+                rows={data?.data || []}
+                rowCount={data?.total || 0}
                 loading={isLoading}
                 pageSizeOptions={[10, 25, 50]}
-                initialState={{
-                  pagination: { paginationModel: { pageSize: 10 } },
-                }}
+                paginationModel={paginationModel}
+                paginationMode="server"
+                onPaginationModelChange={setPaginationModel}
+                columns={columns}
                 disableRowSelectionOnClick
                 rowHeight={60}
+                slotProps={{
+                  pagination: {
+                    labelDisplayedRows: ({ from, to, count }: { from: number; to: number; count: number }) => {
+                      if (count <= paginationModel.pageSize) {
+                        return `${count} pending posts`;
+                      }
+                      return `${from}–${to} of ${count} pending posts`;
+                    },
+                  },
+                }}
                 sx={{
                   border: 'none',
                   '.MuiDataGrid-footerContainer': {
@@ -171,7 +187,7 @@ export default function PendingPosts() {
         open={!!reviewPostId} 
         onClose={() => setReviewPostId(null)}
         onApprove={(id) => approveMutation.mutate(id)}
-        onReject={(id) => rejectMutation.mutate(id)}
+        onReject={(id, reason) => rejectMutation.mutate({ postId: id, reason })}
       />
     </DashboardLayout>
   );

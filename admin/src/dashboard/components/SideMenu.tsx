@@ -44,21 +44,17 @@ export default function SideMenu() {
           gap: 1.5
         }}
       >
-        <Box sx={{ 
-            width: 36, 
-            height: 36, 
-            borderRadius: 1.5, 
-            bgcolor: (theme) => theme.palette.mode === 'dark' ? 'white' : '#18181b',
-            display: 'flex', 
-            alignItems: 'center', 
-            justifyContent: 'center',
-            color: (theme) => theme.palette.mode === 'dark' ? 'black' : 'white',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-        }}>
-            <Typography sx={{ fontFamily: 'serif', fontSize: '1.25rem', fontStyle: 'italic', lineHeight: 1 }}>
-                Σ
-            </Typography>
-        </Box>
+        <Box 
+            component="img"
+            src="/trackademic-logo.svg"
+            alt="Trackademic"
+            sx={{ 
+                width: 36, 
+                height: 36, 
+                borderRadius: '6px',
+                filter: 'drop-shadow(0 4px 6px rgba(0,0,0,0.1))'
+            }}
+        />
         <Typography variant="h6" sx={{ fontWeight: 800, letterSpacing: '-0.5px', color: 'text.primary' }}>
             Trackademic
         </Typography>

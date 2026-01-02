@@ -23,8 +23,14 @@ import ExcelJS from 'exceljs';
 
 export const exportSystemData = async (_: Request, res: Response) => {
   try {
-    const users = await getAllUsers();
-    const posts = await getAllPosts();
+    // Fetch all data (no pagination params)
+    const usersResult = await getAllUsers();
+    const postsResult = await getAllPosts();
+    
+    // Check if result is array or object with data property
+    const users = Array.isArray(usersResult) ? usersResult : usersResult.data;
+    const posts = Array.isArray(postsResult) ? postsResult : postsResult.data;
+    
     const events = await getAllEventsAdmin();
 
     const workbook = new ExcelJS.Workbook();
@@ -131,14 +137,18 @@ export const getStats = async (_: Request, res: Response) => {
   res.json(stats);
 };
 
-export const listAllUsers = async (_: Request, res: Response) => {
-  const users = await getAllUsers();
+export const listAllUsers = async (req: Request, res: Response) => {
+  const page = parseInt(req.query.page as string) || 1;
+  const limit = parseInt(req.query.limit as string) || 10;
+  const users = await getAllUsers(page, limit);
   res.json(users);
 };
 
 export const listUserPosts = async (req: Request, res: Response) => {
   const userId = Number(req.params.userId);
-  const posts = await getUserPosts(userId);
+  const page = parseInt(req.query.page as string) || 1;
+  const limit = parseInt(req.query.limit as string) || 10;
+  const posts = await getUserPosts(userId, page, limit);
   res.json(posts);
 };
 
@@ -169,14 +179,18 @@ export const changeUserAvatar = async (req: Request, res: Response) => {
   res.json(user);
 };
 
-export const listAllPosts = async (_: Request, res: Response) => {
-  const posts = await getAllPosts();
+export const listAllPosts = async (req: Request, res: Response) => {
+  const page = parseInt(req.query.page as string) || 1;
+  const limit = parseInt(req.query.limit as string) || 10;
+  const posts = await getAllPosts(page, limit);
   res.json(posts);
 };
 
-export const listPendingPosts = async (_: Request, res: Response) => {
+export const listPendingPosts = async (req: Request, res: Response) => {
   console.log("[ADMIN] Fetching pending posts...");
-  const posts = await getPendingPosts();
+  const page = parseInt(req.query.page as string) || 1;
+  const limit = parseInt(req.query.limit as string) || 10;
+  const posts = await getPendingPosts(page, limit);
   res.json(posts);
 };
 

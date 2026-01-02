@@ -79,6 +79,8 @@ export default function NotificationMenu() {
         break;
       case "post_like":
       case "post_comment":
+      case "post_verified":
+      case "post_rejected":
         if (n.referenceId) {
           navigate({ 
             to: "/post/$postId", 

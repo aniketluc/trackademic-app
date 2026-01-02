@@ -3,6 +3,7 @@ import { db } from "../../db/index.js";
 import { postsTable } from "../../db/schema/posts.js";
 import { usersTable } from "../../db/schema/users.js";
 import { eventsTable } from "../../db/schema/events.js";
+import { notificationsTable } from "../../db/schema/notifications.js";
 import { signUrl } from "../../utils/s3.js";
 import { generatePlatformInsights } from "../../utils/ai.service.js";
 
@@ -102,25 +103,24 @@ export const getDashboardStats = async () => {
 };
 
 /* Pending posts */
-export const getPendingPosts = async () => {
+export const getPendingPosts = async (page?: number, limit?: number) => {
   // First, let's see all posts to debug
-  const allPosts = await db.query.postsTable.findMany({
-    columns: {
-      id: true,
-      title: true,
-      verificationStatus: true,
-      isDeleted: true,
-      createdAt: true
-    }
-  });
+  // ... (keeping debug logs if needed, or removing them to clean up)
   
-  console.log(`[DEBUG] All posts in database:`);
-  allPosts.forEach(post => {
-    console.log(`[DEBUG] Post ID: ${post.id}, Title: ${post.title}, Status: ${post.verificationStatus}, Deleted: ${post.isDeleted}`);
-  });
+  const whereClause = (posts: any, { and, eq }: any) => and(eq(posts.verificationStatus, "pending"), eq(posts.isDeleted, false));
+
+  // Get total count
+  // Ideally use a lighter query for count, but for now fetching all IDs is okay or use select count
+  // Using db.select for count is better
+  const [countResult] = await db
+    .select({ count: count() })
+    .from(postsTable)
+    .where(and(eq(postsTable.verificationStatus, "pending"), eq(postsTable.isDeleted, false)));
   
-  const posts = await db.query.postsTable.findMany({
-    where: (posts, { and, eq }) => and(eq(posts.verificationStatus, "pending"), eq(posts.isDeleted, false)),
+  const total = Number(countResult?.count || 0);
+
+  const queryOptions: any = {
+    where: whereClause,
     with: {
       author: {
         columns: {
@@ -130,15 +130,17 @@ export const getPendingPosts = async () => {
         }
       }
     },
-    orderBy: (posts, { desc }) => [desc(posts.createdAt)]
-  });
+    orderBy: (posts: any, { desc }: any) => [desc(posts.createdAt)]
+  };
+
+  if (page && limit) {
+    queryOptions.limit = limit;
+    queryOptions.offset = (page - 1) * limit;
+  }
   
-  console.log(`[PENDING POSTS] Found ${posts.length} pending posts`);
-  posts.forEach(post => {
-    console.log(`[PENDING POST] ID: ${post.id}, Status: ${post.verificationStatus}, Deleted: ${post.isDeleted}`);
-  });
+  const posts = await db.query.postsTable.findMany(queryOptions);
   
-  return posts;
+  return { data: posts, total };
 };
 
 /* Single post with files */
@@ -167,15 +169,19 @@ export const verifyPost = async (postId: number) => {
       verifiedAt: new Date(),
       updatedAt: new Date(),
     })
-    .where(
-      and(
-        eq(postsTable.id, postId),
-        eq(postsTable.verificationStatus, "pending")
-      )
-    )
+    .where(eq(postsTable.id, postId))
     .returning();
 
   if (!post) throw new Error("Verification failed");
+
+  // Create notification for author
+  await db.insert(notificationsTable).values({
+    recipientId: post.authorId,
+    type: "post_verified",
+    referenceId: post.id,
+    content: `Your post "${post.title}" has been verified!`,
+    isRead: false,
+  });
 
   return post;
 };
@@ -188,19 +194,22 @@ export const rejectPost = async (postId: number, reason?: string) => {
       verificationStatus: "rejected",
       verifiedBy: "admin",
       verifiedAt: new Date(),
+      rejectionReason: reason,
       updatedAt: new Date(),
     })
-    .where(
-      and(
-        eq(postsTable.id, postId),
-        eq(postsTable.verificationStatus, "pending")
-      )
-    )
+    .where(eq(postsTable.id, postId))
     .returning();
 
   if (!post) throw new Error("Rejection failed");
 
-  // optional: store reason later in moderation_logs table
+  // Create notification for author
+  await db.insert(notificationsTable).values({
+    recipientId: post.authorId,
+    type: "post_rejected",
+    referenceId: post.id,
+    content: `Your post "${post.title}" has been rejected.${reason ? ` Reason: ${reason}` : ""}`,
+    isRead: false,
+  });
 
   return post;
 };
@@ -216,8 +225,12 @@ export const removeUser = async (userId: number) => {
   return user;
 };
 
-export const getAllUsers = async () => {
-  const users = await db
+export const getAllUsers = async (page?: number, limit?: number) => {
+  // Count total users
+  const [countResult] = await db.select({ count: count() }).from(usersTable);
+  const total = Number(countResult?.count || 0);
+
+  let query = db
     .select({
       id: usersTable.id,
       username: usersTable.username,
@@ -230,10 +243,17 @@ export const getAllUsers = async () => {
       image: usersTable.image,
     })
     .from(usersTable)
-    .orderBy(desc(usersTable.createdAt));
+    .orderBy(desc(usersTable.createdAt))
+    .$dynamic();
+
+  if (page && limit) {
+    query = query.limit(limit).offset((page - 1) * limit);
+  }
+
+  const users = await query;
 
   // Sign avatars
-  return Promise.all(
+  const signedUsers = await Promise.all(
     users.map(async (user) => {
       if (user.image) {
         user.image = await signUrl(user.image);
@@ -241,12 +261,22 @@ export const getAllUsers = async () => {
       return user;
     })
   );
+
+  return { data: signedUsers, total };
 };
 
 /* All posts management */
-export const getAllPosts = async () => {
-  return db.query.postsTable.findMany({
-    where: (posts, { eq }) => eq(posts.isDeleted, false),
+export const getAllPosts = async (page?: number, limit?: number) => {
+  const whereClause = (posts: any, { eq }: any) => eq(posts.isDeleted, false);
+
+  const [countResult] = await db
+    .select({ count: count() })
+    .from(postsTable)
+    .where(eq(postsTable.isDeleted, false));
+  const total = Number(countResult?.count || 0);
+
+  const queryOptions: any = {
+    where: whereClause,
     with: {
       author: {
         columns: {
@@ -256,14 +286,31 @@ export const getAllPosts = async () => {
         }
       }
     },
-    orderBy: (posts, { desc }) => [desc(posts.createdAt)]
-  });
+    orderBy: (posts: any, { desc }: any) => [desc(posts.createdAt)]
+  };
+
+  if (page && limit) {
+    queryOptions.limit = limit;
+    queryOptions.offset = (page - 1) * limit;
+  }
+
+  const posts = await db.query.postsTable.findMany(queryOptions);
+
+  return { data: posts, total };
 };
 
 /* User-specific posts */
-export const getUserPosts = async (userId: number) => {
-  return db.query.postsTable.findMany({
-    where: (posts, { and, eq }) => and(eq(posts.authorId, userId), eq(posts.isDeleted, false)),
+export const getUserPosts = async (userId: number, page?: number, limit?: number) => {
+  const whereClause = (posts: any, { and, eq }: any) => and(eq(posts.authorId, userId), eq(posts.isDeleted, false));
+
+  const [countResult] = await db
+    .select({ count: count() })
+    .from(postsTable)
+    .where(and(eq(postsTable.authorId, userId), eq(postsTable.isDeleted, false)));
+  const total = Number(countResult?.count || 0);
+
+  const queryOptions: any = {
+    where: whereClause,
     with: {
       author: {
         columns: {
@@ -273,8 +320,17 @@ export const getUserPosts = async (userId: number) => {
         }
       }
     },
-    orderBy: (posts, { desc }) => [desc(posts.createdAt)]
-  });
+    orderBy: (posts: any, { desc }: any) => [desc(posts.createdAt)]
+  };
+
+  if (page && limit) {
+    queryOptions.limit = limit;
+    queryOptions.offset = (page - 1) * limit;
+  }
+
+  const posts = await db.query.postsTable.findMany(queryOptions);
+
+  return { data: posts, total };
 };
 
 /* Delete post */

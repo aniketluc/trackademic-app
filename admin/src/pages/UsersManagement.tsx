@@ -127,13 +127,17 @@ export default function UsersManagement() {
   const queryClient = useQueryClient();
   const [snackbar, setSnackbar] = React.useState<{ children: string; severity: 'success' | 'error' } | null>(null);
   const [viewPostsUser, setViewPostsUser] = React.useState<{ id: number; name: string } | null>(null);
+  const [paginationModel, setPaginationModel] = React.useState({
+    page: 0,
+    pageSize: 10,
+  });
 
   const handleCloseSnackbar = () => setSnackbar(null);
 
-  const { data: users, isLoading } = useQuery<User[]>({
-    queryKey: ['admin', 'users'],
+  const { data, isLoading } = useQuery<{ data: User[], total: number }>({
+    queryKey: ['admin', 'users', paginationModel.page, paginationModel.pageSize],
     queryFn: async () => {
-      const response = await api.get('/api/admin/users');
+      const response = await api.get(`/api/admin/users?page=${paginationModel.page + 1}&limit=${paginationModel.pageSize}`);
       return response.data;
     },
   });
@@ -176,8 +180,9 @@ export default function UsersManagement() {
       field: 'serialNo', 
       headerName: 'Sr No', 
       width: 70,
-      renderCell: (params) => params.api.getAllRowIds().indexOf(params.id) + 1
+      renderCell: (params) => (paginationModel.page * paginationModel.pageSize) + params.api.getAllRowIds().indexOf(params.id) + 1
     },
+    // ... (rest of columns)
     {
       field: 'user',
       headerName: 'User',
@@ -354,13 +359,15 @@ export default function UsersManagement() {
               }
             }}>
               <DataGrid<User>
-                rows={users || []}
-                columns={columns}
+                rows={data?.data || []}
+                rowCount={data?.total || 0}
                 loading={isLoading}
                 pageSizeOptions={[10, 25, 50]}
-                initialState={{
-                  pagination: { paginationModel: { pageSize: 10 } },
-                }}
+                paginationModel={paginationModel}
+                paginationMode="server"
+                onPaginationModelChange={setPaginationModel}
+                columns={columns}
+                // ... (rest of props)
                 isCellEditable={(params: GridCellParams<User>) => {
                   return params.row.role !== 'admin';
                 }}

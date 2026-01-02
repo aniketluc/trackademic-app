@@ -49,12 +49,14 @@ function getTrustScoreColor(score: number) {
   return "error";
 }
 
+import { TextField } from "@mui/material";
+
 interface ReviewDialogProps {
   postId: number | null;
   open: boolean;
   onClose: () => void;
   onApprove?: (id: number) => void;
-  onReject?: (id: number) => void;
+  onReject?: (id: number, reason?: string) => void;
 }
 
 export default function ReviewDialog({
@@ -66,6 +68,8 @@ export default function ReviewDialog({
 }: ReviewDialogProps) {
   const theme = useTheme();
   const [isRefreshing, setIsRefreshing] = React.useState(false);
+  const [rejectDialogOpen, setRejectDialogOpen] = React.useState(false);
+  const [rejectReason, setRejectReason] = React.useState("");
 
   const { data, isLoading, refetch } = useQuery({
     queryKey: ["admin", "posts", postId, "analyze"],
@@ -85,6 +89,15 @@ export default function ReviewDialog({
   const handleRefresh = () => {
     setIsRefreshing(true);
     refetch();
+  };
+
+  const handleRejectConfirm = () => {
+    if (postId && onReject) {
+        onReject(postId, rejectReason);
+    }
+    setRejectDialogOpen(false);
+    setRejectReason("");
+    onClose();
   };
 
   const insights = data?.insights;
@@ -553,10 +566,7 @@ export default function ReviewDialog({
             variant="contained"
             color="error"
             size="small"
-            onClick={() => {
-              if (postId) onReject(postId);
-              onClose();
-            }}
+            onClick={() => setRejectDialogOpen(true)}
             sx={{
               fontWeight: 600,
               boxShadow: "none",
@@ -587,6 +597,63 @@ export default function ReviewDialog({
           </Button>
         )}
       </DialogActions>
+
+      {/* Rejection Reason Dialog */}
+      <MuiDialog
+        open={rejectDialogOpen}
+        onClose={() => setRejectDialogOpen(false)}
+        maxWidth="sm"
+        fullWidth
+        PaperProps={{
+            variant: "outlined",
+            sx: { 
+              borderRadius: 2,
+              backgroundImage: "none",
+            }
+        }}
+      >
+        <DialogTitle sx={{ borderBottom: 1, borderColor: 'divider', fontWeight: 600 }}>
+          Reject Post
+        </DialogTitle>
+        <DialogContent sx={{ mt: 2 }}>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                Please provide a reason for rejecting this post. This will be visible to the author.
+            </Typography>
+            <TextField
+                autoFocus
+                margin="dense"
+                id="reason"
+                type="text"
+                fullWidth
+                multiline
+                minRows={6}
+                size="small"
+                variant="outlined"
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                placeholder="Enter rejection reason..."
+                sx={{
+                  "& .MuiInputBase-root": {
+                    height: "auto",
+                    p: 1.5,
+                    borderRadius: 1,
+                  },
+                  "& .MuiInputBase-input": { p: 0 },
+                }}
+            />
+        </DialogContent>
+        <DialogActions sx={{ p: 2, borderTop: 1, borderColor: 'divider' }}>
+            <Button onClick={() => setRejectDialogOpen(false)} sx={{ fontWeight: 600 }}>Cancel</Button>
+            <Button 
+                onClick={handleRejectConfirm} 
+                variant="contained" 
+                color="error"
+                sx={{ fontWeight: 600, boxShadow: 'none' }}
+            >
+                Confirm Rejection
+            </Button>
+        </DialogActions>
+      </MuiDialog>
     </MuiDialog>
   );
 }

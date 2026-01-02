@@ -46,9 +46,11 @@ const NavHeader = () => {
       <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
         {/* Left: Logo and Search */}
         <div className="flex gap-2 items-center flex-1">
-          <div className="size-9 bg-zinc-900 flex items-center justify-center rounded-md shadow-sm">
-            <span className="text-white font-serif text-xl italic">Σ</span>
-          </div>
+          <img 
+            src="/trackademic-logo.svg" 
+            alt="Trackademic" 
+            className="size-9 rounded-md drop-shadow-md"
+          />
 
           <div 
             className="hidden md:block w-full max-w-70 cursor-pointer"

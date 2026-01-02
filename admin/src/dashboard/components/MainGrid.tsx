@@ -12,7 +12,6 @@ import { Card, CardContent, Avatar } from '@mui/material';
 import { useTheme, alpha } from '@mui/material/styles';
 import PsychologyIcon from '@mui/icons-material/Psychology';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
-import * as React from 'react';
 import { DataGrid, type GridColDef } from '@mui/x-data-grid';
 import Button from '@mui/material/Button';
 

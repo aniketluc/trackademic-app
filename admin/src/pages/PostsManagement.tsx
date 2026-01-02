@@ -1,4 +1,4 @@
-import { alpha } from '@mui/material/styles';
+import { alpha, useTheme } from '@mui/material/styles';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -17,6 +17,7 @@ import Select, { type SelectChangeEvent } from '@mui/material/Select';
 import ScienceIcon from '@mui/icons-material/Science';
 import DashboardLayout from '../dashboard/DashboardLayout';
 import ReviewDialog from '../dashboard/components/ReviewDialog';
+import { Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, TextField, Button } from '@mui/material';
 
 interface Post {
   id: number;
@@ -40,16 +41,51 @@ const statusColors: Record<string, any> = {
 };
 
 export default function PostsManagement() {
+  const theme = useTheme();
   const queryClient = useQueryClient();
   const [snackbar, setSnackbar] = React.useState<{ children: string; severity: 'success' | 'error' } | null>(null);
   const [analysisPostId, setAnalysisPostId] = React.useState<number | null>(null);
+  const [paginationModel, setPaginationModel] = React.useState({
+    page: 0,
+    pageSize: 10,
+  });
+  
+  // Rejection Dialog State
+  const [rejectDialogOpen, setRejectDialogOpen] = React.useState(false);
+  const [rejectPostId, setRejectPostId] = React.useState<number | null>(null);
+  const [rejectReason, setRejectReason] = React.useState("");
 
   const handleCloseSnackbar = () => setSnackbar(null);
+
+  // ... (mutations remain same)
+
+  const approveMutation = useMutation({
+    mutationFn: async (postId: number) => {
+      await api.post(`/api/admin/posts/${postId}/approve`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'posts'] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'stats'] });
+      setSnackbar({ children: 'Post approved successfully', severity: 'success' });
+    },
+  });
+
+  const rejectMutation = useMutation({
+    mutationFn: async ({ postId, reason }: { postId: number; reason?: string }) => {
+      await api.post(`/api/admin/posts/${postId}/reject`, { reason });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'posts'] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'stats'] });
+      setSnackbar({ children: 'Post rejected successfully', severity: 'success' });
+      handleCloseRejectDialog();
+    },
+  });
   
-  const { data: posts, isLoading } = useQuery<Post[]>({
-    queryKey: ['admin', 'posts'],
+  const { data, isLoading } = useQuery<{ data: Post[], total: number }>({
+    queryKey: ['admin', 'posts', paginationModel.page, paginationModel.pageSize],
     queryFn: async () => {
-      const response = await api.get('/api/admin/posts');
+      const response = await api.get(`/api/admin/posts?page=${paginationModel.page + 1}&limit=${paginationModel.pageSize}`);
       return response.data;
     },
   });
@@ -65,19 +101,38 @@ export default function PostsManagement() {
     },
   });
 
+  // ... (handlers remain same)
+
+  const handleCloseRejectDialog = () => {
+    setRejectDialogOpen(false);
+    setRejectPostId(null);
+    setRejectReason("");
+  };
+
+  const handleConfirmReject = () => {
+    if (rejectPostId) {
+      rejectMutation.mutate({ postId: rejectPostId, reason: rejectReason });
+    }
+  };
+
   const processRowUpdate = React.useCallback(
     async (newRow: GridRowModel<Post>, oldRow: GridRowModel<Post>) => {
       try {
         if (newRow.verificationStatus !== oldRow.verificationStatus) {
           if (newRow.verificationStatus === 'verified') {
             await api.post(`/api/admin/posts/${newRow.id}/approve`);
+            setSnackbar({ children: 'Post updated successfully', severity: 'success' });
+            queryClient.invalidateQueries({ queryKey: ['admin', 'posts'] });
+            queryClient.invalidateQueries({ queryKey: ['admin', 'stats'] });
+            return newRow;
           } else if (newRow.verificationStatus === 'rejected') {
-            await api.post(`/api/admin/posts/${newRow.id}/reject`, { reason: 'Status changed by admin' });
+            // Intercept rejection to show dialog
+            setRejectPostId(newRow.id);
+            setRejectDialogOpen(true);
+            // Return oldRow to prevent immediate update in grid, wait for dialog confirmation
+            return oldRow;
           }
         }
-        setSnackbar({ children: 'Post updated successfully', severity: 'success' });
-        queryClient.invalidateQueries({ queryKey: ['admin', 'posts'] });
-        queryClient.invalidateQueries({ queryKey: ['admin', 'stats'] });
         return newRow;
       } catch (error: any) {
         setSnackbar({ children: error.response?.data?.message || 'Failed to update post', severity: 'error' });
@@ -94,11 +149,7 @@ export default function PostsManagement() {
       width: 70,
       align: 'center',
       headerAlign: 'center',
-      renderCell: (params) => (
-        <Box sx={{ display: 'flex', alignItems: 'center', height: '100%', justifyContent: 'center' }}>
-            {params.api.getAllRowIds().indexOf(params.id) + 1}
-        </Box>
-      )
+      renderCell: (params) => (paginationModel.page * paginationModel.pageSize) + params.api.getAllRowIds().indexOf(params.id) + 1
     },
     { field: 'title', headerName: 'Title', flex: 1.5, minWidth: 250 },
     { 
@@ -208,9 +259,11 @@ export default function PostsManagement() {
     },
   ];
 
+  // ... (return JSX with DataGrid update)
   return (
     <DashboardLayout>
       <Box sx={{ width: '100%', maxWidth: { sm: '100%', md: '1700px' } }}>
+        {/* ... (header remains same) */}
         <Typography component="h2" variant="h4" sx={{ mb: 1, fontWeight: 600 }}>
           All Posts Management
         </Typography>
@@ -228,27 +281,108 @@ export default function PostsManagement() {
           },
         }}>
           <DataGrid<Post>
-            rows={posts || []}
-            columns={columns}
+            rows={data?.data || []}
+            rowCount={data?.total || 0}
             loading={isLoading}
             pageSizeOptions={[10, 25, 50]}
-            initialState={{
-              pagination: { paginationModel: { pageSize: 10 } },
-            }}
+            paginationModel={paginationModel}
+            paginationMode="server"
+            onPaginationModelChange={setPaginationModel}
+            columns={columns}
             processRowUpdate={processRowUpdate}
             onProcessRowUpdateError={(error) => {
               setSnackbar({ children: error.message, severity: 'error' });
             }}
             disableRowSelectionOnClick
             rowHeight={60}
+            slotProps={{
+              pagination: {
+                labelDisplayedRows: ({ from, to, count }: { from: number; to: number; count: number }) => {
+                  if (count <= paginationModel.pageSize) {
+                    return `${count} posts`;
+                  }
+                  return `${from}–${to} of ${count} posts`;
+                },
+              },
+            }}
+            sx={{
+              border: 'none',
+              '& .MuiDataGrid-cell--editable': {
+                cursor: 'pointer',
+                '&:hover': {
+                  backgroundColor: alpha(theme.palette.primary.main, 0.04),
+                },
+              },
+            }}
           />
         </Box>
       </Box>
+      {/* ... (dialogs remain same) */}
       <ReviewDialog 
         postId={analysisPostId} 
         open={!!analysisPostId} 
-        onClose={() => setAnalysisPostId(null)} 
+        onClose={() => setAnalysisPostId(null)}
+        onApprove={(id) => approveMutation.mutate(id)}
+        onReject={(id, reason) => rejectMutation.mutate({ postId: id, reason })}
       />
+      
+      {/* Rejection Reason Dialog */}
+      <Dialog 
+        open={rejectDialogOpen} 
+        onClose={handleCloseRejectDialog} 
+        maxWidth="sm" 
+        fullWidth
+        PaperProps={{
+          variant: "outlined",
+          sx: {
+            borderRadius: 2,
+            backgroundImage: "none",
+          },
+        }}
+      >
+        <DialogTitle sx={{ borderBottom: 1, borderColor: 'divider', fontWeight: 600 }}>
+          Reject Post
+        </DialogTitle>
+        <DialogContent sx={{ mt: 2 }}>
+          <DialogContentText sx={{ mb: 2 }}>
+            Please provide a reason for rejecting this post. This reason will be visible to the author.
+          </DialogContentText>
+          <TextField
+            autoFocus
+            margin="dense"
+            id="reason"
+            type="text"
+            fullWidth
+            multiline
+            minRows={6}
+            size="small"
+            variant="outlined"
+            value={rejectReason}
+            onChange={(e) => setRejectReason(e.target.value)}
+            placeholder="Enter rejection reason..."
+            sx={{
+              "& .MuiInputBase-root": {
+                height: "auto",
+                p: 1.5,
+                borderRadius: 1,
+              },
+              "& .MuiInputBase-input": { p: 0 },
+            }}
+          />
+        </DialogContent>
+        <DialogActions sx={{ p: 2, borderTop: 1, borderColor: 'divider' }}>
+          <Button onClick={handleCloseRejectDialog} sx={{ fontWeight: 600 }}>Cancel</Button>
+          <Button 
+            onClick={handleConfirmReject} 
+            variant="contained" 
+            color="error"
+            sx={{ fontWeight: 600, boxShadow: 'none' }}
+          >
+            Reject Post
+          </Button>
+        </DialogActions>
+      </Dialog>
+
       {snackbar && (
         <Snackbar
           open

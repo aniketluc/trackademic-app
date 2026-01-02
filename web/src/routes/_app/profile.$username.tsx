@@ -690,9 +690,19 @@ function ManageablePost({
         </div>
       )}
       {post.verificationStatus === "rejected" && (
-        <div className="flex items-center gap-2 text-sm text-red-600 mt-2">
-          <ShieldX size={16} />
-          <span>This publication has been rejected.</span>
+        <div className="space-y-2 mt-2">
+          <div className="flex items-center gap-2 text-sm text-red-600">
+            <ShieldX size={16} />
+            <span className="font-bold">This publication has been rejected.</span>
+          </div>
+          {post.rejectionReason && (
+            <div className="bg-red-50 border border-red-100 p-3 rounded-sm max-w-2xl">
+              <p className="text-xs text-red-800">
+                <span className="font-bold uppercase mr-2">Reason:</span>
+                {post.rejectionReason}
+              </p>
+            </div>
+          )}
         </div>
       )}
 

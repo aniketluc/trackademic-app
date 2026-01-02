@@ -2,6 +2,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { postFilesTable } from "../../db/schema/post-files.js";
 import { postsTable } from "../../db/schema/posts.js";
+import { notificationsTable } from "../../db/schema/notifications.js";
 import { postLikesTable } from "../../db/schema/post-likes.js";
 import { postSavesTable } from "../../db/schema/post-saves.js";
 import { postViewsTable } from "../../db/schema/post-views.js";
@@ -53,6 +54,24 @@ export const createPost = async (
         postId: post.id,
         fileUrl: file.location,
         fileType: getFileType(file.mimetype),
+      }))
+    );
+  }
+
+  // Notify Admins
+  const admins = await db.query.usersTable.findMany({
+    where: eq(usersTable.role, 'admin'),
+    columns: { id: true }
+  });
+
+  if (admins.length > 0) {
+    await db.insert(notificationsTable).values(
+      admins.map(admin => ({
+        recipientId: admin.id,
+        type: 'new_post_created',
+        referenceId: post.id,
+        content: `New post pending verification: "${post.title}"`,
+        isRead: false
       }))
     );
   }

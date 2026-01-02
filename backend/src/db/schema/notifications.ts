@@ -7,7 +7,10 @@ export const notificationTypeEnum = pgEnum("notification_type", [
   "connection_accepted",
   "new_message",
   "post_like",
-  "post_comment"
+  "post_comment",
+  "post_verified",
+  "post_rejected",
+  "new_post_created"
 ]);
 
 export const notificationsTable = pgTable("notifications", {

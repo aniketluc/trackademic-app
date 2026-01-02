@@ -18,7 +18,6 @@ import {
 } from '@mui/material';
 import Grid from '@mui/material/Grid';
 import { useTheme, alpha } from '@mui/material/styles';
-import { gray, brand } from '../shared-theme/themePrimitives';
 import DashboardLayout from '../dashboard/DashboardLayout';
 import { useAppSelector } from '../store/hooks';
 import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
@@ -69,7 +68,7 @@ export default function Settings() {
                                             <Button size="small" variant="outlined" sx={{ textTransform: 'none', fontWeight: 700 }}>Change Avatar</Button>
                                         </Stack>
                                     </Grid>
-                                    <Grid size={{ xs: 12, md: true }}>
+                                    <Grid size={{ xs: 12, md: "grow" }}>
                                         <Grid container spacing={2}>
                                             <Grid size={{ xs: 12, sm: 6 }}>
                                                 <Typography variant="caption" sx={{ fontWeight: 700, mb: 0.5, display: 'block', color: 'text.secondary' }}>FULL NAME</Typography>

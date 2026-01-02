@@ -41,13 +41,17 @@ export default function UserPosts() {
   const { userId } = useParams({ from: '/users/$userId/posts' });
   const queryClient = useQueryClient();
   const [snackbar, setSnackbar] = React.useState<{ children: string; severity: 'success' | 'error' } | null>(null);
+  const [paginationModel, setPaginationModel] = React.useState({
+    page: 0,
+    pageSize: 10,
+  });
 
   const handleCloseSnackbar = () => setSnackbar(null);
   
-  const { data: posts, isLoading } = useQuery<Post[]>({
-    queryKey: ['admin', 'users', userId, 'posts'],
+  const { data, isLoading } = useQuery<{ data: Post[], total: number }>({
+    queryKey: ['admin', 'users', userId, 'posts', paginationModel.page, paginationModel.pageSize],
     queryFn: async () => {
-      const response = await api.get(`/api/admin/users/${userId}/posts`);
+      const response = await api.get(`/api/admin/users/${userId}/posts?page=${paginationModel.page + 1}&limit=${paginationModel.pageSize}`);
       return response.data;
     },
   });
@@ -67,7 +71,7 @@ export default function UserPosts() {
       field: 'serialNo', 
       headerName: 'Sr No', 
       width: 70,
-      renderCell: (params) => params.api.getAllRowIds().indexOf(params.id) + 1
+      renderCell: (params) => (paginationModel.page * paginationModel.pageSize) + params.api.getAllRowIds().indexOf(params.id) + 1
     },
     { field: 'title', headerName: 'Title', flex: 1.5, minWidth: 250 },
     { 
@@ -123,7 +127,7 @@ export default function UserPosts() {
     },
   ];
 
-  const userName = posts?.[0]?.author?.name || 'User';
+  const userName = data?.data?.[0]?.author?.name || 'User';
 
   return (
     <DashboardLayout>
@@ -154,15 +158,26 @@ export default function UserPosts() {
               },
             }}>
               <DataGrid<Post>
-                rows={posts || []}
+                rows={data?.data || []}
+                rowCount={data?.total || 0}
                 columns={columns}
                 loading={isLoading}
                 pageSizeOptions={[10, 25, 50]}
-                initialState={{
-                  pagination: { paginationModel: { pageSize: 10 } },
-                }}
+                paginationModel={paginationModel}
+                paginationMode="server"
+                onPaginationModelChange={setPaginationModel}
                 disableRowSelectionOnClick
                 rowHeight={60}
+                slotProps={{
+                  pagination: {
+                    labelDisplayedRows: ({ from, to, count }: { from: number; to: number; count: number }) => {
+                      if (count <= paginationModel.pageSize) {
+                        return `${count} posts`;
+                      }
+                      return `${from}–${to} of ${count} posts`;
+                    },
+                  },
+                }}
                 sx={{
                   border: 'none',
                   '.MuiDataGrid-footerContainer': {
