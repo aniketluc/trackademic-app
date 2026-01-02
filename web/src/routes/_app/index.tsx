@@ -259,7 +259,7 @@ function ShortcutButton({
 }
 
 interface FeedItemProps {
-  id: number;
+  id: string;
   author: User;
   dept: string;
   time: string;

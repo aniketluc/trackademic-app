@@ -6,7 +6,7 @@ import { signUrl } from "../../utils/s3.js";
 import { sendRealTimeNotification } from "../../utils/socket-emitter.js";
 import { createNotification } from "../notifications/notifications.service.js";
 
-export const getNetworkSuggestions = async (userId: number) => {
+export const getNetworkSuggestions = async (userId: string) => {
   // Get IDs of users with any connection (pending or accepted)
   const existingConnections = await db
     .select({ 
@@ -21,7 +21,7 @@ export const getNetworkSuggestions = async (userId: number) => {
       )
     );
 
-  const excludedIds = new Set<number>();
+  const excludedIds = new Set<string>();
   excludedIds.add(userId);
   existingConnections.forEach(c => {
     excludedIds.add(c.followingId);
@@ -51,7 +51,7 @@ export const getNetworkSuggestions = async (userId: number) => {
   return suggestions;
 };
 
-export const getMyNetwork = async (userId: number) => {
+export const getMyNetwork = async (userId: string) => {
   // Get all connections where user is involved
   const connections = await db
     .select({
@@ -86,7 +86,7 @@ export const getMyNetwork = async (userId: number) => {
   return connections;
 };
 
-export const toggleConnect = async (followerId: number, followingId: number) => {
+export const toggleConnect = async (followerId: string, followingId: string) => {
   // 1. Check if I sent a request to them
   const mySentRequest = await db.query.followsTable.findFirst({
     where: and(
@@ -172,7 +172,7 @@ export const toggleConnect = async (followerId: number, followingId: number) => 
   return { status: 'pending' };
 };
 
-export const respondToRequest = async (userId: number, requesterId: number, action: 'accept' | 'reject') => {
+export const respondToRequest = async (userId: string, requesterId: string, action: 'accept' | 'reject') => {
     // userId is the one receiving the request (followingId)
     // requesterId is the one who sent it (followerId)
 
@@ -207,7 +207,7 @@ export const respondToRequest = async (userId: number, requesterId: number, acti
     }
 }
 
-export const getNetworkStats = async (userId: number) => {
+export const getNetworkStats = async (userId: string) => {
   const [stats] = await db
     .select({
       colleagues: sql<number>`(SELECT COUNT(*) FROM ${followsTable} WHERE (follower_id = ${userId} OR following_id = ${userId}) AND status = 'accepted')`,

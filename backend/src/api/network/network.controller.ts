@@ -31,7 +31,7 @@ export const getStats = async (req: AuthRequest, res: Response) => {
 export const handleConnect = async (req: AuthRequest, res: Response) => {
   try {
     const followerId = req.user!.id;
-    const followingId = Number(req.params.userId);
+    const followingId = req.params.userId;
 
     if (followerId === followingId) {
       return res.status(400).json({ message: "Cannot connect to yourself" });
@@ -47,7 +47,7 @@ export const handleConnect = async (req: AuthRequest, res: Response) => {
 export const handleRespond = async (req: AuthRequest, res: Response) => {
     try {
         const userId = req.user!.id;
-        const requesterId = Number(req.params.userId);
+        const requesterId = req.params.userId;
         const { action } = req.body; // 'accept' | 'reject'
 
         if (!['accept', 'reject'].includes(action)) {

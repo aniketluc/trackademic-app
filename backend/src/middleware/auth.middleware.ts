@@ -7,7 +7,7 @@ import { usersTable } from "../db/schema/users.js";
 
 export interface AuthRequest extends Request {
   user?: {
-    id: number;
+    id: string;
   };
 }
 
@@ -27,7 +27,7 @@ export const requireAuth = (
 
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET!) as {
-      id: number;
+      id: string;
     };
     (req as any).user = payload;
 
@@ -57,7 +57,7 @@ export const optionalAuth = (
 
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET!) as {
-      id: number;
+      id: string;
     };
     (req as any).user = payload;
   } catch {

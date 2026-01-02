@@ -19,7 +19,7 @@ import { Loader, InlineLoader } from "@/components/loader";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { UserAvatar } from "@/components/user-avatar";
 import {
   Popover,
@@ -35,10 +35,12 @@ export const Route = createFileRoute("/_app/post/$postId")({
 function PostDetailComponent() {
   const { postId } = Route.useParams();
   const queryClient = useQueryClient();
+  const hasRecorded = useRef(false);
 
   // Record view on mount
   useEffect(() => {
-    if (postId) {
+    if (postId && !hasRecorded.current) {
+      hasRecorded.current = true;
       api.post(`/posts/${postId}/view`).catch(() => {});
     }
   }, [postId]);

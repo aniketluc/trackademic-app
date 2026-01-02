@@ -1,5 +1,4 @@
 import {
-  integer,
   pgTable,
   text,
   timestamp,
@@ -8,11 +7,12 @@ import {
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { usersTable } from "./users";
+import { generateId } from "../../utils/nanoid";
 
 export const eventsTable = pgTable("events", {
-  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  id: varchar("id", { length: 21 }).primaryKey().$defaultFn(() => generateId()),
 
-  organizerId: integer("organizer_id")
+  organizerId: varchar("organizer_id", { length: 21 })
     .notNull()
     .references(() => usersTable.id, { onDelete: "cascade" }),
 

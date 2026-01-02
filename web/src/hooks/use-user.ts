@@ -2,14 +2,14 @@ import { api } from "@/lib/api";
 import { useQuery } from "@tanstack/react-query";
 
 export interface UserLink {
-    id: number;
-    userId: number;
+    id: string;
+    userId: string;
     type: string;
     url: string;
 }
 
 export interface User {
-  id: number;
+  id: string;
   username: string;
   name: string;
   email: string;
@@ -31,16 +31,16 @@ export interface User {
 }
 
 export interface PostFile {
-  id: number;
-  postId: number;
+  id: string;
+  postId: string;
   fileUrl: string;
   fileType: "pdf" | "docx" | "image";
   createdAt: string;
 }
 
 export interface PostInsight {
-    id: number;
-    postId: number;
+    id: string;
+    postId: string;
     summary: string | null;
     insights: string[] | null; // Assuming insights is an array of strings
     status: "pending" | "completed" | "failed";
@@ -49,8 +49,8 @@ export interface PostInsight {
 }
 
 export interface Post {
-  id: number;
-  authorId: number;
+  id: string;
+  authorId: string;
   title: string;
   description: string | null;
   type: "research" | "achievement";

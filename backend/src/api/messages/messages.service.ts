@@ -6,7 +6,7 @@ import { followsTable } from "../../db/schema/follows.js";
 import { createNotification } from "../notifications/notifications.service.js";
 import { signUrl } from "../../utils/s3.js";
 
-export const getOrCreateConversation = async (userId1: number, userId2: number) => {
+export const getOrCreateConversation = async (userId1: string, userId2: string) => {
   // Check connection status
   const connection = await db.query.followsTable.findFirst({
     where: or(
@@ -46,10 +46,10 @@ export const getOrCreateConversation = async (userId1: number, userId2: number) 
     })
     .returning({ id: conversationsTable.id });
 
-  return newConversation?.id || 0;
+  return newConversation?.id || "";
 };
 
-export const getConversations = async (userId: number) => {
+export const getConversations = async (userId: string) => {
   // 1. Get all accepted connections
   const connections = await db
     .select({
@@ -97,7 +97,7 @@ export const getConversations = async (userId: number) => {
               user1Id: userId,
               user2Id: user.id
           }).returning({ id: conversationsTable.id });
-          conversationId = newConv?.id || 0;
+          conversationId = newConv?.id || "";
       }
 
       const lastMessage = conversation?.messages[0];
@@ -119,13 +119,13 @@ export const getConversations = async (userId: number) => {
 
   // 3. Sort by last message time (descending)
   return conversations.sort((a, b) => {
-      const timeA = a.lastMessage?.createdAt ? new Date(a.lastMessage.createdAt).getTime() : 0;
-      const timeB = b.lastMessage?.createdAt ? new Date(b.lastMessage.createdAt).getTime() : 0;
+      const timeA = a.lastMessage?.createdAt ? new Date(a.createdAt as any).getTime() : 0;
+      const timeB = b.lastMessage?.createdAt ? new Date(b.createdAt as any).getTime() : 0;
       return timeB - timeA;
   });
 };
 
-export const getMessages = async (conversationId: number, userId: number) => {
+export const getMessages = async (conversationId: string, userId: string) => {
   // Verify user is part of this conversation
   const conversation = await db.query.conversationsTable.findFirst({
     where: and(
@@ -158,9 +158,9 @@ export const getMessages = async (conversationId: number, userId: number) => {
 };
 
 export const sendMessage = async (
-  conversationId: number,
-  senderId: number,
-  receiverId: number,
+  conversationId: string,
+  senderId: string,
+  receiverId: string,
   content: string
 ) => {
   const [message] = await db
@@ -191,7 +191,7 @@ export const sendMessage = async (
   return message;
 };
 
-export const markMessagesAsRead = async (conversationId: number, userId: number) => {
+export const markMessagesAsRead = async (conversationId: string, userId: string) => {
   await db
     .update(messagesTable)
     .set({ isRead: true })
@@ -204,7 +204,7 @@ export const markMessagesAsRead = async (conversationId: number, userId: number)
     );
 };
 
-export const getUnreadMessageCount = async (userId: number) => {
+export const getUnreadMessageCount = async (userId: string) => {
   const [result] = await db
     .select({
       count: count(),

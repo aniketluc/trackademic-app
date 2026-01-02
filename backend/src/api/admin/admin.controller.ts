@@ -145,7 +145,7 @@ export const listAllUsers = async (req: Request, res: Response) => {
 };
 
 export const listUserPosts = async (req: Request, res: Response) => {
-  const userId = Number(req.params.userId);
+  const userId = req.params.userId;
   const page = parseInt(req.query.page as string) || 1;
   const limit = parseInt(req.query.limit as string) || 10;
   const posts = await getUserPosts(userId, page, limit);
@@ -153,27 +153,27 @@ export const listUserPosts = async (req: Request, res: Response) => {
 };
 
 export const deleteUser = async (req: Request, res: Response) => {
-  const userId = Number(req.params.userId);
+  const userId = req.params.userId;
   const user = await removeUser(userId);
   res.json(user);
 };
 
 export const changeUserRole = async (req: Request, res: Response) => {
-  const userId = Number(req.params.userId);
+  const userId = req.params.userId;
   const { role } = req.body;
   const user = await updateUserRole(userId, role);
   res.json(user);
 };
 
 export const toggleUserStatus = async (req: Request, res: Response) => {
-  const userId = Number(req.params.userId);
+  const userId = req.params.userId;
   const { isActive } = req.body;
   const user = await toggleUserActiveStatus(userId, isActive);
   res.json(user);
 };
 
 export const changeUserAvatar = async (req: Request, res: Response) => {
-  const userId = Number(req.params.userId);
+  const userId = req.params.userId;
   const { image } = req.body;
   const user = await updateUserAvatar(userId, image);
   res.json(user);
@@ -195,25 +195,25 @@ export const listPendingPosts = async (req: Request, res: Response) => {
 };
 
 export const deletePost = async (req: Request, res: Response) => {
-  const postId = Number(req.params.postId);
+  const postId = req.params.postId;
   const post = await removePost(postId);
   res.json(post);
 };
 
 export const reviewPost = async (req: Request, res: Response) => {
-  const postId = Number(req.params.postId);
+  const postId = req.params.postId;
   const post = await getPostForReview(postId);
   res.json(post);
 };
 
 export const approvePost = async (req: Request, res: Response) => {
-  const postId = Number(req.params.postId);
+  const postId = req.params.postId;
   const post = await verifyPost(postId);
   res.json(post);
 };
 
 export const declinePost = async (req: Request, res: Response) => {
-  const postId = Number(req.params.postId);
+  const postId = req.params.postId;
   const { reason } = req.body;
   const post = await rejectPost(postId, reason);
   res.json(post);
@@ -221,7 +221,7 @@ export const declinePost = async (req: Request, res: Response) => {
 
 export const analyzePost = async (req: Request, res: Response) => {
   try {
-    const postId = Number(req.params.postId);
+    const postId = req.params.postId;
     const forceRefresh = req.query.refresh === 'true';
     
     // 1. Ensure AI insights are generated
@@ -272,7 +272,7 @@ export const createEventAdmin = async (req: Request, res: Response) => {
 };
 
 export const deleteEventAdmin = async (req: Request, res: Response) => {
-  const id = Number(req.params.id);
+  const id = req.params.id;
   const event = await removeEventAdmin(id);
   res.json(event);
 };

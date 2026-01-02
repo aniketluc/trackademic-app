@@ -1,16 +1,17 @@
-import { integer, pgTable, timestamp, varchar } from "drizzle-orm/pg-core";
+import { pgTable, timestamp, varchar } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { postsTable } from "./posts";
 import { usersTable } from "./users";
+import { generateId } from "../../utils/nanoid";
 
 export const postViewsTable = pgTable("post_views", {
-  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  id: varchar("id", { length: 21 }).primaryKey().$defaultFn(() => generateId()),
 
-  postId: integer("post_id")
+  postId: varchar("post_id", { length: 21 })
     .references(() => postsTable.id)
     .notNull(),
 
-  userId: integer("user_id").references(() => usersTable.id),
+  userId: varchar("user_id", { length: 21 }).references(() => usersTable.id),
 
   ipAddress: varchar("ip_address", { length: 64 }),
 

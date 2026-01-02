@@ -29,13 +29,9 @@ export const list = async (req: Request, res: Response) => {
 
 export const getById = async (req: Request, res: Response) => {
   try {
-    const { postId: postIdParam } = req.params;
-    if (!postIdParam) {
+    const { postId } = req.params;
+    if (!postId) {
       return res.status(400).json({ message: "Post ID is required" });
-    }
-    const postId = parseInt(postIdParam, 10);
-    if (isNaN(postId)) {
-      return res.status(400).json({ message: "Invalid post ID" });
     }
 
     const userId = (req as any).user?.id; // Optional auth
@@ -52,20 +48,23 @@ export const getById = async (req: Request, res: Response) => {
 
 export const handleViewPost = async (req: Request, res: Response) => {
   try {
-    const { postId: postIdParam } = req.params;
-    if (!postIdParam) {
+    const { postId } = req.params;
+    if (!postId) {
       return res.status(400).json({ message: "Post ID is required" });
-    }
-    const postId = parseInt(postIdParam, 10);
-    if (isNaN(postId)) {
-      return res.status(400).json({ message: "Invalid post ID" });
     }
     const userId = (req as any).user?.id; // Optional auth
 
     // Basic IP logging for anonymous views
     const ipAddress = req.ip;
 
-    await recordView(postId, userId, ipAddress);
+    const recorded = await recordView(postId, userId, ipAddress);
+    
+    if (recorded) {
+        // Fetch updated stats and emit
+        const stats = await getPostStats(postId);
+        getIO()?.emit("post:stats:updated", { postId, stats });
+    }
+
     res.status(200).json({ message: "View recorded" });
   } catch (err: any) {
     res.status(500).json({ message: err.message });
@@ -120,7 +119,7 @@ export const create = async (req: Request, res: Response) => {
 
 export const editPost = async (req: Request, res: Response) => {
   try {
-    const postId = Number(req.params.postId);
+    const postId = req.params.postId;
     const userId = (req as any).user.id;
 
     const files = (req.files as Express.MulterS3.File[]) || [];
@@ -142,33 +141,55 @@ export const editPost = async (req: Request, res: Response) => {
 };
 
 export const removePost = async (req: Request, res: Response) => {
+
   try {
-    const postId = Number(req.params.postId);
+
+    const postId = req.params.postId;
+
     const userId = (req as any).user.id;
+
+
 
     await deletePost(postId, userId);
 
+
+
     res.status(204).send();
+
   } catch (err: any) {
+
     res.status(403).json({ message: err.message });
+
   }
+
 };
 
+
+
 export const generateInsightsController = async (req: Request, res: Response) => {
+
     try {
-        const { id: postIdParam } = req.params;
-        if (!postIdParam) {
+
+        const { id: postId } = req.params;
+
+        if (!postId) {
+
             return res.status(400).json({ message: "Post ID is required" });
-        }
-        const postId = parseInt(postIdParam, 10);
-        if (isNaN(postId)) {
-            return res.status(400).json({ message: "Invalid post ID" });
+
         }
 
+
+
         const insights = await generateAndStorePostInsights(postId, true);
+
         res.json(insights);
+
     } catch (error: any) {
+
         console.error("Error in generateInsightsController:", error);
+
         res.status(500).json({ message: "Failed to generate AI insights", error: error.message });
+
     }
+
 };

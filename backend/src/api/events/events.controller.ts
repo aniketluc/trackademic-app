@@ -34,18 +34,13 @@ export const list = async (_req: Request, res: Response) => {
   }
 };
 
-export const remove = async (req: Request, res: Response) => {
+export const remove = async (req: AuthRequest, res: Response) => {
   try {
-    const id = Number(req.params.id);
-    const userId = (req as any).user.id;
-
-    const event = await deleteEvent(id, userId);
-    if (!event) {
-      return res.status(404).json({ message: "Event not found or unauthorized" });
-    }
-
+    const id = req.params.id;
+    const userId = req.user!.id;
+    await deleteEvent(id, userId);
     res.json({ message: "Event deleted successfully" });
-  } catch (error: any) {
-    res.status(500).json({ message: error.message });
+  } catch (err: any) {
+    res.status(500).json({ message: err.message });
   }
 };

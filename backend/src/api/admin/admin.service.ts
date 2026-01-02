@@ -144,7 +144,7 @@ export const getPendingPosts = async (page?: number, limit?: number) => {
 };
 
 /* Single post with files */
-export const getPostForReview = async (postId: number) => {
+export const getPostForReview = async (postId: string) => {
   const post = await db.query.postsTable.findFirst({
     where: eq(postsTable.id, postId),
     with: {
@@ -160,7 +160,7 @@ export const getPostForReview = async (postId: number) => {
 };
 
 /* Verify post */
-export const verifyPost = async (postId: number) => {
+export const verifyPost = async (postId: string) => {
   const [post] = await db
     .update(postsTable)
     .set({
@@ -187,7 +187,7 @@ export const verifyPost = async (postId: number) => {
 };
 
 /* Reject post */
-export const rejectPost = async (postId: number, reason?: string) => {
+export const rejectPost = async (postId: string, reason?: string) => {
   const [post] = await db
     .update(postsTable)
     .set({
@@ -215,7 +215,7 @@ export const rejectPost = async (postId: number, reason?: string) => {
 };
 
 /* User management */
-export const removeUser = async (userId: number) => {
+export const removeUser = async (userId: string) => {
   const [user] = await db
     .update(usersTable)
     .set({ isDeleted: true, updatedAt: new Date() })
@@ -227,7 +227,7 @@ export const removeUser = async (userId: number) => {
 };
 
 export const getAllUsers = async (page?: number, limit?: number) => {
-  // Count total users
+// ... (rest of service remains similar, just update param types)
   const [countResult] = await db.select({ count: count() }).from(usersTable);
   const total = Number(countResult?.count || 0);
 
@@ -302,7 +302,7 @@ export const getAllPosts = async (page?: number, limit?: number) => {
 };
 
 /* User-specific posts */
-export const getUserPosts = async (userId: number, page?: number, limit?: number) => {
+export const getUserPosts = async (userId: string, page?: number, limit?: number) => {
   const whereClause = (posts: any, { and, eq }: any) => and(eq(posts.authorId, userId), eq(posts.isDeleted, false));
 
   const [countResult] = await db
@@ -336,7 +336,7 @@ export const getUserPosts = async (userId: number, page?: number, limit?: number
 };
 
 /* Delete post */
-export const removePost = async (postId: number) => {
+export const removePost = async (postId: string) => {
   const [post] = await db
     .update(postsTable)
     .set({ isDeleted: true, updatedAt: new Date() })
@@ -348,7 +348,7 @@ export const removePost = async (postId: number) => {
 };
 
 /* Update User Role */
-export const updateUserRole = async (userId: number, role: "user" | "admin" | "faculty") => {
+export const updateUserRole = async (userId: string, role: "user" | "admin" | "faculty") => {
   const [user] = await db
     .update(usersTable)
     .set({ role, updatedAt: new Date() })
@@ -360,7 +360,7 @@ export const updateUserRole = async (userId: number, role: "user" | "admin" | "f
 };
 
 /* Toggle User Status (Ban/Unban) */
-export const toggleUserActiveStatus = async (userId: number, isActive: boolean) => {
+export const toggleUserActiveStatus = async (userId: string, isActive: boolean) => {
   const [user] = await db
     .update(usersTable)
     .set({ isActive, updatedAt: new Date() })
@@ -372,7 +372,7 @@ export const toggleUserActiveStatus = async (userId: number, isActive: boolean) 
 };
 
 /* Update User Avatar */
-export const updateUserAvatar = async (userId: number, imageUrl: string) => {
+export const updateUserAvatar = async (userId: string, imageUrl: string) => {
   const [user] = await db
     .update(usersTable)
     .set({ image: imageUrl, updatedAt: new Date() })
@@ -406,7 +406,7 @@ return db
     .orderBy(desc(eventsTable.createdAt));
 };
 
-export const removeEventAdmin = async (id: number) => {
+export const removeEventAdmin = async (id: string) => {
   const [event] = await db
     .update(eventsTable)
     .set({ isDeleted: true, updatedAt: new Date() })
@@ -416,7 +416,7 @@ export const removeEventAdmin = async (id: number) => {
 };
 
 export const createEvent = async (data: {
-  organizerId: number;
+  organizerId: string;
   title: string;
   description: string;
   location: string;

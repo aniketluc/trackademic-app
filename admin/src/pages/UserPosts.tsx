@@ -16,7 +16,7 @@ import { useTheme, alpha } from '@mui/material/styles';
 import { Card, CardContent, Stack } from '@mui/material';
 
 interface Post {
-  id: number;
+  id: string;
   title: string;
   type: string;
   verificationStatus: string;
@@ -24,7 +24,7 @@ interface Post {
   createdAt: string;
   verifiedAt: string | null;
   author: {
-    id: number;
+    id: string;
     username: string;
     name: string;
   };
@@ -57,7 +57,7 @@ export default function UserPosts() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (postId: number) => {
+    mutationFn: async (postId: string) => {
       await api.delete(`/api/admin/posts/${postId}`);
     },
     onSuccess: () => {

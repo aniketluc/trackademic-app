@@ -11,14 +11,14 @@ import { Badge } from "@/components/ui/badge";
 
 interface SearchResult {
   users: Array<{
-    id: number;
+    id: string;
     username: string;
     name: string;
     image: string | null;
     headline: string | null;
   }>;
   posts: Array<{
-    id: number;
+    id: string;
     title: string;
     description: string | null;
     type: string;

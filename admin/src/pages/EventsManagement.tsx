@@ -31,14 +31,14 @@ import DashboardLayout from "../dashboard/DashboardLayout";
 import api from "../lib/api";
 
 interface Event {
-  id: number;
+  id: string;
   title: string;
   description: string;
   location: string;
   eventDate: string;
   createdAt: string;
   organizer: {
-    id: number;
+    id: string;
     username: string;
     name: string;
     image: string | null;
@@ -273,7 +273,7 @@ export default function EventsManagement() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (eventId: number) => {
+    mutationFn: async (eventId: string) => {
       await api.delete(`/api/admin/events/${eventId}`);
     },
     onSuccess: () => {

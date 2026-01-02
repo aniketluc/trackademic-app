@@ -20,7 +20,7 @@ import ReviewDialog from '../dashboard/components/ReviewDialog';
 import { Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, TextField, Button } from '@mui/material';
 
 interface Post {
-  id: number;
+  id: string;
   title: string;
   type: string;
   verificationStatus: string;
@@ -28,7 +28,7 @@ interface Post {
   createdAt: string;
   verifiedAt: string | null;
   author: {
-    id: number;
+    id: string;
     username: string;
     name: string;
   };
@@ -49,7 +49,7 @@ export default function PostsManagement() {
 
   const queryClient = useQueryClient();
   const [snackbar, setSnackbar] = React.useState<{ children: string; severity: 'success' | 'error' } | null>(null);
-  const [analysisPostId, setAnalysisPostId] = React.useState<number | null>(null);
+  const [analysisPostId, setAnalysisPostId] = React.useState<string | null>(null);
   const [paginationModel, setPaginationModel] = React.useState({
     page: 0,
     pageSize: 10,
@@ -57,7 +57,7 @@ export default function PostsManagement() {
   
   // Rejection Dialog State
   const [rejectDialogOpen, setRejectDialogOpen] = React.useState(false);
-  const [rejectPostId, setRejectPostId] = React.useState<number | null>(null);
+  const [rejectPostId, setRejectPostId] = React.useState<string | null>(null);
   const [rejectReason, setRejectReason] = React.useState("");
 
   const handleCloseSnackbar = () => setSnackbar(null);
@@ -65,7 +65,7 @@ export default function PostsManagement() {
   // ... (mutations remain same)
 
   const approveMutation = useMutation({
-    mutationFn: async (postId: number) => {
+    mutationFn: async (postId: string) => {
       await api.post(`/api/admin/posts/${postId}/approve`);
     },
     onSuccess: () => {
@@ -76,7 +76,7 @@ export default function PostsManagement() {
   });
 
   const rejectMutation = useMutation({
-    mutationFn: async ({ postId, reason }: { postId: number; reason?: string }) => {
+    mutationFn: async ({ postId, reason }: { postId: string; reason?: string }) => {
       await api.post(`/api/admin/posts/${postId}/reject`, { reason });
     },
     onSuccess: () => {
@@ -96,7 +96,7 @@ export default function PostsManagement() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (postId: number) => {
+    mutationFn: async (postId: string) => {
       await api.delete(`/api/admin/posts/${postId}`);
     },
     onSuccess: () => {

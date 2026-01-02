@@ -13,14 +13,14 @@ import { UserAvatar } from "./user-avatar";
 import { useState } from "react";
 
 interface Notification {
-  id: number;
+  id: string;
   type: string;
   content: string;
   isRead: boolean;
-  referenceId: number | null;
+  referenceId: string | null;
   createdAt: string;
   sender?: {
-    id: number;
+    id: string;
     name: string;
     username: string;
     image: string | null;
@@ -49,7 +49,7 @@ export default function NotificationMenu() {
   });
 
   const markReadMutation = useMutation({
-      mutationFn: async (id: number) => {
+      mutationFn: async (id: string) => {
           await api.post(`/notifications/${id}/read`);
       },
       onSuccess: () => {

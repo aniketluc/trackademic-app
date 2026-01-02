@@ -12,12 +12,12 @@ import { Card, CardContent, Stack } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 
 interface PendingPost {
-  id: number;
+  id: string;
   title: string;
   type: string;
   createdAt: string;
   author: {
-    id: number;
+    id: string;
     username: string;
     email: string;
   };
@@ -31,7 +31,7 @@ export default function PendingPosts() {
   }, []);
 
   const queryClient = useQueryClient();
-  const [reviewPostId, setReviewPostId] = React.useState<number | null>(null);
+  const [reviewPostId, setReviewPostId] = React.useState<string | null>(null);
   const [paginationModel, setPaginationModel] = React.useState({
     page: 0,
     pageSize: 10,
@@ -46,7 +46,7 @@ export default function PendingPosts() {
   });
 
   const approveMutation = useMutation({
-    mutationFn: async (postId: number) => {
+    mutationFn: async (postId: string) => {
       await api.post(`/api/admin/posts/${postId}/approve`);
     },
     onSuccess: () => {
@@ -57,7 +57,7 @@ export default function PendingPosts() {
   });
 
   const rejectMutation = useMutation({
-    mutationFn: async ({ postId, reason }: { postId: number; reason?: string }) => {
+    mutationFn: async ({ postId, reason }: { postId: string; reason?: string }) => {
       await api.post(`/api/admin/posts/${postId}/reject`, { reason });
     },
     onSuccess: () => {

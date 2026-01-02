@@ -4,13 +4,14 @@ import { usersTable } from "../../db/schema/users.js";
 import { and, desc, eq } from "drizzle-orm";
 
 export const createEvent = async (data: {
-  organizerId: number;
+  organizerId: string;
   title: string;
   description: string;
   location: string;
   eventDate: Date;
   image?: string;
 }) => {
+// ...
   // 1. Mark all existing events as deleted
   await db.update(eventsTable).set({ isDeleted: true });
 
@@ -20,6 +21,7 @@ export const createEvent = async (data: {
 };
 
 export const getAllEvents = async () => {
+// ...
   return db
     .select({
       id: eventsTable.id,
@@ -42,7 +44,7 @@ export const getAllEvents = async () => {
     .orderBy(desc(eventsTable.createdAt));
 };
 
-export const getEventById = async (id: number) => {
+export const getEventById = async (id: string) => {
   const [event] = await db
     .select()
     .from(eventsTable)
@@ -51,7 +53,7 @@ export const getEventById = async (id: number) => {
   return event;
 };
 
-export const deleteEvent = async (id: number, userId: number) => {
+export const deleteEvent = async (id: string, userId: string) => {
   const [event] = await db
     .update(eventsTable)
     .set({ isDeleted: true, updatedAt: new Date() })

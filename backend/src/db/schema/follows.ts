@@ -1,14 +1,14 @@
-import { integer, pgTable, primaryKey, timestamp, text } from "drizzle-orm/pg-core";
+import { pgTable, primaryKey, timestamp, text, varchar } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { usersTable } from "./users";
 
 export const followsTable = pgTable(
   "follows",
   {
-    followerId: integer("follower_id")
+    followerId: varchar("follower_id", { length: 21 })
       .notNull()
       .references(() => usersTable.id, { onDelete: "cascade" }),
-    followingId: integer("following_id")
+    followingId: varchar("following_id", { length: 21 })
       .notNull()
       .references(() => usersTable.id, { onDelete: "cascade" }),
     status: text("status", { enum: ["pending", "accepted"] })

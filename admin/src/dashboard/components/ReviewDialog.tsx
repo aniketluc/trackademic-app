@@ -52,11 +52,11 @@ function getTrustScoreColor(score: number) {
 import { TextField } from "@mui/material";
 
 interface ReviewDialogProps {
-  postId: number | null;
+  postId: string | null;
   open: boolean;
   onClose: () => void;
-  onApprove?: (id: number) => void;
-  onReject?: (id: number, reason?: string) => void;
+  onApprove?: (id: string) => void;
+  onReject?: (id: string, reason?: string) => void;
 }
 
 export default function ReviewDialog({

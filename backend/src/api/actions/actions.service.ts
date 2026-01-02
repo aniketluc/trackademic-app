@@ -4,7 +4,7 @@ import { postLikesTable } from "../../db/schema/post-likes.js";
 import { postSavesTable } from "../../db/schema/post-saves.js";
 import { postsTable } from "../../db/schema/posts.js";
 
-export const toggleLike = async (postId: number, userId: number) => {
+export const toggleLike = async (postId: string, userId: string) => {
   const existing = await db.query.postLikesTable.findFirst({
     where: and(
       eq(postLikesTable.postId, postId),
@@ -26,7 +26,7 @@ export const toggleLike = async (postId: number, userId: number) => {
   }
 };
 
-export const toggleSave = async (postId: number, userId: number) => {
+export const toggleSave = async (postId: string, userId: string) => {
   const existing = await db.query.postSavesTable.findFirst({
     where: and(
       eq(postSavesTable.postId, postId),
@@ -48,7 +48,7 @@ export const toggleSave = async (postId: number, userId: number) => {
   }
 };
 
-export const getLikedPosts = async (userId: number) => {
+export const getLikedPosts = async (userId: string) => {
   const likes = await db.query.postLikesTable.findMany({
     where: eq(postLikesTable.userId, userId),
     with: {
@@ -66,7 +66,7 @@ export const getLikedPosts = async (userId: number) => {
   return likes.map(l => l.post);
 };
 
-export const getSavedPosts = async (userId: number) => {
+export const getSavedPosts = async (userId: string) => {
   const saves = await db.query.postSavesTable.findMany({
     where: eq(postSavesTable.userId, userId),
     with: {

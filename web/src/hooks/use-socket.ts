@@ -3,11 +3,11 @@ import { io, Socket } from "socket.io-client";
 import { useUser } from "@/hooks/use-user";
 
 interface Message {
-  id: number;
-  conversationId: number;
+  id: string;
+  conversationId: string;
   content: string;
-  senderId: number;
-  receiverId: number;
+  senderId: string;
+  receiverId: string;
   createdAt: string;
 }
 
@@ -59,8 +59,8 @@ export const useMessaging = () => {
   const { socket } = useSocket();
   const [incomingMessage, setIncomingMessage] = useState<Message | null>(null);
   const [messageSent, setMessageSent] = useState<Message | null>(null);
-  const [typingUser, setTypingUser] = useState<{ userId: number; isTyping: boolean } | null>(null);
-  const [lastReadConversation, setLastReadConversation] = useState<{ conversationId: number; readerId?: number } | null>(null);
+  const [typingUser, setTypingUser] = useState<{ userId: string; isTyping: boolean } | null>(null);
+  const [lastReadConversation, setLastReadConversation] = useState<{ conversationId: string; readerId?: string } | null>(null);
 
   useEffect(() => {
     if (!socket) return;
@@ -69,7 +69,7 @@ export const useMessaging = () => {
       setIncomingMessage(message);
     });
 
-    socket.on('user_typing', (data: { userId: number; isTyping: boolean }) => {
+    socket.on('user_typing', (data: { userId: string; isTyping: boolean }) => {
       setTypingUser(data);
     });
 
@@ -77,7 +77,7 @@ export const useMessaging = () => {
       setMessageSent(message);
     });
 
-    socket.on('messages_marked_read', (data: { conversationId: number; readerId?: number }) => {
+    socket.on('messages_marked_read', (data: { conversationId: string; readerId?: string }) => {
       setLastReadConversation(data);
     });
 
@@ -93,21 +93,21 @@ export const useMessaging = () => {
     };
   }, [socket]);
 
-  const sendMessage = (receiverId: number, content: string) => {
+  const sendMessage = (receiverId: string, content: string) => {
     if (!socket) return false;
     
     socket.emit('send_message', { receiverId, content });
     return true;
   };
 
-  const markMessagesAsRead = (conversationId: number, senderId?: number) => {
+  const markMessagesAsRead = (conversationId: string, senderId?: string) => {
     if (!socket) return false;
     
     socket.emit('mark_messages_read', { conversationId, senderId });
     return true;
   };
 
-  const emitTyping = (receiverId: number, isTyping: boolean) => {
+  const emitTyping = (receiverId: string, isTyping: boolean) => {
     if (!socket) return false;
     
     socket.emit('typing', { receiverId, isTyping });
@@ -127,20 +127,20 @@ export const useMessaging = () => {
 
 export const useOnlineStatus = () => {
   const { socket } = useSocket();
-  const [onlineUsers, setOnlineUsers] = useState<number[]>([]);
+  const [onlineUsers, setOnlineUsers] = useState<string[]>([]);
 
   useEffect(() => {
     if (!socket) return;
 
-    socket.on('online_users', (users: number[]) => {
+    socket.on('online_users', (users: string[]) => {
       setOnlineUsers(users);
     });
 
-    socket.on('user_connected', ({ userId }: { userId: number }) => {
+    socket.on('user_connected', ({ userId }: { userId: string }) => {
       setOnlineUsers((prev) => [...new Set([...prev, userId])]);
     });
 
-    socket.on('user_disconnected', ({ userId }: { userId: number }) => {
+    socket.on('user_disconnected', ({ userId }: { userId: string }) => {
       setOnlineUsers((prev) => prev.filter((id) => id !== userId));
     });
 
@@ -151,7 +151,7 @@ export const useOnlineStatus = () => {
     };
   }, [socket]);
 
-  const isUserOnline = (userId: number) => onlineUsers.includes(userId);
+  const isUserOnline = (userId: string) => onlineUsers.includes(userId);
 
   return { onlineUsers, isUserOnline };
 };

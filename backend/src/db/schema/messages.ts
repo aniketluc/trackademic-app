@@ -1,13 +1,14 @@
-import { integer, pgTable, text, timestamp, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, varchar } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { usersTable } from "./users";
+import { generateId } from "../../utils/nanoid";
 
 export const conversationsTable = pgTable("conversations", {
-  id: integer().primaryKey().generatedAlwaysAsIdentity(),
-  user1Id: integer("user1_id")
+  id: varchar("id", { length: 21 }).primaryKey().$defaultFn(() => generateId()),
+  user1Id: varchar("user1_id", { length: 21 })
     .notNull()
     .references(() => usersTable.id, { onDelete: "cascade" }),
-  user2Id: integer("user2_id")
+  user2Id: varchar("user2_id", { length: 21 })
     .notNull()
     .references(() => usersTable.id, { onDelete: "cascade" }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -29,14 +30,14 @@ export const conversationsRelations = relations(conversationsTable, ({ one, many
 }));
 
 export const messagesTable = pgTable("messages", {
-  id: integer().primaryKey().generatedAlwaysAsIdentity(),
-  conversationId: integer("conversation_id")
+  id: varchar("id", { length: 21 }).primaryKey().$defaultFn(() => generateId()),
+  conversationId: varchar("conversation_id", { length: 21 })
     .notNull()
     .references(() => conversationsTable.id, { onDelete: "cascade" }),
-  senderId: integer("sender_id")
+  senderId: varchar("sender_id", { length: 21 })
     .notNull()
     .references(() => usersTable.id, { onDelete: "cascade" }),
-  receiverId: integer("receiver_id")
+  receiverId: varchar("receiver_id", { length: 21 })
     .notNull()
     .references(() => usersTable.id, { onDelete: "cascade" }),
   content: text("content").notNull(),

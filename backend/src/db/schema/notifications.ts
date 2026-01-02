@@ -1,6 +1,7 @@
-import { boolean, integer, pgTable, text, timestamp, pgEnum } from "drizzle-orm/pg-core";
+import { boolean, pgTable, text, timestamp, pgEnum, varchar } from "drizzle-orm/pg-core";
 import { usersTable } from "./users";
 import { relations } from "drizzle-orm";
+import { generateId } from "../../utils/nanoid";
 
 export const notificationTypeEnum = pgEnum("notification_type", [
   "connection_request",
@@ -14,14 +15,14 @@ export const notificationTypeEnum = pgEnum("notification_type", [
 ]);
 
 export const notificationsTable = pgTable("notifications", {
-  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-  recipientId: integer("recipient_id")
+  id: varchar("id", { length: 21 }).primaryKey().$defaultFn(() => generateId()),
+  recipientId: varchar("recipient_id", { length: 21 })
     .notNull()
     .references(() => usersTable.id, { onDelete: "cascade" }),
-  senderId: integer("sender_id")
+  senderId: varchar("sender_id", { length: 21 })
     .references(() => usersTable.id, { onDelete: "set null" }),
   type: notificationTypeEnum("type").notNull(),
-  referenceId: integer("reference_id"), // ID of related entity (conversationId, postId, etc)
+  referenceId: varchar("reference_id", { length: 21 }), // ID of related entity (conversationId, postId, etc)
   content: text("content"), // Optional text preview
   isRead: boolean("is_read").default(false).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),

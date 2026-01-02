@@ -13,14 +13,14 @@ export const Route = createFileRoute("/_app/notifications")({
 });
 
 interface Notification {
-  id: number;
+  id: string;
   type: string;
   content: string;
   isRead: boolean;
   createdAt: string;
-  referenceId?: number;
+  referenceId?: string;
   sender?: {
-    id: number;
+    id: string;
     username?: string;
     name: string;
     image: string | null;
@@ -53,7 +53,7 @@ export default function NotificationsPage() {
   });
 
   const markReadMutation = useMutation({
-      mutationFn: async (id: number) => {
+      mutationFn: async (id: string) => {
           await api.post(`/notifications/${id}/read`);
       },
       onSuccess: () => {

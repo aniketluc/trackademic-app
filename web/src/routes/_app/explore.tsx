@@ -307,7 +307,7 @@ function ExploreComponent() {
             }
             
             interface ExploreItemProps {
-              id: number;
+              id: string;
               type: string;
               title: string;
               description: string | null;

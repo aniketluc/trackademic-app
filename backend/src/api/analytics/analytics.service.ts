@@ -6,8 +6,8 @@ import { postViewsTable } from "../../db/schema/post-views.js";
 
 /* ---------- VIEWS ---------- */
 export const trackView = async (
-  postId: number,
-  userId?: number,
+  postId: string,
+  userId?: string,
   ip?: string
 ) => {
   await db.insert(postViewsTable).values({
@@ -18,7 +18,7 @@ export const trackView = async (
 };
 
 /* ---------- LIKES ---------- */
-export const likePost = async (postId: number, userId: number) => {
+export const likePost = async (postId: string, userId: string) => {
   const existing = await db.query.postLikesTable.findFirst({
     where: and(
       eq(postLikesTable.postId, postId),
@@ -31,7 +31,7 @@ export const likePost = async (postId: number, userId: number) => {
   }
 };
 
-export const unlikePost = async (postId: number, userId: number) => {
+export const unlikePost = async (postId: string, userId: string) => {
   await db
     .delete(postLikesTable)
     .where(
@@ -40,7 +40,7 @@ export const unlikePost = async (postId: number, userId: number) => {
 };
 
 /* ---------- SAVES ---------- */
-export const savePost = async (postId: number, userId: number) => {
+export const savePost = async (postId: string, userId: string) => {
   const existing = await db.query.postSavesTable.findFirst({
     where: and(
       eq(postSavesTable.postId, postId),
@@ -53,7 +53,7 @@ export const savePost = async (postId: number, userId: number) => {
   }
 };
 
-export const unsavePost = async (postId: number, userId: number) => {
+export const unsavePost = async (postId: string, userId: string) => {
   await db
     .delete(postSavesTable)
     .where(
@@ -62,7 +62,7 @@ export const unsavePost = async (postId: number, userId: number) => {
 };
 
 /* ---------- ANALYTICS ---------- */
-export const getPostAnalytics = async (postId: number) => {
+export const getPostAnalytics = async (postId: string) => {
   const [views] = await db
     .select({ count: sql<number>`count(*)` })
     .from(postViewsTable)

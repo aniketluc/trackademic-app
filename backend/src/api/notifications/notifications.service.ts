@@ -8,11 +8,11 @@ import { signUrl } from "../../utils/s3.js";
 type NotificationType = "connection_request" | "connection_accepted" | "new_message" | "post_like" | "post_comment";
 
 export const createNotification = async (
-  recipientId: number,
-  senderId: number,
+  recipientId: string,
+  senderId: string,
   type: NotificationType,
   content?: string,
-  referenceId?: number
+  referenceId?: string
 ) => {
   // Check if duplicate notification exists (optional, mostly for requests)
   // For now, let's allow it but maybe limit frequency in future
@@ -51,7 +51,8 @@ export const createNotification = async (
   return notification;
 };
 
-export const getNotifications = async (userId: number) => {
+export const getNotifications = async (userId: string) => {
+// ...
   const notifications = await db
     .select({
       id: notificationsTable.id,
@@ -85,7 +86,7 @@ export const getNotifications = async (userId: number) => {
   return notifications;
 };
 
-export const markAsRead = async (notificationId: number, userId: number) => {
+export const markAsRead = async (notificationId: string, userId: string) => {
   await db
     .update(notificationsTable)
     .set({ isRead: true })
@@ -97,14 +98,14 @@ export const markAsRead = async (notificationId: number, userId: number) => {
     );
 };
 
-export const markAllAsRead = async (userId: number) => {
+export const markAllAsRead = async (userId: string) => {
     await db
         .update(notificationsTable)
         .set({ isRead: true })
         .where(eq(notificationsTable.recipientId, userId));
 }
 
-export const getUnreadCount = async (userId: number) => {
+export const getUnreadCount = async (userId: string) => {
   const [result] = await db
     .select({ count: count() })
     .from(notificationsTable)

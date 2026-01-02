@@ -21,7 +21,7 @@ import { Card, CardContent, Dialog, DialogTitle, DialogContent, DialogActions, B
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 
 interface User {
-  id: number;
+  id: string;
   username: string;
   name: string;
   email: string;
@@ -33,7 +33,7 @@ interface User {
 }
 
 interface Post {
-  id: number;
+  id: string;
   title: string;
   type: string;
   verificationStatus: string;
@@ -52,7 +52,7 @@ const statusColors: Record<string, any> = {
   rejected: 'error',
 };
 
-function UserPostsDialog({ userId, open, onClose, userName }: { userId: number | null, open: boolean, onClose: () => void, userName: string }) {
+function UserPostsDialog({ userId, open, onClose, userName }: { userId: string | null, open: boolean, onClose: () => void, userName: string }) {
   const { data: posts, isLoading } = useQuery<Post[]>({
     queryKey: ['admin', 'users', userId, 'posts'],
     queryFn: async () => {
@@ -131,7 +131,7 @@ export default function UsersManagement() {
 
   const queryClient = useQueryClient();
   const [snackbar, setSnackbar] = React.useState<{ children: string; severity: 'success' | 'error' } | null>(null);
-  const [viewPostsUser, setViewPostsUser] = React.useState<{ id: number; name: string } | null>(null);
+  const [viewPostsUser, setViewPostsUser] = React.useState<{ id: string; name: string } | null>(null);
   const [paginationModel, setPaginationModel] = React.useState({
     page: 0,
     pageSize: 10,
@@ -148,7 +148,7 @@ export default function UsersManagement() {
   });
 
   const deleteUserMutation = useMutation({
-    mutationFn: async (userId: number) => {
+    mutationFn: async (userId: string) => {
       await api.delete(`/api/admin/users/${userId}`);
     },
     onSuccess: () => {

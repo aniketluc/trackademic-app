@@ -15,21 +15,21 @@ const socketAuth = async (socket: any, next: any) => {
     }
 
     const { payload } = await jwtVerify(token, JWT_SECRET);
-    socket.user = payload;
+    socket.user = payload as { id: string; [key: string]: any };
     next();
   } catch (err) {
     next(new Error("Authentication error"));
   }
 };
 
-const onlineUsers = new Set<number>();
+const onlineUsers = new Set<string>();
 
 export const initializeSocketIO = (io: Server) => {
   setIO(io);
   io.use(socketAuth);
 
   io.on("connection", (socket) => {
-    const userId = (socket as any).user.id;
+    const userId = (socket as any).user.id as string;
     console.log(`User ${userId} connected to messaging`);
 
     // Add to online users and broadcast
@@ -43,7 +43,7 @@ export const initializeSocketIO = (io: Server) => {
     socket.emit("online_users", Array.from(onlineUsers));
 
     // Handle sending a message
-    socket.on("send_message", async (data: { receiverId: number; content: string }) => {
+    socket.on("send_message", async (data: { receiverId: string; content: string }) => {
       try {
         // Get or create conversation
         const conversationId = await getOrCreateConversation(userId, data.receiverId);
@@ -74,7 +74,7 @@ export const initializeSocketIO = (io: Server) => {
     });
 
     // Handle marking messages as read
-    socket.on("mark_messages_read", async (data: { conversationId: number; senderId?: number }) => {
+    socket.on("mark_messages_read", async (data: { conversationId: string; senderId?: string }) => {
       try {
         await markMessagesAsRead(data.conversationId, userId);
         
@@ -94,7 +94,7 @@ export const initializeSocketIO = (io: Server) => {
     });
 
     // Handle typing indicators
-    socket.on("typing", (data: { receiverId: number; isTyping: boolean }) => {
+    socket.on("typing", (data: { receiverId: string; isTyping: boolean }) => {
       socket.to(`user_${data.receiverId}`).emit("user_typing", {
         userId,
         isTyping: data.isTyping,

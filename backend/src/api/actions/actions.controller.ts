@@ -1,4 +1,4 @@
-import { Response } from "express";
+import { Response, Request } from "express";
 import { AuthRequest } from "../../middleware/auth.middleware.js";
 import {
   getLikedPosts,
@@ -6,21 +6,39 @@ import {
   toggleLike,
   toggleSave,
 } from "./actions.service.js";
+import { getPostStats } from "../posts/posts.service.js";
+import { getIO } from "../../utils/socket-emitter.js";
 
-export const handleToggleLike = async (req: AuthRequest, res: Response) => {
-  const userId = req.user!.id;
-  const postId = Number(req.params.postId);
+export const handleToggleLike = async (req: Request, res: Response) => {
+  try {
+    const postId = req.params.postId;
+    const userId = (req as any).user.id;
+    const result = await toggleLike(postId, userId);
+    
+    // Fetch updated stats and emit
+    const stats = await getPostStats(postId);
+    getIO()?.emit("post:stats:updated", { postId, stats });
 
-  const result = await toggleLike(postId, userId);
-  res.json(result);
+    res.json(result);
+  } catch (err: any) {
+    res.status(500).json({ message: err.message });
+  }
 };
 
-export const handleToggleSave = async (req: AuthRequest, res: Response) => {
-  const userId = req.user!.id;
-  const postId = Number(req.params.postId);
+export const handleToggleSave = async (req: Request, res: Response) => {
+  try {
+    const postId = req.params.postId;
+    const userId = (req as any).user.id;
+    const result = await toggleSave(postId, userId);
 
-  const result = await toggleSave(postId, userId);
-  res.json(result);
+    // Fetch updated stats and emit
+    const stats = await getPostStats(postId);
+    getIO()?.emit("post:stats:updated", { postId, stats });
+
+    res.json(result);
+  } catch (err: any) {
+    res.status(500).json({ message: err.message });
+  }
 };
 
 export const getUserLikedPosts = async (req: AuthRequest, res: Response) => {

@@ -1,1 +1,0 @@
-ALTER TABLE "follows" ADD COLUMN "status" text DEFAULT 'pending' NOT NULL;

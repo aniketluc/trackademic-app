@@ -1,6 +1,5 @@
 import {
   boolean,
-  integer,
   pgTable,
   text,
   timestamp,
@@ -11,9 +10,10 @@ import { postsTable } from "./posts";
 import { followsTable } from "./follows";
 import { messagesTable, conversationsTable } from "./messages";
 import { userLinksTable } from "./user-links";
+import { generateId } from "../../utils/nanoid";
 
 export const usersTable = pgTable("users", {
-  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  id: varchar("id", { length: 21 }).primaryKey().$defaultFn(() => generateId()),
   username: varchar("username", { length: 255 }).unique().notNull(),
   name: varchar("name", { length: 255 }).notNull(),
   email: varchar("email", { length: 255 }).notNull().unique(),

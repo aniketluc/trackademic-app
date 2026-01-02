@@ -1,6 +1,5 @@
 import {
   boolean,
-  integer,
   pgTable,
   text,
   timestamp,
@@ -13,11 +12,12 @@ import { postLikesTable } from "./post-likes";
 import { postSavesTable } from "./post-saves";
 import { postViewsTable } from "./post-views";
 import { postInsightsTable } from "./post-insights";
+import { generateId } from "../../utils/nanoid";
 
 export const postsTable = pgTable("posts", {
-  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  id: varchar("id", { length: 21 }).primaryKey().$defaultFn(() => generateId()),
 
-  authorId: integer("author_id")
+  authorId: varchar("author_id", { length: 21 })
     .notNull()
     .references(() => usersTable.id, { onDelete: "cascade" }),
 

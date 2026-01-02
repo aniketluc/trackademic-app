@@ -8,13 +8,13 @@ export const setIO = (io: Server) => {
 
 export const getIO = () => ioInstance;
 
-export const sendRealTimeNotification = (userId: number, notification: any) => {
+export const sendRealTimeNotification = (userId: string, notification: any) => {
   if (ioInstance) {
     ioInstance.to(`user_${userId}`).emit("new_notification", notification);
   }
 };
 
-export const sendRealTimeMessage = (userId: number, message: any) => {
+export const sendRealTimeMessage = (userId: string, message: any) => {
   if (ioInstance) {
     ioInstance.to(`user_${userId}`).emit("new_message", message);
   }

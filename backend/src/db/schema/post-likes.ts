@@ -1,17 +1,18 @@
 // src/db/schema/post-likes.ts
-import { integer, pgTable, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, timestamp, varchar } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { postsTable } from "./posts";
 import { usersTable } from "./users";
+import { generateId } from "../../utils/nanoid";
 
 export const postLikesTable = pgTable("post_likes", {
-  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  id: varchar("id", { length: 21 }).primaryKey().$defaultFn(() => generateId()),
 
-  postId: integer("post_id")
+  postId: varchar("post_id", { length: 21 })
     .references(() => postsTable.id)
     .notNull(),
 
-  userId: integer("user_id")
+  userId: varchar("user_id", { length: 21 })
     .references(() => usersTable.id)
     .notNull(),
 

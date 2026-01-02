@@ -10,7 +10,7 @@ import { userLinksTable } from "../../db/schema/user-links.js";
 import { signUrl } from "../../utils/s3.js";
 
 // Helper to calculate profile stats efficiently
-const getProfileStats = async (userId: number, onlyPublic = false) => {
+const getProfileStats = async (userId: string, onlyPublic = false) => {
   const whereClause = onlyPublic
     ? and(
         eq(postsTable.authorId, userId),
@@ -53,7 +53,7 @@ export const getProfilePosts = async (
   username: string,
   page: number,
   limit: number,
-  currentUserId?: number
+  currentUserId?: string
 ) => {
   const user = await db.query.usersTable.findFirst({
     where: and(eq(usersTable.username, username), eq(usersTable.isDeleted, false)),
@@ -149,7 +149,7 @@ export const getProfilePosts = async (
   };
 };
 
-const getUserActivities = async (userId: number) => {
+const getUserActivities = async (userId: string) => {
   // Fetch Liked Posts
   const likedPosts = await db
     .select({
@@ -215,7 +215,7 @@ const getUserActivities = async (userId: number) => {
   return activities;
 }
 
-export const getMyProfile = async (userId: number) => {
+export const getMyProfile = async (userId: string) => {
   const userResult = await db.query.usersTable.findFirst({
     where: eq(usersTable.id, userId),
     with: {
@@ -254,7 +254,7 @@ export const getMyProfile = async (userId: number) => {
   };
 };
 
-export const getPublicProfile = async (username: string, currentUserId?: number) => {
+export const getPublicProfile = async (username: string, currentUserId?: string) => {
   const userResult = await db.query.usersTable.findFirst({
       where: and(eq(usersTable.username, username), eq(usersTable.isDeleted, false)),
       with: {
@@ -322,7 +322,7 @@ export const getPublicProfile = async (username: string, currentUserId?: number)
   };
 };
 
-export const updateProfileImage = async (userId: number, imageUrl: string) => {
+export const updateProfileImage = async (userId: string, imageUrl: string) => {
   const [updated] = await db
     .update(usersTable)
     .set({ image: imageUrl })
@@ -336,7 +336,7 @@ export const updateProfileImage = async (userId: number, imageUrl: string) => {
   return updated;
 };
 
-export const updateProfileDetails = async (userId: number, data: {
+export const updateProfileDetails = async (userId: string, data: {
   name?: string;
   headline?: string;
   bio?: string;

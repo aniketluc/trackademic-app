@@ -9,7 +9,7 @@ import { PopoverContent } from "@/components/ui/popover";
 
 interface AuthorPopoverProps {
   author: {
-    id: number;
+    id: string;
     name: string;
     username: string;
     image?: string | null;

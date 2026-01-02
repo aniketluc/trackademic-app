@@ -24,22 +24,22 @@ import type { User } from "@/hooks/use-user";
 import { cn } from "@/lib/utils";
 
 interface Conversation {
-  id: number;
+  id: string;
   user: User;
   lastMessage?: {
-    id: number;
+    id: string;
     content: string;
     createdAt: string;
-    senderId: number;
+    senderId: string;
     isRead: boolean;
   };
 }
 
 interface Message {
-  id: number;
+  id: string;
   content: string;
-  senderId: number;
-  receiverId: number;
+  senderId: string;
+  receiverId: string;
   isRead: boolean;
   createdAt: string;
 }
@@ -50,7 +50,7 @@ export const Route = createFileRoute("/_app/messages")({
 
 export default function MessagesPage() {
   const { data: currentUser } = useUser();
-  const [selectedConversationId, setSelectedConversationId] = useState<number | null>(null);
+  const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [showMobileChat, setShowMobileChat] = useState(false);
 
   useEffect(() => {
@@ -196,7 +196,7 @@ export default function MessagesPage() {
     }
   };
 
-  const handleSelectConversation = (id: number) => {
+  const handleSelectConversation = (id: string) => {
     setSelectedConversationId(id);
     setShowMobileChat(true);
   };
@@ -389,7 +389,7 @@ interface ConversationThreadProps {
   conversation: Conversation;
   isActive: boolean;
   onClick: () => void;
-  currentUserId?: number;
+  currentUserId?: string;
   isOnline?: boolean;
 }
 
@@ -449,6 +449,7 @@ function ConversationThread({ conversation, isActive, onClick, currentUserId, is
   );
 }
 
+// This part is in components below, need to ensure they match
 interface MessageBubbleProps {
   content: string;
   time: string;

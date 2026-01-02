@@ -25,7 +25,7 @@ const getFileType = (mimetype: string): PostFileType => {
 };
 
 export const createPost = async (
-  authorId: number,
+  authorId: string,
   data: {
     title: string;
     description?: string;
@@ -79,7 +79,7 @@ export const createPost = async (
   return post;
 };
 
-export const getPostById = async (postId: number, userId?: number) => {
+export const getPostById = async (postId: string, userId?: string) => {
   const post = await db.query.postsTable.findFirst({
     where: and(eq(postsTable.id, postId), eq(postsTable.isDeleted, false)),
     with: {
@@ -141,25 +141,54 @@ export const getPostById = async (postId: number, userId?: number) => {
 };
 
 export const recordView = async (
-  postId: number,
-  userId?: number,
+  postId: string,
+  userId?: string,
   ipAddress?: string
 ) => {
   try {
-    await db.insert(postViewsTable).values({
-      postId,
-      userId,
-      ipAddress,
-    });
+    // Check if a view exists from this user/IP in the last 24 hours
+    const last24Hours = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    
+    let existingView;
+    
+    if (userId) {
+        existingView = await db.query.postViewsTable.findFirst({
+            where: and(
+                eq(postViewsTable.postId, postId),
+                eq(postViewsTable.userId, userId),
+                sql`${postViewsTable.createdAt} > ${last24Hours}`
+            )
+        });
+    } else if (ipAddress) {
+        existingView = await db.query.postViewsTable.findFirst({
+            where: and(
+                eq(postViewsTable.postId, postId),
+                eq(postViewsTable.ipAddress, ipAddress),
+                sql`${postViewsTable.createdAt} > ${last24Hours}`
+            )
+        });
+    }
+
+    if (!existingView) {
+        await db.insert(postViewsTable).values({
+            postId,
+            userId,
+            ipAddress,
+        });
+        return true; // New view recorded
+    }
+    
+    return false; // Duplicate view ignored
   } catch (err) {
     // Ignore errors (e.g. if we add unique constraints later)
     console.error("Failed to record view", err);
+    return false;
   }
 };
 
 export const updatePost = async (
-  postId: number,
-  userId: number,
+  postId: string,
+  userId: string,
   data: {
     title?: string;
     description?: string;
@@ -199,7 +228,7 @@ export const updatePost = async (
 };
 
 /* ---------- DELETE POST ---------- */
-export const deletePost = async (postId: number, userId: number) => {
+export const deletePost = async (postId: string, userId: string) => {
   const post = await getPostById(postId);
 
   if (!post) throw new Error("Post not found");
@@ -211,7 +240,7 @@ export const deletePost = async (postId: number, userId: number) => {
     .where(eq(postsTable.id, postId));
 };
 
-export const getPostStats = async (postId: number) => {
+export const getPostStats = async (postId: string) => {
   const [stats] = await db
     .select({
       likes: sql<number>`count(distinct ${postLikesTable.id})`,
@@ -235,7 +264,7 @@ export const getPostStats = async (postId: number) => {
 export const getPosts = async (
   page: number,
   limit: number,
-  userId?: number
+  userId?: string
 ) => {
   const offset = (page - 1) * limit;
 
@@ -340,7 +369,7 @@ export const getPosts = async (
   };
 };
 
-export const generateAndStorePostInsights = async (postId: number, force = false) => {
+export const generateAndStorePostInsights = async (postId: string, force = false) => {
     // 1. Check if insights already exist and are completed (unless forced)
     if (!force) {
         const existingInsight = await db.query.postInsightsTable.findFirst({

@@ -9,7 +9,7 @@ interface PostInteraction {
 }
 
 interface InteractionsState {
-  [postId: number]: PostInteraction;
+  [postId: string]: PostInteraction;
 }
 
 const initialState: InteractionsState = {};
@@ -20,7 +20,7 @@ const interactionsSlice = createSlice({
   reducers: {
     initializePost: (
       state,
-      action: PayloadAction<{ id: number; isLiked: boolean; isSaved: boolean; likes: number; saves: number; views: number }>
+      action: PayloadAction<{ id: string; isLiked: boolean; isSaved: boolean; likes: number; saves: number; views: number }>
     ) => {
       // Only initialize if not already present to preserve optimistic updates
       if (!state[action.payload.id]) {
@@ -33,21 +33,21 @@ const interactionsSlice = createSlice({
         };
       }
     },
-    toggleLike: (state, action: PayloadAction<number>) => {
+    toggleLike: (state, action: PayloadAction<string>) => {
       const post = state[action.payload];
       if (post) {
         post.isLiked = !post.isLiked;
         post.likesCount += post.isLiked ? 1 : -1;
       }
     },
-    toggleSave: (state, action: PayloadAction<number>) => {
+    toggleSave: (state, action: PayloadAction<string>) => {
       const post = state[action.payload];
       if (post) {
         post.isSaved = !post.isSaved;
         post.savesCount += post.isSaved ? 1 : -1;
       }
     },
-    updateViews: (state, action: PayloadAction<{ id: number; views: number }>) => {
+    updateViews: (state, action: PayloadAction<{ id: string; views: number }>) => {
       const post = state[action.payload.id];
       if (post) {
         post.viewsCount = action.payload.views;

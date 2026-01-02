@@ -1,16 +1,15 @@
 import {
-  integer,
   pgTable,
-  serial,
   text,
   varchar,
 } from "drizzle-orm/pg-core";
 import { usersTable } from "./users";
 import { relations } from "drizzle-orm";
+import { generateId } from "../../utils/nanoid";
 
 export const userLinksTable = pgTable("user_links", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id")
+  id: varchar("id", { length: 21 }).primaryKey().$defaultFn(() => generateId()),
+  userId: varchar("user_id", { length: 21 })
     .notNull()
     .references(() => usersTable.id, { onDelete: "cascade" }),
   type: varchar("type", { length: 50 }).notNull(), // e.g., 'linkedin', 'twitter', 'github', 'personal'

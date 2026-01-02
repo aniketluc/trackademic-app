@@ -1,17 +1,18 @@
 import {
-  integer,
   jsonb,
   pgTable,
-  serial,
   text,
   timestamp,
+  varchar,
+  integer
 } from "drizzle-orm/pg-core";
 import { postsTable } from "./posts";
 import { relations } from "drizzle-orm";
+import { generateId } from "../../utils/nanoid";
 
 export const postInsightsTable = pgTable("post_insights", {
-  id: serial("id").primaryKey(),
-  postId: integer("post_id")
+  id: varchar("id", { length: 21 }).primaryKey().$defaultFn(() => generateId()),
+  postId: varchar("post_id", { length: 21 })
     .notNull()
     .references(() => postsTable.id, { onDelete: "cascade" })
     .unique(), // Each post should have only one insight record

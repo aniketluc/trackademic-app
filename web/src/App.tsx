@@ -91,6 +91,13 @@ const App = () => {
       queryClient.invalidateQueries({ queryKey: ["profile"] });
     });
 
+    socket.on('post:stats:updated', (data: { postId: string; stats: any }) => {
+      // Invalidate the specific post
+      queryClient.invalidateQueries({ queryKey: ["post", data.postId] });
+      // Also invalidate feeds to show updated counts there
+      queryClient.invalidateQueries({ queryKey: ["posts"] });
+    });
+
     return () => {
       socket.disconnect();
     };

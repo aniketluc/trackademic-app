@@ -3,7 +3,7 @@ import { db } from "../../db/index.js";
 import { postsTable } from "../../db/schema/posts.js";
 import { usersTable } from "../../db/schema/users.js";
 
-export const getCVData = async (userId: number) => {
+export const getCVData = async (userId: string) => {
   const user = await db.query.usersTable.findFirst({
     where: eq(usersTable.id, userId),
     with: {

@@ -28,7 +28,7 @@ interface NetworkUser extends User {
 export default function MyNetworkPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const [userToDisconnect, setUserToDisconnect] = React.useState<number | null>(null);
+  const [userToDisconnect, setUserToDisconnect] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     document.title = "Network | Trackademic";
@@ -65,7 +65,7 @@ export default function MyNetworkPage() {
   });
 
   const connectMutation = useMutation({
-    mutationFn: async (userId: number) => {
+    mutationFn: async (userId: string) => {
       await api.post(`/network/connect/${userId}`);
     },
     onMutate: async (targetUserId) => {
@@ -109,7 +109,7 @@ export default function MyNetworkPage() {
   });
 
   const respondMutation = useMutation({
-      mutationFn: async ({ userId, action }: { userId: number; action: 'accept' | 'reject' }) => {
+      mutationFn: async ({ userId, action }: { userId: string; action: 'accept' | 'reject' }) => {
           await api.post(`/network/respond/${userId}`, { action });
       },
       onSuccess: () => {

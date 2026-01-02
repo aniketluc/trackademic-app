@@ -39,7 +39,7 @@ const profileFormSchema = z.object({
   links: z
     .array(
       z.object({
-        id: z.number().optional(),
+        id: z.string().optional(),
         type: z.string().min(1, "Link type is required."),
         url: z.string().url("Please enter a valid URL."),
       })

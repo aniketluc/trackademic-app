@@ -29,10 +29,10 @@ export const getMyUnreadCount = async (req: AuthRequest, res: Response) => {
 
 export const markNotificationRead = async (req: AuthRequest, res: Response) => {
   try {
+    const notificationId = req.params.id;
     const userId = req.user!.id;
-    const notificationId = Number(req.params.id);
     await markAsRead(notificationId, userId);
-    res.json({ success: true });
+    res.json({ message: "Notification marked as read" });
   } catch (err: any) {
     res.status(500).json({ message: err.message });
   }
