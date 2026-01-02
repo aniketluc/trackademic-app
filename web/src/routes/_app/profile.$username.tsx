@@ -177,11 +177,11 @@ function ProfilePage() {
   const handleDownloadCV = async () => {
     try {
       setIsDownloadingCV(true);
-      const response = await api.get('/cv/export', { responseType: 'blob' });
+      const response = await api.get("/cv/export", { responseType: "blob" });
       const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement('a');
+      const link = document.createElement("a");
       link.href = url;
-      link.setAttribute('download', `cv_${username}.pdf`);
+      link.setAttribute("download", `cv_${username}.pdf`);
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -316,9 +316,6 @@ function ProfilePage() {
                     )}
                   </span>
                   {/* VIEWER ACTIVITY */}
-                  <span className="flex items-center gap-1 text-emerald-500 bg-emerald-50 px-2 py-0.5">
-                    <Eye size={12} /> 3 Peers viewing profile
-                  </span>
                   <span className="flex items-center gap-1 text-zinc-500 bg-zinc-100 px-2 py-0.5">
                     <UserIcon size={12} /> {profileUser.connections || 0}{" "}
                     Connections
@@ -375,12 +372,12 @@ function ProfilePage() {
                         >
                           {connectMutation.isPending ? (
                             <div className="w-full flex justify-center">
-                                <InlineLoader />
+                              <InlineLoader />
                             </div>
                           ) : (
                             <>
-                                <UserMinus size={12} className="mr-2" />
-                                Disconnect
+                              <UserMinus size={12} className="mr-2" />
+                              Disconnect
                             </>
                           )}
                         </Button>
@@ -393,14 +390,14 @@ function ProfilePage() {
                         className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9 text-zinc-500 border-zinc-200 hover:bg-zinc-50"
                       >
                         {connectMutation.isPending ? (
-                            <div className="w-full flex justify-center">
-                                <InlineLoader />
-                            </div>
+                          <div className="w-full flex justify-center">
+                            <InlineLoader />
+                          </div>
                         ) : (
-                            <>
-                                <Clock size={12} className="mr-2" />
-                                Requested
-                            </>
+                          <>
+                            <Clock size={12} className="mr-2" />
+                            Requested
+                          </>
                         )}
                       </Button>
                     ) : profileUser.connectionStatus === "pending_received" ? (
@@ -410,14 +407,14 @@ function ProfilePage() {
                         className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9 bg-blue-600 text-white hover:bg-blue-700"
                       >
                         {connectMutation.isPending ? (
-                            <div className="w-full flex justify-center">
-                                <InlineLoader className="white-loader" />
-                            </div>
+                          <div className="w-full flex justify-center">
+                            <InlineLoader className="white-loader" />
+                          </div>
                         ) : (
-                            <>
-                                <UserPlus size={12} className="mr-2" />
-                                Accept Request
-                            </>
+                          <>
+                            <UserPlus size={12} className="mr-2" />
+                            Accept Request
+                          </>
                         )}
                       </Button>
                     ) : (
@@ -427,14 +424,14 @@ function ProfilePage() {
                         className="w-full justify-start text-[10px] font-bold uppercase tracking-wider h-9 bg-zinc-900 text-white hover:bg-zinc-800"
                       >
                         {connectMutation.isPending ? (
-                            <div className="w-full flex justify-center">
-                                <InlineLoader className="white-loader" />
-                            </div>
+                          <div className="w-full flex justify-center">
+                            <InlineLoader className="white-loader" />
+                          </div>
                         ) : (
-                            <>
-                                <UserPlus size={12} className="mr-2" />
-                                Connect Peer
-                            </>
+                          <>
+                            <UserPlus size={12} className="mr-2" />
+                            Connect Peer
+                          </>
                         )}
                       </Button>
                     )}
@@ -528,7 +525,9 @@ function ProfilePage() {
                     <p className="text-[9px] font-bold text-zinc-500 uppercase mb-1">
                       Impact Score
                     </p>
-                    <p className="text-4xl font-serif italic">{profileData?.stats?.impactScore?.toLocaleString() || 0}</p>
+                    <p className="text-4xl font-serif italic">
+                      {profileData?.stats?.impactScore?.toLocaleString() || 0}
+                    </p>
                   </div>
                   <div className="h-12 w-24 opacity-40">
                     <MiniChart />
@@ -541,8 +540,8 @@ function ProfilePage() {
                   Data_Governance
                 </h3>
                 {/* AUTO-CV GENERATION */}
-                <Button 
-                  onClick={handleDownloadCV} 
+                <Button
+                  onClick={handleDownloadCV}
                   disabled={isDownloadingCV}
                   className="w-full bg-emerald-500 text-zinc-950 font-bold uppercase text-[10px] h-11 hover:bg-emerald-400"
                 >

@@ -20,24 +20,12 @@ import {
   Eye,
   Clock,
 } from "lucide-react";
-import { Loader, InlineLoader } from "@/components/loader";
+import { Loader } from "@/components/loader";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import {
-    Dialog,
-    DialogContent,
-    DialogTrigger,
-    DialogFooter
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Calendar } from "@/components/ui/calendar";
-import { format } from "date-fns";
-import { CalendarIcon, Plus } from "lucide-react";
-import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { motion } from "motion/react";
@@ -49,7 +37,6 @@ import {
   toggleSave,
 } from "@/store/interactions-slice";
 import { UserAvatar } from "@/components/user-avatar";
-import { useUser } from "@/hooks/use-user";
 import type { Post, User } from "@/hooks/use-user";
 
 export const Route = createFileRoute("/_app/explore")({
@@ -57,11 +44,27 @@ export const Route = createFileRoute("/_app/explore")({
 });
 
 function ExploreComponent() {
-  const { data: user } = useUser();
-  const { data: posts, isLoading: isPostsLoading } = useQuery<Post[]>({
-    queryKey: ["posts", "explore"],
+  const [discipline, setDiscipline] = useState<string | undefined>();
+  const [type, setType] = useState<string | undefined>(); // 'research' | 'achievement' | undefined (All)
+
+  const { data: stats } = useQuery<Record<string, number>>({
+    queryKey: ["explore", "stats", discipline],
     queryFn: async () => {
-      const response = await api.get("/explore");
+      const params = new URLSearchParams();
+      if (discipline) params.append("discipline", discipline);
+      const response = await api.get(`/explore/stats?${params.toString()}`);
+      return response.data;
+    },
+  });
+
+  const { data: posts, isLoading: isPostsLoading } = useQuery<Post[]>({
+    queryKey: ["posts", "explore", discipline, type],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (discipline) params.append("discipline", discipline);
+      if (type) params.append("type", type);
+      
+      const response = await api.get(`/explore?${params.toString()}`);
       return response.data;
     },
     refetchOnWindowFocus: false,
@@ -91,39 +94,45 @@ function ExploreComponent() {
               <nav className="space-y-4">
                 <div className="space-y-1.5">
                   <span className="text-[10px] uppercase font-bold text-zinc-400">
-                    Field
+                    Discipline
                   </span>
-                  <Select>
+                  <Select onValueChange={(val) => setDiscipline(val === "all" ? undefined : val)} value={discipline || ""}>
                     <SelectTrigger className="rounded-none border-b-2 border-zinc-200 bg-transparent h-8 text-xs font-bold uppercase tracking-wider focus:ring-0">
-                      <SelectValue placeholder="All Divisions" />
+                      <SelectValue placeholder="Select Field" />
                     </SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="all">All Disciplines</SelectItem>
                       <SelectItem value="CS">Computer Science</SelectItem>
                       <SelectItem value="IT">Information Technology</SelectItem>
-                      <SelectItem value="AIDS">AI & Data Science</SelectItem>
+                      <SelectItem value="AIDS">Artificial Intelligence</SelectItem>
+                      <SelectItem value="ME">Mechanical Engineering</SelectItem>
+                      <SelectItem value="CE">Civil Engineering</SelectItem>
+                      <SelectItem value="ECE">Electronics & Comm.</SelectItem>
+                      <SelectItem value="BT">Biotechnology</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-1">
-                  <CategoryLink label="Open Access" count="1.2k" active />
-                  <CategoryLink label="Peer Reviewed" count="842" />
-                  <CategoryLink label="Preprints" count="156" />
-                  <CategoryLink label="Datasets" count="45" />
+                  <CategoryLink 
+                    label="All Categories" 
+                    count={formatCount(stats?.total || 0)}
+                    active={type === undefined} 
+                    onClick={() => setType(undefined)}
+                  />
+                  <CategoryLink 
+                    label="Research" 
+                    count={formatCount(stats?.research || 0)}
+                    active={type === "research"} 
+                    onClick={() => setType(type === "research" ? undefined : "research")}
+                  />
+                  <CategoryLink 
+                    label="Achievements" 
+                    count={formatCount(stats?.achievement || 0)}
+                    active={type === "achievement"}
+                    onClick={() => setType(type === "achievement" ? undefined : "achievement")}
+                  />
                 </div>
               </nav>
-            </div>
-
-            <div className="space-y-2">
-                <Link to="/library">
-                <Button
-                    variant="outline"
-                    className="w-full justify-start text-[10px] font-bold uppercase tracking-widest border-zinc-200 h-10"
-                >
-                    <Library size={14} className="mr-2" /> My Library
-                </Button>
-                </Link>
-                
-                {user?.role === "admin" && <CreateEventDialog />}
             </div>
           </aside>
 
@@ -212,17 +221,6 @@ function ExploreComponent() {
             
                       {/* RIGHT: GLOBAL TRENDS */}
                       <aside className="md:col-span-3 space-y-8 sticky top-24">
-                        <section className="pt-4">
-                          <h3 className="text-[10px] font-bold uppercase tracking-wide text-zinc-500 mb-4 flex items-center gap-2">
-                            <Globe size={14} /> Global Impact
-                          </h3>
-                          <div className="space-y-6">
-                            <TrendingTopic topic="Bio-informatics" change="+12.4%" />
-                            <TrendingTopic topic="Large Language Models" change="+8.2%" />
-                            <TrendingTopic topic="Quantum Cryptography" change="+4.1%" />
-                          </div>
-                        </section>
-            
                         <section className="bg-zinc-100 p-6 space-y-4 rounded-md">
                           <div className="flex items-center gap-2 text-zinc-900">
                             <Library size={16} />
@@ -243,15 +241,24 @@ function ExploreComponent() {
             }
             
             // HELPERS
+            function formatCount(count: number): string {
+              if (count >= 1000) {
+                return (count / 1000).toFixed(1) + 'k';
+              }
+              return count.toString();
+            }
+
             interface CategoryLinkProps {
               label: string;
               count: string;
               active?: boolean;
+              onClick?: () => void;
             }
             
-            function CategoryLink({ label, count, active = false }: CategoryLinkProps) {
+            function CategoryLink({ label, count, active = false, onClick }: CategoryLinkProps) {
               return (
                 <button
+                  onClick={onClick}
                   className={`w-full flex justify-between items-center px-2 py-2 text-[11px] font-bold uppercase tracking-wide transition-all border-l-2 ${
                     active
                       ? "border-zinc-900 text-zinc-900 bg-zinc-100"
@@ -261,25 +268,6 @@ function ExploreComponent() {
                   {label}
                   <span className="text-[9px] opacity-60 italic">{count}</span>
                 </button>
-              );
-            }
-            
-            interface TrendingTopicProps {
-              topic: string;
-              change: string;
-            }
-            
-            function TrendingTopic({ topic, change }: TrendingTopicProps) {
-              return (
-                <div className="group cursor-pointer">
-                  <div className="flex justify-between items-end mb-1">
-                    <span className="text-sm font-serif group-hover:underline underline-offset-4">
-                      {topic}
-                    </span>
-                    <span className="text-[10px] font-bold text-green-600">{change}</span>
-                  </div>
-                  <div className="h-[1px] w-full bg-zinc-200 group-hover:bg-zinc-400 transition-colors" />
-                </div>
               );
             }
             
@@ -516,130 +504,5 @@ function ExploreComponent() {
         </Link>
       </div>
     </motion.div>
-  );
-}
-
-function CreateEventDialog() {
-  const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [location, setLocation] = useState("");
-  const [date, setDate] = useState<Date>();
-  const queryClient = useQueryClient();
-
-  const createMutation = useMutation({
-    mutationFn: async (data: any) => {
-      const response = await api.post("/events", data);
-      return response.data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["events", "list"] });
-      setOpen(false);
-      setTitle("");
-      setDescription("");
-      setLocation("");
-      setDate(undefined);
-    },
-  });
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!date) return;
-    createMutation.mutate({
-      title,
-      description,
-      location,
-      eventDate: date.toISOString(),
-    });
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button
-          variant="outline"
-          className="w-full justify-start text-[10px] font-bold uppercase tracking-widest border-zinc-900 h-10 bg-zinc-900 text-white hover:bg-zinc-800 hover:text-white"
-        >
-          <Plus size={14} className="mr-2" /> Create New Event
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px] rounded-none border-2 border-zinc-900 p-0 overflow-hidden">
-        <div className="bg-zinc-900 text-white p-6">
-            <h2 className="font-serif text-2xl italic">Create Trending Event</h2>
-            <p className="text-[10px] uppercase font-bold tracking-[0.2em] text-zinc-400 mt-1">
-                Establish a new platform-wide featured event
-            </p>
-        </div>
-        <form onSubmit={handleSubmit} className="p-6 space-y-6 bg-[#F9F9F8]">
-          <div className="space-y-4">
-            <div className="space-y-1">
-              <label className="text-[10px] uppercase font-bold text-zinc-500 tracking-widest">Event Title</label>
-              <Input
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Title of the event..."
-                className="rounded-none border-zinc-200 focus-visible:ring-zinc-900 font-serif italic"
-                required
-              />
-            </div>
-            <div className="space-y-1">
-              <label className="text-[10px] uppercase font-bold text-zinc-500 tracking-widest">Description</label>
-              <Textarea
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="A brief overview of the event..."
-                className="rounded-none border-zinc-200 focus-visible:ring-zinc-900 min-h-[100px] font-serif"
-                required
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1">
-                    <label className="text-[10px] uppercase font-bold text-zinc-500 tracking-widest">Location</label>
-                    <Input
-                        value={location}
-                        onChange={(e) => setLocation(e.target.value)}
-                        placeholder="Campus / Virtual"
-                        className="rounded-none border-zinc-200 focus-visible:ring-zinc-900 text-xs"
-                        required
-                    />
-                </div>
-                <div className="space-y-1 flex flex-col">
-                    <label className="text-[10px] uppercase font-bold text-zinc-500 tracking-widest">Event Date</label>
-                    <Popover>
-                        <PopoverTrigger asChild>
-                            <Button
-                                variant="outline"
-                                className={`rounded-none border-zinc-200 justify-start text-left font-normal h-10 ${!date && "text-muted-foreground"}`}
-                            >
-                                <CalendarIcon className="mr-2 h-4 w-4" />
-                                {date ? format(date, "PPP") : <span>Pick a date</span>}
-                            </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0 rounded-none border-2 border-zinc-900" align="start">
-                            <Calendar
-                                mode="single"
-                                selected={date}
-                                onSelect={setDate}
-                                initialFocus
-                            />
-                        </PopoverContent>
-                    </Popover>
-                </div>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button 
-                type="submit" 
-                className="w-full rounded-none bg-zinc-900 text-white hover:bg-zinc-800 uppercase text-[10px] font-bold tracking-[0.2em] h-12"
-                disabled={createMutation.isPending}
-            >
-              {createMutation.isPending ? (
-                <InlineLoader />
-              ) : "Publish Event"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
   );
 }

@@ -24,6 +24,9 @@ export const postsTable = pgTable("posts", {
   title: varchar("title", { length: 255 }).notNull(),
   description: text("description"),
 
+  discipline: varchar("discipline", { length: 50 }),
+  category: varchar("category", { length: 50 }),
+
   type: varchar("type", { length: 50 })
     .$type<"research" | "achievement">()
     .notNull(),

@@ -14,9 +14,12 @@ import { Link } from "@tanstack/react-router";
 import { Search } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { useState } from "react";
+import { SearchDialog } from "@/components/search-dialog";
 
 const NavHeader = () => {
   const { data: user } = useUser();
+  const [searchOpen, setSearchOpen] = useState(false);
 
   const { data: networkStats } = useQuery({
     queryKey: ["network", "stats"],
@@ -47,17 +50,22 @@ const NavHeader = () => {
             <span className="text-white font-serif text-xl italic">Σ</span>
           </div>
 
-          <form className="hidden md:block w-full max-w-70">
-            <InputGroup className="bg-slate-100 border-none h-9 rounded-md">
+          <div 
+            className="hidden md:block w-full max-w-70 cursor-pointer"
+            onClick={() => setSearchOpen(true)}
+          >
+            <InputGroup className="bg-slate-100 border-none h-9 rounded-md pointer-events-none">
               <InputGroupAddon className="pl-3 text-muted-foreground">
                 <Search size={18} />
               </InputGroupAddon>
               <InputGroupInput
                 placeholder="Search"
                 className="bg-transparent border-none focus-visible:ring-0 placeholder:text-slate-500"
+                readOnly
               />
             </InputGroup>
-          </form>
+          </div>
+          <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
         </div>
 
         {/* Center/Right: Navigation */}

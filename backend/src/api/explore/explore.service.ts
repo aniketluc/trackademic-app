@@ -11,7 +11,10 @@ import { signUrl } from "../../utils/s3.js";
 export const getExplorePosts = async (
   page: number,
   limit: number,
-  userId?: number
+  userId?: number,
+  discipline?: string,
+  category?: string,
+  type?: string
 ) => {
   const offset = (page - 1) * limit;
 
@@ -68,6 +71,9 @@ export const getExplorePosts = async (
       and(
         eq(postsTable.isDeleted, false),
         eq(usersTable.isActive, true),
+        discipline ? eq(postsTable.discipline, discipline) : undefined,
+        category ? eq(postsTable.category, category) : undefined,
+        type ? eq(postsTable.type, type as any) : undefined,
         // Show if public OR if it belongs to the current user
         userId
           ? sql`(${postsTable.visibility} = 'public' OR ${postsTable.authorId} = ${userId})`
@@ -151,4 +157,38 @@ export const getTrendingPost = async () => {
   }
 
   return post || null;
+};
+
+export const getExploreStats = async (discipline?: string) => {
+  const whereClause = and(
+    eq(postsTable.isDeleted, false),
+    eq(postsTable.visibility, "public"),
+    discipline ? eq(postsTable.discipline, discipline) : undefined
+  );
+
+  const typeCounts = await db
+    .select({
+      type: postsTable.type,
+      count: sql<number>`count(*)`,
+    })
+    .from(postsTable)
+    .where(whereClause)
+    .groupBy(postsTable.type);
+
+  const totalResult = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(postsTable)
+    .where(whereClause);
+  
+  const total = Number(totalResult[0]?.count || 0);
+
+  // Convert array to object
+  const stats: Record<string, number> = { total, research: 0, achievement: 0 };
+  typeCounts.forEach((item) => {
+    if (item.type === "research" || item.type === "achievement") {
+      stats[item.type] = Number(item.count);
+    }
+  });
+
+  return stats;
 };

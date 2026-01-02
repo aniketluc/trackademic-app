@@ -1,0 +1,72 @@
+import { Response } from "express";
+import { AuthRequest } from "../../middleware/auth.middleware.js";
+import { db } from "../../db/index.js";
+import { usersTable } from "../../db/schema/users.js";
+import { postsTable } from "../../db/schema/posts.js";
+import { ilike, or, and, eq, desc } from "drizzle-orm";
+
+export const search = async (req: AuthRequest, res: Response) => {
+  try {
+    const q = req.query.q as string;
+
+    if (!q || q.trim().length === 0) {
+      return res.json({ users: [], posts: [] });
+    }
+
+    const searchQuery = `%${q.trim()}%`;
+
+    // Search Users
+    const usersPromise = db
+      .select({
+        id: usersTable.id,
+        username: usersTable.username,
+        name: usersTable.name,
+        image: usersTable.image,
+        headline: usersTable.headline,
+      })
+      .from(usersTable)
+      .where(
+        or(
+          ilike(usersTable.username, searchQuery),
+          ilike(usersTable.name, searchQuery)
+        )
+      )
+      .limit(5);
+
+    // Search Posts
+    const postsPromise = db
+      .select({
+        id: postsTable.id,
+        title: postsTable.title,
+        description: postsTable.description,
+        type: postsTable.type,
+        createdAt: postsTable.createdAt,
+        author: {
+            username: usersTable.username,
+            name: usersTable.name,
+            image: usersTable.image,
+        }
+      })
+      .from(postsTable)
+      .innerJoin(usersTable, eq(postsTable.authorId, usersTable.id))
+      .where(
+        and(
+          eq(postsTable.visibility, "public"),
+          eq(postsTable.isDeleted, false),
+          or(
+            ilike(postsTable.title, searchQuery),
+            ilike(postsTable.description, searchQuery)
+          )
+        )
+      )
+      .orderBy(desc(postsTable.createdAt))
+      .limit(5);
+
+    const [users, posts] = await Promise.all([usersPromise, postsPromise]);
+
+    res.json({ users, posts });
+  } catch (error: any) {
+    console.error("Search error:", error);
+    res.status(500).json({ message: "Internal server error during search" });
+  }
+};
