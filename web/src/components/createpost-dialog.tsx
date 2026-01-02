@@ -148,31 +148,19 @@ export default function CreatePostDialog({
         return response.data;
       }
     },
-    onSuccess: (updatedPost) => {
+    onSuccess: () => {
       setIsOpen(false);
-      // Directly update the cache for an instant UI change
-      queryClient.setQueryData(
-        ["profile", `@${user?.username}`],
-        (oldData: { posts: Post[] } | undefined) => {
-          if (!oldData) return oldData;
-          // If we are editing, find and replace the post
-          if (post) {
-            const newPosts = oldData.posts.map((p: Post) =>
-              p.id === updatedPost.id ? updatedPost : p
-            );
-            return { ...oldData, posts: newPosts };
-          } else {
-            // If we are creating, add the new post to the top
-            return { ...oldData, posts: [updatedPost, ...oldData.posts] };
-          }
-        }
-      );
+      // Invalidate all related queries to ensure the UI stays in sync
+      queryClient.invalidateQueries({ queryKey: ["profile"] });
+      queryClient.invalidateQueries({ queryKey: ["profile-posts"] });
       queryClient.invalidateQueries({ queryKey: ["posts"] });
       queryClient.invalidateQueries({ queryKey: ["posts", "explore"] });
+      queryClient.invalidateQueries({ queryKey: ["trending"] });
     },
     onError: () => {
       // If the mutation fails, invalidate to be safe and refetch from server
-      queryClient.invalidateQueries({ queryKey: ["profile", `@${user?.username}`] });
+      queryClient.invalidateQueries({ queryKey: ["profile"] });
+      queryClient.invalidateQueries({ queryKey: ["profile-posts"] });
     }
   });
 

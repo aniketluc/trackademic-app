@@ -106,7 +106,7 @@ function ProfilePage() {
 
   const {
     data: profileData,
-    isLoading: isProfileLoading,
+    isPending: isProfilePending,
     isError,
     error,
   } = useQuery<ProfileData>({
@@ -129,7 +129,7 @@ function ProfilePage() {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-    isLoading: isPostsLoading,
+    isPending: isPostsPending,
   } = useInfiniteQuery({
     queryKey: ["profile-posts", username],
     queryFn: async ({ pageParam = 1 }) => {
@@ -229,7 +229,7 @@ function ProfilePage() {
     }
   }, [profileUser]);
 
-  if (isProfileLoading) {
+  if (isProfilePending) {
     return (
       <div className="min-h-screen bg-[#FDFDFC] flex items-center justify-center">
         <Loader />
@@ -345,7 +345,7 @@ function ProfilePage() {
                 <TabsTrigger value="activity" className="rounded-none border-b-2 border-transparent data-[state=active]:border-zinc-900 data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 pb-2 font-bold uppercase text-[10px] tracking-wide text-zinc-400 transition-all">Activity Log</TabsTrigger>
               </TabsList>
               <TabsContent value="posts" className="space-y-12 border-none p-0 outline-none ring-0">
-                {isPostsLoading ? <div className="flex justify-center py-12"><Loader /></div> : posts && posts.length > 0 ? <>{posts.map((post) => <ManageablePost key={post.id} post={post} isOwnProfile={isOwnProfile} />)}<div ref={loadMoreRef} className="flex justify-center py-8">{isFetchingNextPage && <Loader />}</div></> : <div className="py-12 text-center text-zinc-400"><p className="text-sm italic font-serif">No publications yet.</p></div>}
+                {isPostsPending ? <div className="flex justify-center py-12"><Loader /></div> : posts && posts.length > 0 ? <>{posts.map((post) => <ManageablePost key={post.id} post={post} isOwnProfile={isOwnProfile} />)}<div ref={loadMoreRef} className="flex justify-center py-8">{isFetchingNextPage && <Loader />}</div></> : <div className="py-12 text-center text-zinc-400"><p className="text-sm italic font-serif">No publications yet.</p></div>}
               </TabsContent>
               <TabsContent value="activity" className="space-y-8 border-none p-0 outline-none ring-0">
                 {activities && activities.length > 0 ? activities.map((activity, idx) => <ActivityItem key={idx} activity={activity} />) : <div className="py-12 text-center text-zinc-400"><p className="text-sm italic font-serif">No recent activity.</p></div>}
@@ -386,7 +386,9 @@ function ManageablePost({ post, isOwnProfile }: { post: Post; isOwnProfile: bool
   const deleteMutation = useMutation({
     mutationFn: async () => { await api.delete(`/posts/${post.id}`); },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["profile", user?.username] });
+      queryClient.invalidateQueries({ queryKey: ["profile"] });
+      queryClient.invalidateQueries({ queryKey: ["profile-posts"] });
+      queryClient.invalidateQueries({ queryKey: ["posts"] });
       setIsDeleteDialogOpen(false);
     },
   });

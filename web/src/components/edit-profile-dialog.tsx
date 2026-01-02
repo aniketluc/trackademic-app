@@ -98,9 +98,7 @@ export function EditProfileDialog({
       return res.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["profile", `@${user.username}`],
-      });
+      queryClient.invalidateQueries({ queryKey: ["profile"] });
       queryClient.invalidateQueries({ queryKey: ["me"] });
       handleOpenChange(false);
     },
