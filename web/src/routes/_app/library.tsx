@@ -12,12 +12,17 @@ import { Loader } from "@/components/loader";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { motion } from "motion/react";
 import type { Post } from "@/hooks/use-user";
+import { useEffect } from "react";
 
 export const Route = createFileRoute("/_app/library")({
   component: LibraryPage,
 });
 
 function LibraryPage() {
+  useEffect(() => {
+    document.title = "Library | Trackademic";
+  }, []);
+
   const { data: likedPosts, isLoading: loadingLikes } = useQuery<Post[]>({
     queryKey: ["posts", "liked"],
     queryFn: async () => {

@@ -9,6 +9,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { useEffect } from "react";
 
 export const Route = createFileRoute("/resend-verification")({
   component: ResendVerificationComponent,
@@ -21,6 +22,10 @@ const resendSchema = z.object({
 type ResendFormData = z.infer<typeof resendSchema>;
 
 function ResendVerificationComponent() {
+  useEffect(() => {
+    document.title = "Resend Verification | Trackademic";
+  }, []);
+
   const {
     register,
     handleSubmit,

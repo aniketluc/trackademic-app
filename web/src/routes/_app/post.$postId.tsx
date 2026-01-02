@@ -55,6 +55,12 @@ function PostDetailComponent() {
     },
   });
 
+  useEffect(() => {
+    if (post) {
+      document.title = `${post.title} | Trackademic`;
+    }
+  }, [post]);
+
   const { mutate: toggleLike } = useMutation({
     mutationFn: async () => {
       return await api.post(`/actions/like/${postId}`);

@@ -48,6 +48,11 @@ export const Route = createFileRoute("/_app/messages")({
 export default function MessagesPage() {
   const { data: currentUser } = useUser();
   const [selectedConversationId, setSelectedConversationId] = useState<number | null>(null);
+
+  useEffect(() => {
+    document.title = "Messages | Trackademic";
+  }, []);
+
   const [messageInput, setMessageInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);

@@ -15,7 +15,7 @@ import {
   toggleLike,
   toggleSave,
 } from "@/store/interactions-slice";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Bookmark,
@@ -28,8 +28,9 @@ import {
 } from "lucide-react";
 import { Loader } from "@/components/loader";
 import { motion } from "motion/react";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { useInfiniteScroll } from "@/hooks/use-infinite-scroll";
 
 export const Route = createFileRoute("/_app/")({
   component: HomeComponent,
@@ -37,15 +38,43 @@ export const Route = createFileRoute("/_app/")({
 
 export default function HomeComponent() {
   const { data: user } = useUser();
-  const { data: posts, isPending } = useQuery<Post[]>({
+  
+  useEffect(() => {
+    document.title = "Home | Trackademic";
+  }, []);
+
+  const { 
+    data, 
+    fetchNextPage, 
+    hasNextPage, 
+    isFetchingNextPage, 
+    isPending 
+  } = useInfiniteQuery({
     queryKey: ["posts"],
-    queryFn: async () => {
-      const response = await api.get("/explore");
+    queryFn: async ({ pageParam = 1 }) => {
+      const response = await api.get(`/explore?page=${pageParam}&limit=10`);
       return response.data;
     },
+    getNextPageParam: (lastPage) => {
+      return lastPage.meta.currentPage < lastPage.meta.totalPages 
+        ? lastPage.meta.currentPage + 1 
+        : undefined;
+    },
+    initialPageParam: 1,
     refetchOnWindowFocus: false,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
+
+  const posts = useMemo(() => {
+    return data?.pages.flatMap((page) => page.data) || [];
+  }, [data]);
+
+  const loadMoreRef = useInfiniteScroll(
+    () => {
+      if (hasNextPage) fetchNextPage();
+    },
+    isFetchingNextPage || !hasNextPage
+  );
 
   const { data: trendingPost } = useQuery<Post & { interactions: number }>({
     queryKey: ["trending"],
@@ -137,25 +166,31 @@ export default function HomeComponent() {
                   <Loader />
                 </div>
               ) : posts && posts.length > 0 ? (
-                posts
-                  .filter((post) => post.verificationStatus !== "rejected")
-                  .map((post) => (
-                    <FeedItem
-                      key={post.id}
-                      id={post.id}
-                      author={post.author!}
-                      dept={post.type}
-                      time={new Date(post.createdAt).toLocaleDateString()}
-                      title={post.title}
-                      abstract={post.description}
-                      initialLikes={post.stats?.likes || 0}
-                      initialSaves={post.stats?.saves || 0}
-                      initialViews={post.stats?.views || 0}
-                      isLiked={post.isLiked || false}
-                      isSaved={post.isSaved || false}
-                      verificationStatus={post.verificationStatus}
-                    />
-                  ))
+                <>
+                  {posts
+                    .filter((post) => post.verificationStatus !== "rejected")
+                    .map((post) => (
+                      <FeedItem
+                        key={post.id}
+                        id={post.id}
+                        author={post.author!}
+                        dept={post.type}
+                        time={new Date(post.createdAt).toLocaleDateString()}
+                        title={post.title}
+                        abstract={post.description}
+                        initialLikes={post.stats?.likes || 0}
+                        initialSaves={post.stats?.saves || 0}
+                        initialViews={post.stats?.views || 0}
+                        isLiked={post.isLiked || false}
+                        isSaved={post.isSaved || false}
+                        verificationStatus={post.verificationStatus}
+                      />
+                    ))}
+                  {/* Infinite Scroll Loader */}
+                  <div ref={loadMoreRef} className="flex justify-center py-8">
+                    {isFetchingNextPage && <Loader />}
+                  </div>
+                </>
               ) : (
                 <div className="text-center py-20">
                   <p className="text-zinc-500 italic font-serif">

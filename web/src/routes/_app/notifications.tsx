@@ -6,6 +6,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Bell, Check, UserPlus, MessageSquare } from "lucide-react";
 import { Loader } from "@/components/loader";
 import { formatDistanceToNow } from "date-fns";
+import { useEffect } from "react";
 
 export const Route = createFileRoute("/_app/notifications")({
   component: NotificationsPage,
@@ -29,6 +30,10 @@ interface Notification {
 export default function NotificationsPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    document.title = "Notifications | Trackademic";
+  }, []);
 
   const { data: notifications, isLoading } = useQuery<Notification[]>({
     queryKey: ["notifications"],

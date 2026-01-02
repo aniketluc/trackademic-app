@@ -21,6 +21,10 @@ function VerifyEmailComponent() {
   const { token } = Route.useSearch();
   const { toast } = useToast();
 
+  useEffect(() => {
+    document.title = "Verify Email | Trackademic";
+  }, []);
+
   const { isPending, isError, error, isSuccess } = useQuery({
     queryKey: ["verify-email", token],
     queryFn: async () => {

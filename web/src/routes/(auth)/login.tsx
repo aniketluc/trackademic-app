@@ -10,6 +10,7 @@ import { ArrowLeft } from "lucide-react";
 import { InlineLoader } from "@/components/loader";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { useEffect } from "react";
 
 import { ResendVerificationDialog } from "@/components/resend-verification-dialog";
 
@@ -35,6 +36,11 @@ type LoginFormData = z.infer<typeof loginSchema>;
 
 function LoginComponent() {
   const navigate = useNavigate();
+
+  useEffect(() => {
+    document.title = "Login | Trackademic";
+  }, []);
+
   const {
     register,
     handleSubmit,

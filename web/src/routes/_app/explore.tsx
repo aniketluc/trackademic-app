@@ -7,7 +7,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { api } from "@/lib/api";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Filter,
@@ -26,7 +26,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { motion } from "motion/react";
 import { useDispatch, useSelector } from "react-redux";
@@ -37,7 +37,8 @@ import {
   toggleSave,
 } from "@/store/interactions-slice";
 import { UserAvatar } from "@/components/user-avatar";
-import type { Post, User } from "@/hooks/use-user";
+import type { User } from "@/hooks/use-user";
+import { useInfiniteScroll } from "@/hooks/use-infinite-scroll";
 
 export const Route = createFileRoute("/_app/explore")({
   component: ExploreComponent,
@@ -46,6 +47,10 @@ export const Route = createFileRoute("/_app/explore")({
 function ExploreComponent() {
   const [discipline, setDiscipline] = useState<string | undefined>();
   const [type, setType] = useState<string | undefined>(); // 'research' | 'achievement' | undefined (All)
+
+  useEffect(() => {
+    document.title = "Explore | Trackademic";
+  }, []);
 
   const { data: stats } = useQuery<Record<string, number>>({
     queryKey: ["explore", "stats", discipline],
@@ -57,19 +62,44 @@ function ExploreComponent() {
     },
   });
 
-  const { data: posts, isLoading: isPostsLoading } = useQuery<Post[]>({
+  const {
+    data,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isPending: isPostsLoading,
+  } = useInfiniteQuery({
     queryKey: ["posts", "explore", discipline, type],
-    queryFn: async () => {
+    queryFn: async ({ pageParam = 1 }) => {
       const params = new URLSearchParams();
+      params.append("page", pageParam.toString());
+      params.append("limit", "10");
       if (discipline) params.append("discipline", discipline);
       if (type) params.append("type", type);
       
       const response = await api.get(`/explore?${params.toString()}`);
       return response.data;
     },
+    getNextPageParam: (lastPage: any) => {
+      return lastPage.meta.currentPage < lastPage.meta.totalPages
+        ? lastPage.meta.currentPage + 1
+        : undefined;
+    },
+    initialPageParam: 1,
     refetchOnWindowFocus: false,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
+
+  const posts = useMemo(() => {
+    return data?.pages.flatMap((page: any) => page.data) || [];
+  }, [data]);
+
+  const loadMoreRef = useInfiniteScroll(
+    () => {
+      if (hasNextPage) fetchNextPage();
+    },
+    isFetchingNextPage || !hasNextPage
+  );
 
   const { data: events } = useQuery<any[]>({
     queryKey: ["events", "list"],
@@ -179,66 +209,71 @@ function ExploreComponent() {
             </section>
 
             {/* EXPLORE FEED */}
-                        <section className="space-y-12 pt-4">
-                          <h3 className="font-serif text-xl italic border-b border-zinc-200 pb-2">
-                            Recently Indexed
-                          </h3>
-            
-                          {isPostsLoading ? (
-                            <div className="flex flex-col items-center py-20 space-y-4">
-                              <Loader />
-                            </div>
-                          ) : posts && posts.length > 0 ? (
-                                            posts
-                                              .filter(
-                                                (post) => post.verificationStatus !== "rejected"
-                                              )
-                                              .map((post) => (
-                                                <ExploreItem
-                                                  key={post.id}
-                                                  id={post.id}
-                                                  type={post.type}
-                                                  title={post.title}
-                                                  description={post.description}
-                                                  author={post.author!}
-                                                  tags={[post.type]}
-                                                  impact={post.verificationStatus}
-                                                  stats={post.stats || { likes: 0, views: 0, saves: 0 }}
-                                                  isLiked={post.isLiked || false}
-                                                  isSaved={post.isSaved || false}
-                                                />
-                                              ))
-                            
-                          ) : (
-                            <div className="text-center py-20">
-                              <p className="text-zinc-500 italic font-serif">
-                                No public records found in the current sector.
-                              </p>
-                            </div>
-                          )}
-                        </section>
-                      </div>
-            
-                      {/* RIGHT: GLOBAL TRENDS */}
-                      <aside className="md:col-span-3 space-y-8 sticky top-24">
-                        <section className="bg-zinc-100 p-6 space-y-4 rounded-md">
-                          <div className="flex items-center gap-2 text-zinc-900">
-                            <Library size={16} />
-                            <h3 className="text-[10px] font-bold uppercase tracking-widest">
-                              Scholar Spotlight
-                            </h3>
-                          </div>
-                          <p className="text-xs text-zinc-600 italic font-serif leading-relaxed">
-                            "Our 'Open Data' initiative has reached 10,000 indexed datasets.
-                            Thank you for your contributions to the archive."
-                          </p>
-                        </section>
-                      </aside>
-                    </div>
-                  </div>
+            <section className="space-y-12 pt-4">
+              <h3 className="font-serif text-xl italic border-b border-zinc-200 pb-2">
+                Recently Indexed
+              </h3>
+
+              {isPostsLoading ? (
+                <div className="flex flex-col items-center py-20 space-y-4">
+                  <Loader />
                 </div>
-              );
-            }
+              ) : posts && posts.length > 0 ? (
+                <>
+                  {posts
+                    .filter(
+                      (post) => post.verificationStatus !== "rejected"
+                    )
+                    .map((post) => (
+                      <ExploreItem
+                        key={post.id}
+                        id={post.id}
+                        type={post.type}
+                        title={post.title}
+                        description={post.description}
+                        author={post.author!}
+                        tags={[post.type]}
+                        impact={post.verificationStatus}
+                        stats={post.stats || { likes: 0, views: 0, saves: 0 }}
+                        isLiked={post.isLiked || false}
+                        isSaved={post.isSaved || false}
+                      />
+                    ))}
+                  {/* Infinite Scroll Loader */}
+                  <div ref={loadMoreRef} className="flex justify-center py-8">
+                    {isFetchingNextPage && <Loader />}
+                  </div>
+                </>
+              ) : (
+                <div className="text-center py-20">
+                  <p className="text-zinc-500 italic font-serif">
+                    No public records found in the current sector.
+                  </p>
+                </div>
+              )}
+            </section>
+          </div>
+
+          {/* RIGHT: GLOBAL TRENDS */}
+          <aside className="md:col-span-3 space-y-8 sticky top-24">
+            <section className="bg-zinc-100 p-6 space-y-4 rounded-md">
+              <div className="flex items-center gap-2 text-zinc-900">
+                <Library size={16} />
+                <h3 className="text-[10px] font-bold uppercase tracking-widest">
+                  Scholar Spotlight
+                </h3>
+              </div>
+              <p className="text-xs text-zinc-600 italic font-serif leading-relaxed">
+                "Our 'Open Data' initiative has reached 10,000 indexed datasets.
+                Thank you for your contributions to the archive."
+              </p>
+            </section>
+          </aside>
+        </div>
+      </div>
+    </div>
+  );
+}
             
             // HELPERS
             function formatCount(count: number): string {

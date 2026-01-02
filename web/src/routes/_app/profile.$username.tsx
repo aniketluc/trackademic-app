@@ -7,7 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UserAvatar } from "@/components/user-avatar";
 import { useUser, type Post, type User } from "@/hooks/use-user";
 import { api } from "@/lib/api";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AxiosError } from "axios";
 import {
@@ -31,8 +31,9 @@ import {
   UserPlus,
 } from "lucide-react";
 import * as React from "react";
-import { useRef, type ChangeEvent } from "react";
+import { useRef, type ChangeEvent, useMemo } from "react";
 import { Area, AreaChart, ResponsiveContainer } from "recharts";
+import { useInfiniteScroll } from "@/hooks/use-infinite-scroll";
 
 export const Route = createFileRoute("/_app/profile/$username")({
   component: ProfilePage,
@@ -55,10 +56,12 @@ function getLastActiveText(dateString?: string) {
 
 interface ProfileData {
   user: User;
-  posts: Post[];
   activities: Activity[];
   stats?: {
     impactScore: number;
+    totalPosts: number;
+    publicPosts: number;
+    verifiedPosts: number;
   };
 }
 
@@ -75,6 +78,10 @@ function ProfilePage() {
   const queryClient = useQueryClient();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const cleanUsername = username.startsWith("@")
+    ? username.substring(1)
+    : username;
 
   const uploadMutation = useMutation({
     mutationFn: async (file: File) => {
@@ -98,16 +105,12 @@ function ProfilePage() {
 
   const {
     data: profileData,
-    isLoading,
+    isLoading: isProfileLoading,
     isError,
     error,
   } = useQuery<ProfileData>({
     queryKey: ["profile", username],
     queryFn: async () => {
-      const cleanUsername = username.startsWith("@")
-        ? username.substring(1)
-        : username;
-
       const isMe = currentUser?.username === cleanUsername;
       const endpoint = isMe ? "/profile/me" : `/profile/${cleanUsername}`;
 
@@ -119,6 +122,40 @@ function ProfilePage() {
     staleTime: 1000 * 60 * 5, // 5 minutes
     refetchOnWindowFocus: false,
   });
+
+  // Infinite Query for Posts
+  const {
+    data: postsData,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isLoading: isPostsLoading,
+  } = useInfiniteQuery({
+    queryKey: ["profile-posts", username],
+    queryFn: async ({ pageParam = 1 }) => {
+      const response = await api.get(`/profile/${cleanUsername}/posts?page=${pageParam}&limit=10`);
+      return response.data;
+    },
+    getNextPageParam: (lastPage: any) => {
+      return lastPage.meta.currentPage < lastPage.meta.totalPages
+        ? lastPage.meta.currentPage + 1
+        : undefined;
+    },
+    initialPageParam: 1,
+    refetchOnWindowFocus: false,
+    enabled: !!profileData, // Fetch posts only after profile is loaded
+  });
+
+  const posts = useMemo(() => {
+    return postsData?.pages.flatMap((page: any) => page.data) || [];
+  }, [postsData]);
+
+  const loadMoreRef = useInfiniteScroll(
+    () => {
+      if (hasNextPage) fetchNextPage();
+    },
+    isFetchingNextPage || !hasNextPage
+  );
 
   const connectMutation = useMutation({
     mutationFn: async (userId: number) => {
@@ -198,7 +235,7 @@ function ProfilePage() {
     navigate({ to: "/login" });
   };
 
-  if (isLoading) {
+  if (isProfileLoading) {
     return (
       <div className="min-h-screen bg-[#FDFDFC] flex items-center justify-center">
         <Loader />
@@ -232,8 +269,14 @@ function ProfilePage() {
     );
   }
 
-  const { user: profileUser, posts, activities } = profileData;
+  const { user: profileUser, activities } = profileData;
   const isOwnProfile = currentUser?.username === profileUser.username;
+
+  React.useEffect(() => {
+    if (profileUser) {
+      document.title = `${profileUser.name} (@${profileUser.username}) | Trackademic`;
+    }
+  }, [profileUser]);
 
   return (
     <main className="min-h-screen bg-[#FDFDFC] text-foreground font-sans">
@@ -460,6 +503,9 @@ function ProfilePage() {
                   className="rounded-none border-b-2 border-transparent data-[state=active]:border-zinc-900 data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 pb-2 font-bold uppercase text-[10px] tracking-widest text-zinc-400 transition-all"
                 >
                   My Publications
+                  {profileData.stats?.totalPosts !== undefined && (
+                    <span className="ml-2 text-zinc-500">({profileData.stats.totalPosts})</span>
+                  )}
                 </TabsTrigger>
                 <TabsTrigger
                   value="activity"
@@ -474,14 +520,24 @@ function ProfilePage() {
                 value="posts"
                 className="space-y-12 border-none p-0 outline-none ring-0"
               >
-                {posts && posts.length > 0 ? (
-                  posts.map((post) => (
-                    <ManageablePost
-                      key={post.id}
-                      post={post}
-                      isOwnProfile={isOwnProfile}
-                    />
-                  ))
+                {isPostsLoading ? (
+                  <div className="flex justify-center py-12">
+                    <Loader />
+                  </div>
+                ) : posts && posts.length > 0 ? (
+                  <>
+                    {posts.map((post) => (
+                      <ManageablePost
+                        key={post.id}
+                        post={post}
+                        isOwnProfile={isOwnProfile}
+                      />
+                    ))}
+                    {/* Infinite Scroll Loader */}
+                    <div ref={loadMoreRef} className="flex justify-center py-8">
+                      {isFetchingNextPage && <Loader />}
+                    </div>
+                  </>
                 ) : (
                   <div className="py-12 text-center text-zinc-400">
                     <p className="text-sm italic font-serif">

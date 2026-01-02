@@ -8,7 +8,7 @@ import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { AxiosError } from "axios";
 import { ArrowLeft, CheckCircle2, Microscope } from "lucide-react";
 import { InlineLoader } from "@/components/loader";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -34,6 +34,11 @@ type RegisterFormData = z.infer<typeof registerSchema>;
 
 function RegisterComponent() {
   const [isSuccess, setIsSuccess] = useState(false);
+
+  useEffect(() => {
+    document.title = "Register | Trackademic";
+  }, []);
+
   const {
     register,
     handleSubmit,

@@ -30,6 +30,10 @@ export default function MyNetworkPage() {
   const navigate = useNavigate();
   const [userToDisconnect, setUserToDisconnect] = React.useState<number | null>(null);
 
+  React.useEffect(() => {
+    document.title = "Network | Trackademic";
+  }, []);
+
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ["network", "stats"],
     queryFn: async () => {
