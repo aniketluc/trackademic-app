@@ -13,6 +13,26 @@ export const registerUser = async (
   email: string,
   password: string
 ) => {
+  // Check for existing user first to provide cleaner errors
+  const existingUser = await db.query.usersTable.findFirst({
+    where: (users, { or, eq }) => or(eq(users.username, username), eq(users.email, email))
+  });
+
+  if (existingUser) {
+    if (existingUser.username === username) {
+      const err = new Error("Username already exists");
+      (err as any).code = "23505";
+      (err as any).detail = "Key (username) already exists";
+      throw err;
+    }
+    if (existingUser.email === email) {
+      const err = new Error("Email already exists");
+      (err as any).code = "23505";
+      (err as any).detail = "Key (email) already exists";
+      throw err;
+    }
+  }
+
   const passwordHash = await hashPassword(password);
 
   const [user] = await db

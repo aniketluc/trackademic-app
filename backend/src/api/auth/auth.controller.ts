@@ -27,16 +27,21 @@ export const register = async (req: Request, res: Response) => {
   } catch (error: any) {
     console.error("Registration error:", error);
 
-    if (error.code === "23505") {
-      // Postgres unique violation
-      const field = error.detail.includes("username") ? "Username" : "Email";
+    // Postgres unique violation (code 23505)
+    // Drizzle might pass it directly, wrapped in nativeError, or in cause
+    const errorCode = error.code || error.nativeError?.code || error.cause?.code;
+    const errorDetail = error.detail || error.nativeError?.detail || error.cause?.detail || "";
+    const errorMessage = error.message || "";
+
+    if (errorCode === "23505") {
+      const isUsername = errorDetail.includes("username") || errorMessage.includes("username");
+      const field = isUsername ? "Username" : "Email";
       return res.status(409).json({ message: `${field} already exists` });
     }
 
     res.status(500).json({ 
       message: "Internal server error during registration",
-      error: error.message,
-      stack: error.stack 
+      error: errorMessage,
     });
   }
 };

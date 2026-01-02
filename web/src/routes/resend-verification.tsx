@@ -88,7 +88,7 @@ function ResendVerificationComponent() {
             </p>
             <div className="pt-6">
               <Button asChild className="w-full h-12 text-sm uppercase tracking-wide font-bold">
-                <Link to="/login">Return to Login</Link>
+                <Link to="/login" search={{ redirect: undefined }}>Return to Login</Link>
               </Button>
             </div>
             <p className="text-xs text-muted-foreground mt-4">
@@ -187,6 +187,7 @@ function ResendVerificationComponent() {
               Remember your password?{" "}
               <Link
                 to="/login"
+                search={{ redirect: undefined }}
                 className="font-bold text-zinc-900 underline underline-offset-4 decoration-zinc-300 hover:decoration-zinc-900 transition-all"
               >
                 Sign in

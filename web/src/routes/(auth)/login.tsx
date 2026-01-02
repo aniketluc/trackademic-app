@@ -4,7 +4,7 @@ import { Label } from "@/components/ui/label";
 import { api, isAuthenticated } from "@/lib/api";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
-import { useNavigate, createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { AxiosError } from "axios";
 import { ArrowLeft } from "lucide-react";
 import { InlineLoader } from "@/components/loader";
@@ -15,10 +15,15 @@ import { useEffect } from "react";
 import { ResendVerificationDialog } from "@/components/resend-verification-dialog";
 
 export const Route = createFileRoute("/(auth)/login")({
-  beforeLoad: () => {
+  validateSearch: (search: Record<string, unknown>) => {
+    return {
+      redirect: (search.redirect as string) || undefined,
+    };
+  },
+  beforeLoad: ({ search }) => {
     if (isAuthenticated()) {
       throw redirect({
-        to: "/",
+        to: search.redirect || "/",
       });
     }
   },
@@ -35,7 +40,7 @@ type LoginFormData = z.infer<typeof loginSchema>;
 
 
 function LoginComponent() {
-  const navigate = useNavigate();
+  const { redirect: redirectPath } = Route.useSearch();
 
   useEffect(() => {
     document.title = "Login | Trackademic";
@@ -61,7 +66,11 @@ function LoginComponent() {
     },
     onSuccess: (data) => {
       localStorage.setItem("token", data.token);
-      navigate({ to: "/" });
+      if (redirectPath) {
+        window.location.href = redirectPath;
+      } else {
+        window.location.href = "/";
+      }
     },
   });
 

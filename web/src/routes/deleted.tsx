@@ -19,7 +19,7 @@ function DeletedAccountPage() {
   const handleLogout = () => {
     localStorage.removeItem("token");
     queryClient.clear();
-    navigate({ to: "/login" });
+    navigate({ to: "/login", search: { redirect: undefined } });
   };
 
   return (

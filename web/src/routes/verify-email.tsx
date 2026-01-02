@@ -64,7 +64,7 @@ function VerifyEmailComponent() {
             The verification token is missing from the URL. Please check your email link.
           </p>
           <Button asChild className="w-full">
-            <Link to="/login">Return to Login</Link>
+            <Link to="/login" search={{ redirect: undefined }}>Return to Login</Link>
           </Button>
         </div>
       </div>
@@ -96,7 +96,7 @@ function VerifyEmailComponent() {
               Your academic profile has been authenticated. You may now access the repository.
             </p>
             <Button asChild className="w-full">
-              <Link to="/login">Proceed to Login</Link>
+              <Link to="/login" search={{ redirect: undefined }}>Proceed to Login</Link>
             </Button>
           </>
         )}
@@ -115,7 +115,7 @@ function VerifyEmailComponent() {
                 <Link to="/register">Re-enlist Account</Link>
               </Button>
               <Button variant="ghost" asChild className="w-full">
-                <Link to="/login">Return to Login</Link>
+                <Link to="/login" search={{ redirect: undefined }}>Return to Login</Link>
               </Button>
             </div>
           </>

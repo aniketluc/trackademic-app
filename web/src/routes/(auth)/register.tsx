@@ -83,7 +83,7 @@ function RegisterComponent() {
           </p>
           <div className="space-y-3">
             <Button asChild className="w-full">
-              <Link to="/login">Return to Login</Link>
+              <Link to="/login" search={{ redirect: undefined }}>Return to Login</Link>
             </Button>
             <Button 
               variant="outline" 
@@ -137,7 +137,7 @@ function RegisterComponent() {
               asChild
               className="p-0 h-auto hover:bg-transparent text-zinc-500 hover:text-zinc-800 transition-colors"
             >
-              <Link to="/login">
+              <Link to="/login" search={{ redirect: undefined }}>
                 <ArrowLeft className="mr-2 size-3" />
                 <span className="text-xs uppercase tracking-tighter">
                   Return to Login
@@ -253,6 +253,7 @@ function RegisterComponent() {
               Already a member?{" "}
               <Link
                 to="/login"
+                search={{ redirect: undefined }}
                 className="font-bold text-zinc-900 underline underline-offset-4 decoration-zinc-300 hover:decoration-zinc-900 transition-all"
               >
                 Sign in
