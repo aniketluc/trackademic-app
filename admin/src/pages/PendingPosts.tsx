@@ -25,6 +25,11 @@ interface PendingPost {
 
 export default function PendingPosts() {
   const theme = useTheme();
+
+  React.useEffect(() => {
+    document.title = "Pending Posts | Admin | Trackademic";
+  }, []);
+
   const queryClient = useQueryClient();
   const [reviewPostId, setReviewPostId] = React.useState<number | null>(null);
   const [paginationModel, setPaginationModel] = React.useState({

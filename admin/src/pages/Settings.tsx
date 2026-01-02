@@ -26,6 +26,11 @@ import SecurityRoundedIcon from '@mui/icons-material/SecurityRounded';
 
 export default function Settings() {
     const theme = useTheme();
+
+    React.useEffect(() => {
+        document.title = "Settings | Admin | Trackademic";
+    }, []);
+
     const user = useAppSelector((state) => state.auth.user);
     const [snackbar, setSnackbar] = React.useState<{ children: string; severity: 'success' | 'error' } | null>(null);
 

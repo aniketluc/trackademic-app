@@ -250,6 +250,11 @@ function CreateEventDialog({
 
 export default function EventsManagement() {
   const theme = useTheme();
+
+  React.useEffect(() => {
+    document.title = "Events | Admin | Trackademic";
+  }, []);
+
   const queryClient = useQueryClient();
   const [snackbar, setSnackbar] = React.useState<{
     children: string;

@@ -66,15 +66,14 @@ export default function NotificationMenu() {
       case "connection_request":
         navigate({ to: "/mynetwork" });
         break;
-      case "connection_accepted":
-        if (n.sender?.username) {
-          navigate({ 
-            to: "/profile/$username", 
-            params: { username: `@${n.sender.username}` } 
-          });
-        }
-        break;
-      case "new_message":
+            case "connection_accepted":
+              if (n.sender?.username) {
+                navigate({
+                  to: "/profile/$username",
+                  params: { username: n.sender.username }
+                });
+              }
+              break;      case "new_message":
         navigate({ to: "/messages" });
         break;
       case "post_like":

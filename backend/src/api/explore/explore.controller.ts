@@ -11,9 +11,9 @@ export const explore = async (req: AuthRequest, res: Response) => {
     const category = req.query.category as string | undefined;
     const type = req.query.type as string | undefined;
 
-    const posts = await getExplorePosts(page, limit, userId, discipline, category, type);
+    const result = await getExplorePosts(page, limit, userId, discipline, category, type);
 
-    res.json(posts);
+    res.json(result);
   } catch (err: any) {
     console.error("Explore error:", err);
     res.status(500).json({ message: err.message });

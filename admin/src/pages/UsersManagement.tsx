@@ -124,6 +124,11 @@ function UserPostsDialog({ userId, open, onClose, userName }: { userId: number |
 
 export default function UsersManagement() {
   const theme = useTheme();
+  
+  React.useEffect(() => {
+    document.title = "Users | Admin | Trackademic";
+  }, []);
+
   const queryClient = useQueryClient();
   const [snackbar, setSnackbar] = React.useState<{ children: string; severity: 'success' | 'error' } | null>(null);
   const [viewPostsUser, setViewPostsUser] = React.useState<{ id: number; name: string } | null>(null);

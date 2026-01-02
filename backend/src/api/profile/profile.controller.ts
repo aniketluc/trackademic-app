@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import {
   getMyProfile,
   getPublicProfile,
+  getProfilePosts,
   updateProfileDetails,
   updateProfileImage,
 } from "./profile.service.js";
@@ -14,12 +15,36 @@ export const getMyProfileController = async (req: Request, res: Response) => {
   res.json(profile);
 };
 
+export const getProfilePostsController = async (req: Request, res: Response) => {
+  try {
+    let { username } = req.params;
+    if (username?.startsWith("@")) {
+      username = username.substring(1);
+    }
+    const page = Number(req.query.page) || 1;
+    const limit = Number(req.query.limit) || 10;
+    const currentUserId = (req as any).user?.id;
+
+    if (!username) {
+      return res.status(400).json({ message: "Username is required" });
+    }
+
+    const posts = await getProfilePosts(username, page, limit, currentUserId);
+    res.json(posts);
+  } catch (err: any) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
 export const getPublicProfileController = async (
   req: Request,
   res: Response
 ) => {
   try {
-    const { username } = req.params;
+    let { username } = req.params;
+    if (username?.startsWith("@")) {
+      username = username.substring(1);
+    }
     const userId = (req as any).user?.id;
 
     if (!username) {

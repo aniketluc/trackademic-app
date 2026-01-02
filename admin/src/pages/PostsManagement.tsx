@@ -42,6 +42,11 @@ const statusColors: Record<string, any> = {
 
 export default function PostsManagement() {
   const theme = useTheme();
+
+  React.useEffect(() => {
+    document.title = "Posts | Admin | Trackademic";
+  }, []);
+
   const queryClient = useQueryClient();
   const [snackbar, setSnackbar] = React.useState<{ children: string; severity: 'success' | 'error' } | null>(null);
   const [analysisPostId, setAnalysisPostId] = React.useState<number | null>(null);

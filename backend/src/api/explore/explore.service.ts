@@ -18,6 +18,29 @@ export const getExplorePosts = async (
 ) => {
   const offset = (page - 1) * limit;
 
+  const whereClause = and(
+    eq(postsTable.isDeleted, false),
+    eq(usersTable.isActive, true),
+    discipline ? eq(postsTable.discipline, discipline) : undefined,
+    category ? eq(postsTable.category, category) : undefined,
+    type ? eq(postsTable.type, type as any) : undefined,
+    // Show if public OR if it belongs to the current user
+    userId
+      ? sql`(${postsTable.visibility} = 'public' OR ${postsTable.authorId} = ${userId})`
+      : eq(postsTable.visibility, "public")
+  );
+
+  // 1. Get total count
+  const [countResult] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(postsTable)
+    .innerJoin(usersTable, eq(postsTable.authorId, usersTable.id))
+    .where(whereClause);
+
+  const totalPosts = Number(countResult?.count || 0);
+  const totalPages = Math.ceil(totalPosts / limit);
+
+  // 2. Fetch posts
   const posts = await db
     .select({
       id: postsTable.id,
@@ -67,19 +90,7 @@ export const getExplorePosts = async (
     .leftJoin(postViewsTable, eq(postViewsTable.postId, postsTable.id))
     .leftJoin(postSavesTable, eq(postSavesTable.postId, postsTable.id))
 
-    .where(
-      and(
-        eq(postsTable.isDeleted, false),
-        eq(usersTable.isActive, true),
-        discipline ? eq(postsTable.discipline, discipline) : undefined,
-        category ? eq(postsTable.category, category) : undefined,
-        type ? eq(postsTable.type, type as any) : undefined,
-        // Show if public OR if it belongs to the current user
-        userId
-          ? sql`(${postsTable.visibility} = 'public' OR ${postsTable.authorId} = ${userId})`
-          : eq(postsTable.visibility, "public")
-      )
-    )
+    .where(whereClause)
 
     .groupBy(postsTable.id, usersTable.id)
 
@@ -102,7 +113,14 @@ export const getExplorePosts = async (
     })
   );
 
-  return posts;
+  return {
+    data: posts,
+    meta: {
+      currentPage: page,
+      totalPages,
+      totalPosts,
+    },
+  };
 };
 
 export const getTrendingPost = async () => {

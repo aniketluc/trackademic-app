@@ -101,7 +101,13 @@ export function SearchDialog({
               {data.users.map((user) => (
                 <div
                   key={user.id}
-                  onClick={() => handleSelect(`/profile/@${user.username}`)}
+                  onClick={() => {
+                    navigate({ 
+                      to: "/profile/$username", 
+                      params: { username: user.username } 
+                    });
+                    onOpenChange(false);
+                  }}
                   className="flex items-center gap-3 px-2 py-2 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md group"
                 >
                   <UserAvatar
@@ -130,7 +136,13 @@ export function SearchDialog({
               {data.posts.map((post) => (
                 <div
                   key={post.id}
-                  onClick={() => handleSelect(`/post/${post.id}`)}
+                  onClick={() => {
+                    navigate({
+                      to: "/post/$postId",
+                      params: { postId: post.id.toString() }
+                    });
+                    onOpenChange(false);
+                  }}
                   className="flex items-start gap-3 px-2 py-2 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md group"
                 >
                   <div className="mt-1">

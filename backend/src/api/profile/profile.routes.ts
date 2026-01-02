@@ -3,6 +3,7 @@ import { requireAuth } from "../../middleware/auth.middleware.js";
 import { uploadAvatar } from "../../middleware/upload.middleware.js";
 import {
   getMyProfileController,
+  getProfilePostsController,
   getPublicProfileController,
   updateAvatarController,
   updateProfileDetailsController,
@@ -18,6 +19,7 @@ router.post(
   uploadAvatar.single("image"),
   updateAvatarController
 );
+router.get("/:username/posts", getProfilePostsController);
 router.get("/:username", getPublicProfileController);
 
 export default router;

@@ -105,7 +105,7 @@ const NavHeader = () => {
             {user && (
               <Link
                 to="/profile/$username"
-                params={{ username: `@${user.username}` }}
+                params={{ username: user.username }}
                 className="flex gap-1 items-center justify-center min-w-16 cursor-pointer border-l pl-4 hover:text-black text-muted-foreground transition-colors"
               >
                 <UserAvatar

@@ -6,11 +6,11 @@ import { followsTable } from "../../db/schema/follows.js";
 import { postLikesTable } from "../../db/schema/post-likes.js";
 import { postSavesTable } from "../../db/schema/post-saves.js";
 import { postViewsTable } from "../../db/schema/post-views.js";
-import { userLinksTable } from "../../db/schema/user-links.js"; // Import userLinksTable
+import { userLinksTable } from "../../db/schema/user-links.js";
 import { signUrl } from "../../utils/s3.js";
 
-// Helper to fetch posts with stats
-const fetchPostsWithStats = async (userId: number, currentUserId?: number, onlyPublic = false) => {
+// Helper to calculate profile stats efficiently
+const getProfileStats = async (userId: number, onlyPublic = false) => {
   const whereClause = onlyPublic
     ? and(
         eq(postsTable.authorId, userId),
@@ -19,6 +19,70 @@ const fetchPostsWithStats = async (userId: number, currentUserId?: number, onlyP
       )
     : and(eq(postsTable.authorId, userId), eq(postsTable.isDeleted, false));
 
+  const [stats] = await db
+    .select({
+      totalPosts: sql<number>`count(distinct ${postsTable.id})`,
+      publicPosts: sql<number>`count(case when ${postsTable.visibility} = 'public' then 1 end)`,
+      verifiedPosts: sql<number>`count(case when ${postsTable.verificationStatus} = 'verified' then 1 end)`,
+      totalLikes: sql<number>`count(distinct ${postLikesTable.id})`,
+      totalSaves: sql<number>`count(distinct ${postSavesTable.id})`,
+      totalViews: sql<number>`count(distinct ${postViewsTable.id})`,
+    })
+    .from(postsTable)
+    .leftJoin(postLikesTable, eq(postLikesTable.postId, postsTable.id))
+    .leftJoin(postSavesTable, eq(postSavesTable.postId, postsTable.id))
+    .leftJoin(postViewsTable, eq(postViewsTable.postId, postsTable.id))
+    .where(whereClause);
+
+  const totalLikes = Number(stats?.totalLikes || 0);
+  const totalSaves = Number(stats?.totalSaves || 0);
+  const totalViews = Number(stats?.totalViews || 0);
+  const verifiedCount = Number(stats?.verifiedPosts || 0);
+
+  const impactScore = (totalLikes * 10) + (totalSaves * 20) + (totalViews * 1) + (verifiedCount * 50);
+
+  return {
+    totalPosts: Number(stats?.totalPosts || 0),
+    publicPosts: Number(stats?.publicPosts || 0),
+    verifiedPosts: verifiedCount,
+    impactScore,
+  };
+};
+
+export const getProfilePosts = async (
+  username: string,
+  page: number,
+  limit: number,
+  currentUserId?: number
+) => {
+  const user = await db.query.usersTable.findFirst({
+    where: eq(usersTable.username, username),
+    columns: { id: true }
+  });
+
+  if (!user) throw new Error("User not found");
+
+  const offset = (page - 1) * limit;
+  const onlyPublic = currentUserId !== user.id;
+
+  const whereClause = onlyPublic
+    ? and(
+        eq(postsTable.authorId, user.id),
+        eq(postsTable.visibility, "public"),
+        eq(postsTable.isDeleted, false)
+      )
+    : and(eq(postsTable.authorId, user.id), eq(postsTable.isDeleted, false));
+
+  // 1. Get total count
+  const [countResult] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(postsTable)
+    .where(whereClause);
+
+  const totalPosts = Number(countResult?.count || 0);
+  const totalPages = Math.ceil(totalPosts / limit);
+
+  // 2. Fetch posts
   const posts = await db
     .select({
       id: postsTable.id,
@@ -29,6 +93,15 @@ const fetchPostsWithStats = async (userId: number, currentUserId?: number, onlyP
       verificationStatus: postsTable.verificationStatus,
       createdAt: postsTable.createdAt,
       authorId: postsTable.authorId,
+      
+      // Author details (needed for post card usually, even if we know the author)
+      author: {
+        id: usersTable.id,
+        username: usersTable.username,
+        name: usersTable.name,
+        image: usersTable.image,
+      },
+
       stats: {
         likes: sql<number>`COUNT(DISTINCT ${postLikesTable.id})`,
         views: sql<number>`COUNT(DISTINCT ${postViewsTable.id})`,
@@ -42,21 +115,38 @@ const fetchPostsWithStats = async (userId: number, currentUserId?: number, onlyP
         : sql<boolean>`false`,
     })
     .from(postsTable)
+    .innerJoin(usersTable, eq(postsTable.authorId, usersTable.id))
     .leftJoin(postLikesTable, eq(postLikesTable.postId, postsTable.id))
     .leftJoin(postViewsTable, eq(postViewsTable.postId, postsTable.id))
     .leftJoin(postSavesTable, eq(postSavesTable.postId, postsTable.id))
     .where(whereClause)
-    .groupBy(postsTable.id)
-    .orderBy(desc(postsTable.createdAt));
+    .groupBy(postsTable.id, usersTable.id)
+    .orderBy(desc(postsTable.createdAt))
+    .limit(limit)
+    .offset(offset);
 
-  return posts.map(post => ({
-    ...post,
-    stats: {
-      likes: Number(post.stats.likes),
-      views: Number(post.stats.views),
-      saves: Number(post.stats.saves),
-    }
-  }));
+  // Sign URLs
+  await Promise.all(
+    posts.map(async (post) => {
+      if (post.author && post.author.image) {
+        post.author.image = (await signUrl(post.author.image)) || post.author.image;
+      }
+      if (post.stats) {
+        post.stats.likes = Number(post.stats.likes || 0);
+        post.stats.views = Number(post.stats.views || 0);
+        post.stats.saves = Number(post.stats.saves || 0);
+      }
+    })
+  );
+
+  return {
+    data: posts,
+    meta: {
+      currentPage: page,
+      totalPages,
+      totalPosts,
+    },
+  };
 };
 
 const getUserActivities = async (userId: number) => {
@@ -154,27 +244,12 @@ export const getMyProfile = async (userId: number) => {
     userWithDetails.image = await signUrl(userWithDetails.image);
   }
 
-  const posts = await fetchPostsWithStats(userId, userId, false);
   const activities = await getUserActivities(userId);
-
-  const totalLikes = posts.reduce((sum, p) => sum + p.stats.likes, 0);
-  const totalSaves = posts.reduce((sum, p) => sum + p.stats.saves, 0);
-  const totalViews = posts.reduce((sum, p) => sum + p.stats.views, 0);
-  const verifiedCount = posts.filter((p) => p.verificationStatus === "verified").length;
-
-  const impactScore = (totalLikes * 10) + (totalSaves * 20) + (totalViews * 1) + (verifiedCount * 50);
-
-  const stats = {
-    totalPosts: posts.length,
-    publicPosts: posts.filter((p) => p.visibility === "public").length,
-    verifiedPosts: verifiedCount,
-    impactScore,
-  };
+  const stats = await getProfileStats(userId, false);
 
   return {
     user: userWithDetails,
     stats,
-    posts,
     activities
   };
 };
@@ -234,21 +309,11 @@ export const getPublicProfile = async (username: string, currentUserId?: number)
     userWithDetails.image = await signUrl(userWithDetails.image);
   }
 
-  const posts = await fetchPostsWithStats(userWithDetails.id, currentUserId, true);
-
-  const totalLikes = posts.reduce((sum, p) => sum + p.stats.likes, 0);
-  const totalSaves = posts.reduce((sum, p) => sum + p.stats.saves, 0);
-  const totalViews = posts.reduce((sum, p) => sum + p.stats.views, 0);
-  const verifiedCount = posts.filter((p) => p.verificationStatus === "verified").length;
-
-  const impactScore = (totalLikes * 10) + (totalSaves * 20) + (totalViews * 1) + (verifiedCount * 50);
+  const stats = await getProfileStats(userWithDetails.id, true);
 
   return {
     user: userWithDetails,
-    posts,
-    stats: {
-      impactScore
-    }
+    stats
   };
 };
 

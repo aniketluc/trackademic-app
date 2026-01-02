@@ -68,7 +68,7 @@ export const createPost = async (
     await db.insert(notificationsTable).values(
       admins.map(admin => ({
         recipientId: admin.id,
-        type: 'new_post_created',
+        type: 'new_post_created' as const,
         referenceId: post.id,
         content: `New post pending verification: "${post.title}"`,
         isRead: false
