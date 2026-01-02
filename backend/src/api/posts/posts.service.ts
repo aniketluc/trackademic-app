@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql, or } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { postFilesTable } from "../../db/schema/post-files.js";
 import { postsTable } from "../../db/schema/posts.js";
@@ -93,20 +93,6 @@ export const getPostById = async (postId: string, userId?: string) => {
     },
   });
 
-  if (post) {
-    if (post.author && post.author.image) {
-      post.author.image = await signUrl(post.author.image);
-    }
-    if (post.files) {
-      post.files = await Promise.all(
-        post.files.map(async (file) => ({
-          ...file,
-          fileUrl: (await signUrl(file.fileUrl)) || file.fileUrl,
-        }))
-      );
-    }
-  }
-
   if (!post) return null;
 
   const [stats] = await db
@@ -127,6 +113,18 @@ export const getPostById = async (postId: string, userId?: string) => {
     .leftJoin(postViewsTable, eq(postViewsTable.postId, postsTable.id))
     .where(eq(postsTable.id, postId))
     .groupBy(postsTable.id);
+
+  if (post.author && post.author.image) {
+    post.author.image = await signUrl(post.author.image);
+  }
+  if (post.files) {
+    post.files = await Promise.all(
+      post.files.map(async (file) => ({
+        ...file,
+        fileUrl: (await signUrl(file.fileUrl)) || file.fileUrl,
+      }))
+    );
+  }
 
   return {
     ...post,
@@ -196,7 +194,9 @@ export const updatePost = async (
   },
   files?: { location: string; mimetype: string }[]
 ) => {
-  const post = await getPostById(postId);
+  const post = await db.query.postsTable.findFirst({
+    where: eq(postsTable.id, postId)
+  });
 
   if (!post) throw new Error("Post not found");
   if (post.authorId !== userId) throw new Error("Forbidden");
@@ -229,7 +229,9 @@ export const updatePost = async (
 
 /* ---------- DELETE POST ---------- */
 export const deletePost = async (postId: string, userId: string) => {
-  const post = await getPostById(postId);
+  const post = await db.query.postsTable.findFirst({
+    where: eq(postsTable.id, postId)
+  });
 
   if (!post) throw new Error("Post not found");
   if (post.authorId !== userId) throw new Error("Forbidden");
@@ -276,7 +278,10 @@ export const getPosts = async (
       and(
         eq(postsTable.isDeleted, false),
         userId
-          ? sql`(${postsTable.visibility} = 'public' OR ${postsTable.authorId} = ${userId})`
+          ? or(
+              eq(postsTable.visibility, 'public'),
+              eq(postsTable.authorId, userId)
+            )
           : eq(postsTable.visibility, "public")
       )
     );
@@ -336,7 +341,10 @@ export const getPosts = async (
         eq(postsTable.isDeleted, false),
         eq(usersTable.isActive, true),
         userId
-          ? sql`(${postsTable.visibility} = 'public' OR ${postsTable.authorId} = ${userId})`
+          ? or(
+              eq(postsTable.visibility, 'public'),
+              eq(postsTable.authorId, userId)
+            )
           : eq(postsTable.visibility, "public")
       )
     )

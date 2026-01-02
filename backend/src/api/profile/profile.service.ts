@@ -63,15 +63,12 @@ export const getProfilePosts = async (
   if (!user) throw new Error("User not found");
 
   const offset = (page - 1) * limit;
-  const onlyPublic = currentUserId !== user.id;
 
-  const whereClause = onlyPublic
-    ? and(
-        eq(postsTable.authorId, user.id),
-        eq(postsTable.visibility, "public"),
-        eq(postsTable.isDeleted, false)
-      )
-    : and(eq(postsTable.authorId, user.id), eq(postsTable.isDeleted, false));
+  const whereClause = and(
+    eq(postsTable.authorId, user.id),
+    eq(postsTable.isDeleted, false),
+    currentUserId === user.id ? undefined : eq(postsTable.visibility, "public")
+  );
 
   // 1. Get total count
   const [countResult] = await db

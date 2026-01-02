@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql, or } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { postLikesTable } from "../../db/schema/post-likes.js";
 import { postSavesTable } from "../../db/schema/post-saves.js";
@@ -11,7 +11,7 @@ import { signUrl } from "../../utils/s3.js";
 export const getExplorePosts = async (
   page: number,
   limit: number,
-  userId?: number,
+  userId?: string,
   discipline?: string,
   category?: string,
   type?: string
@@ -27,7 +27,10 @@ export const getExplorePosts = async (
     type ? eq(postsTable.type, type as any) : undefined,
     // Show if public OR if it belongs to the current user
     userId
-      ? sql`(${postsTable.visibility} = 'public' OR ${postsTable.authorId} = ${userId})`
+      ? or(
+          eq(postsTable.visibility, 'public'),
+          eq(postsTable.authorId, userId)
+        )
       : eq(postsTable.visibility, "public")
   );
 
