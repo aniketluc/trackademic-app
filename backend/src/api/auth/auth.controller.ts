@@ -54,6 +54,13 @@ export const login = async (req: Request, res: Response) => {
       });
     }
 
+    if (result.error === "ACCOUNT_DELETED") {
+      return res.status(403).json({
+        message: "Your account has been deleted",
+        code: "ACCOUNT_DELETED",
+      });
+    }
+
     return res.status(401).json({
       message: "Invalid credentials",
     });
@@ -79,6 +86,13 @@ export const me = async (req: AuthRequest, res: Response) => {
   const user = await getUserById(userId);
   if (!user) {
     return res.status(404).json({ message: "User not found" });
+  }
+
+  if (user.isDeleted) {
+    return res.status(403).json({
+      message: "Your account has been deleted",
+      code: "ACCOUNT_DELETED",
+    });
   }
 
   res.json(user);

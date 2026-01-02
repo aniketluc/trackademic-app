@@ -27,6 +27,7 @@ export const usersTable = pgTable("users", {
   bio: text("bio"),
   isEmailVerified: boolean("is_email_verified").default(false).notNull(),
   isActive: boolean("is_active").default(true).notNull(),
+  isDeleted: boolean("is_deleted").default(false).notNull(),
   location: varchar("location", { length: 255 }),
   image: text("image"),
   lastActiveAt: timestamp("last_active_at").defaultNow(),

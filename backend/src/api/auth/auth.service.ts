@@ -52,7 +52,15 @@ export const authenticateUser = async (email: string, password: string) => {
     where: eq(usersTable.email, email),
   });
 
-  if (!user || !user.isActive) {
+  if (!user) {
+    return { error: "INVALID_CREDENTIALS" };
+  }
+
+  if (user.isDeleted) {
+    return { error: "ACCOUNT_DELETED" };
+  }
+
+  if (!user.isActive) {
     return { error: "INVALID_CREDENTIALS" };
   }
 

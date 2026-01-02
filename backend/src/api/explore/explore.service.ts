@@ -21,6 +21,7 @@ export const getExplorePosts = async (
   const whereClause = and(
     eq(postsTable.isDeleted, false),
     eq(usersTable.isActive, true),
+    eq(usersTable.isDeleted, false),
     discipline ? eq(postsTable.discipline, discipline) : undefined,
     category ? eq(postsTable.category, category) : undefined,
     type ? eq(postsTable.type, type as any) : undefined,
@@ -158,7 +159,11 @@ export const getTrendingPost = async () => {
     .leftJoin(postViewsTable, eq(postViewsTable.postId, postsTable.id))
     .leftJoin(postSavesTable, eq(postSavesTable.postId, postsTable.id))
     .where(
-      and(eq(postsTable.isDeleted, false), eq(postsTable.visibility, "public"))
+      and(
+        eq(postsTable.isDeleted, false),
+        eq(postsTable.visibility, "public"),
+        eq(usersTable.isDeleted, false)
+      )
     )
     .groupBy(postsTable.id, usersTable.id)
     .orderBy(
@@ -181,6 +186,7 @@ export const getExploreStats = async (discipline?: string) => {
   const whereClause = and(
     eq(postsTable.isDeleted, false),
     eq(postsTable.visibility, "public"),
+    eq(usersTable.isDeleted, false),
     discipline ? eq(postsTable.discipline, discipline) : undefined
   );
 
@@ -190,12 +196,14 @@ export const getExploreStats = async (discipline?: string) => {
       count: sql<number>`count(*)`,
     })
     .from(postsTable)
+    .innerJoin(usersTable, eq(postsTable.authorId, usersTable.id))
     .where(whereClause)
     .groupBy(postsTable.type);
 
   const totalResult = await db
     .select({ count: sql<number>`count(*)` })
     .from(postsTable)
+    .innerJoin(usersTable, eq(postsTable.authorId, usersTable.id))
     .where(whereClause);
   
   const total = Number(totalResult[0]?.count || 0);

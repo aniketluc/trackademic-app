@@ -26,6 +26,10 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       localStorage.removeItem('token');
     }
+    if (error.response?.data?.code === "ACCOUNT_DELETED") {
+      localStorage.removeItem('token');
+      window.location.href = "/deleted";
+    }
     return Promise.reject(error);
   }
 );

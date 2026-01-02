@@ -217,7 +217,8 @@ export const rejectPost = async (postId: number, reason?: string) => {
 /* User management */
 export const removeUser = async (userId: number) => {
   const [user] = await db
-    .delete(usersTable)
+    .update(usersTable)
+    .set({ isDeleted: true, updatedAt: new Date() })
     .where(and(eq(usersTable.id, userId), sql`${usersTable.role} != 'admin'`))
     .returning();
   
@@ -239,6 +240,7 @@ export const getAllUsers = async (page?: number, limit?: number) => {
       role: usersTable.role,
       isEmailVerified: usersTable.isEmailVerified,
       isActive: usersTable.isActive,
+      isDeleted: usersTable.isDeleted,
       createdAt: usersTable.createdAt,
       image: usersTable.image,
     })

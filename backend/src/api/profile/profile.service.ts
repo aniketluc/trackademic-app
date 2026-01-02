@@ -56,7 +56,7 @@ export const getProfilePosts = async (
   currentUserId?: number
 ) => {
   const user = await db.query.usersTable.findFirst({
-    where: eq(usersTable.username, username),
+    where: and(eq(usersTable.username, username), eq(usersTable.isDeleted, false)),
     columns: { id: true }
   });
 
@@ -256,7 +256,7 @@ export const getMyProfile = async (userId: number) => {
 
 export const getPublicProfile = async (username: string, currentUserId?: number) => {
   const userResult = await db.query.usersTable.findFirst({
-      where: eq(usersTable.username, username),
+      where: and(eq(usersTable.username, username), eq(usersTable.isDeleted, false)),
       with: {
         links: true,
       },
