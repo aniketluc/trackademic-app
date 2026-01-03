@@ -3,20 +3,26 @@ import { Input } from "@/components/ui/input";
 import { UserAvatar } from "@/components/user-avatar";
 import { api } from "@/lib/api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMessaging, useOnlineStatus } from "@/hooks/use-socket";
 import { useUser } from "@/hooks/use-user";
 import {
   MoreVertical,
-  Paperclip,
-  Plus,
   Search,
   Send,
   ShieldCheck,
   CheckCheck,
   ChevronLeft,
   MessageSquare,
+  UserIcon,
+  Trash2,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { InlineLoader, Loader } from "@/components/loader";
 import { motion } from "motion/react";
 import { useEffect, useState, useRef } from "react";
@@ -52,6 +58,7 @@ export default function MessagesPage() {
   const { data: currentUser } = useUser();
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [showMobileChat, setShowMobileChat] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     document.title = "Messages | Trackademic";
@@ -82,6 +89,11 @@ export default function MessagesPage() {
     staleTime: 1000 * 60 * 5, // 5 minutes
     refetchOnWindowFocus: false,
   });
+
+  const filteredConversations = conversations?.filter((c) => 
+    c.user.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    c.user.username.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   const { data: messages, isLoading: messagesLoading } = useQuery<Message[]>({
     queryKey: ["messages", selectedConversationId],
@@ -226,22 +238,21 @@ export default function MessagesPage() {
               <h2 className="text-sm font-bold tracking-tight text-foreground uppercase">
                 Academic Discussions
               </h2>
-              <Button size="icon" variant="ghost" className="size-8 rounded-full">
-                <Plus size={18} />
-              </Button>
             </div>
             <div className="relative group">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
               <Input
                 placeholder="Search..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full bg-secondary/50 border-none rounded-full py-2 pl-10 pr-4 text-xs focus:ring-1 focus:ring-primary/20 outline-none transition-all placeholder:text-muted-foreground/60 h-9"
               />
             </div>
           </div>
 
           <div className="flex-1 overflow-y-auto">
-            {conversations && conversations.length > 0 ? (
-              conversations.map((conversation) => (
+            {filteredConversations && filteredConversations.length > 0 ? (
+              filteredConversations.map((conversation) => (
                 <ConversationThread
                   key={conversation.id}
                   conversation={conversation}
@@ -306,9 +317,35 @@ export default function MessagesPage() {
                     </div>
                   </div>
                 </div>
-                <Button variant="ghost" size="icon" className="rounded-full shrink-0">
-                  <MoreVertical size={18} className="text-muted-foreground" />
-                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="rounded-full shrink-0">
+                      <MoreVertical size={18} className="text-muted-foreground" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-48">
+                    <DropdownMenuItem asChild>
+                      <Link 
+                        to="/profile/$username" 
+                        params={{ username: selectedConversation.user.username }}
+                        className="flex items-center cursor-pointer"
+                      >
+                        <UserIcon className="mr-2 size-4" />
+                        <span>View Profile</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem 
+                      className="text-red-600 focus:text-red-600 cursor-pointer"
+                      onClick={() => {
+                        // Placeholder for delete functionality
+                        console.log("Delete archive for:", selectedConversation.id);
+                      }}
+                    >
+                      <Trash2 className="mr-2 size-4" />
+                      <span>Delete Archive</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </header>
 
               {/* Message List */}
@@ -344,13 +381,6 @@ export default function MessagesPage() {
               {/* Message Input */}
               <div className="p-3 md:p-4 bg-white border-t border-border">
                 <div className="max-w-3xl mx-auto flex items-end gap-2 bg-secondary/40 rounded-2xl p-1.5 md:p-2 pr-2 md:pr-3">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="rounded-full text-muted-foreground shrink-0 hidden sm:flex"
-                  >
-                    <Paperclip size={20} />
-                  </Button>
                   <Input
                     value={messageInput}
                     onChange={handleInputChange}

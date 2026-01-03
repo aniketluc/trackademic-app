@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineLoader } from "@/components/loader";
 import { Button } from "@/components/ui/button";
 import {
   Drawer,
@@ -37,7 +38,6 @@ import {
   Trash2,
   UploadCloud,
 } from "lucide-react";
-import { InlineLoader } from "@/components/loader";
 import { motion, type Variants } from "motion/react";
 import * as React from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -91,7 +91,6 @@ export default function CreatePostDialog({
   const [files, setFiles] = React.useState<File[]>([]);
   const [fileError, setFileError] = React.useState<string | null>(null);
   const queryClient = useQueryClient();
-
 
   const {
     register,
@@ -161,7 +160,7 @@ export default function CreatePostDialog({
       // If the mutation fails, invalidate to be safe and refetch from server
       queryClient.invalidateQueries({ queryKey: ["profile"] });
       queryClient.invalidateQueries({ queryKey: ["profile-posts"] });
-    }
+    },
   });
 
   const handleUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -170,12 +169,16 @@ export default function CreatePostDialog({
       const incomingFiles = Array.from(e.target.files);
       const allFiles = [...files, ...incomingFiles];
 
-      const pdfDocs = allFiles.filter(f => 
-        f.type === "application/pdf" || 
-        f.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      const pdfDocs = allFiles.filter(
+        (f) =>
+          f.type === "application/pdf" ||
+          f.type ===
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
       );
-      const images = allFiles.filter(f => f.type.startsWith("image/"));
-      const invalid = allFiles.filter(f => !pdfDocs.includes(f) && !images.includes(f));
+      const images = allFiles.filter((f) => f.type.startsWith("image/"));
+      const invalid = allFiles.filter(
+        (f) => !pdfDocs.includes(f) && !images.includes(f)
+      );
 
       if (invalid.length > 0) {
         setFileError("Only PDF, DOCX, and images are allowed.");
@@ -315,7 +318,7 @@ export default function CreatePostDialog({
                           />
                           <Label
                             htmlFor="public"
-                            className="flex items-center justify-between p-2.5 border border-zinc-200 cursor-pointer transition-all duration-200 peer-data-[state=checked]:border-zinc-900 peer-data-[state=checked]:bg-zinc-50/50 rounded-md"
+                            className="flex items-center justify-between p-2.5 border-2 border-zinc-200 cursor-pointer transition-all duration-200 peer-data-[state=checked]:border-zinc-900 peer-data-[state=checked]:bg-zinc-200/50 rounded-md"
                           >
                             <div className="flex items-center gap-3">
                               <Globe
@@ -325,9 +328,6 @@ export default function CreatePostDialog({
                               <span className="text-[11px] font-bold uppercase tracking-tight">
                                 Public
                               </span>
-                            </div>
-                            <div className="size-4 rounded-full border border-zinc-300 flex items-center justify-center peer-data-[state=checked]:border-zinc-900 peer-data-[state=checked]:bg-white transition-all">
-                              <div className="size-2 rounded-full bg-zinc-900 scale-0 peer-data-[state=checked]:scale-100 transition-transform duration-200" />
                             </div>
                           </Label>
                         </div>
@@ -340,7 +340,7 @@ export default function CreatePostDialog({
                           />
                           <Label
                             htmlFor="private"
-                            className="flex items-center justify-between p-2.5 border border-zinc-200 cursor-pointer transition-all duration-200 peer-data-[state=checked]:border-zinc-900 peer-data-[state=checked]:bg-zinc-50/50 rounded-md"
+                            className="flex items-center justify-between p-2.5 border-2 border-zinc-200 cursor-pointer transition-all duration-200 peer-data-[state=checked]:border-zinc-900 peer-data-[state=checked]:bg-zinc-200/50 rounded-md"
                           >
                             <div className="flex items-center gap-3">
                               <Lock
@@ -350,9 +350,6 @@ export default function CreatePostDialog({
                               <span className="text-[11px] font-bold uppercase tracking-tight">
                                 Private
                               </span>
-                            </div>
-                            <div className="size-4 rounded-full border border-zinc-300 flex items-center justify-center peer-data-[state=checked]:border-zinc-900 peer-data-[state=checked]:bg-white transition-all">
-                              <div className="size-2 rounded-full bg-zinc-900 scale-0 peer-data-[state=checked]:scale-100 transition-transform duration-200" />
                             </div>
                           </Label>
                         </div>
@@ -387,7 +384,9 @@ export default function CreatePostDialog({
                   {...register("description")}
                 />
                 {errors.description && (
-                  <p className="text-xs text-red-500">{errors.description.message}</p>
+                  <p className="text-xs text-red-500">
+                    {errors.description.message}
+                  </p>
                 )}
               </motion.div>
 
@@ -422,7 +421,9 @@ export default function CreatePostDialog({
                 </div>
 
                 {fileError && (
-                  <p className="text-xs text-red-500 font-medium">{fileError}</p>
+                  <p className="text-xs text-red-500 font-medium">
+                    {fileError}
+                  </p>
                 )}
 
                 {/* COMPACT FILE LIST */}
@@ -489,11 +490,11 @@ export default function CreatePostDialog({
                     <InlineLoader className="scale-75 white-loader" />
                   ) : (
                     <>
-                        {post ? "Update Entry" : "Commit Entry"}{" "}
-                        <ArrowRight
-                            size={14}
-                            className="group-hover:translate-x-1 transition-transform"
-                        />
+                      {post ? "Update Entry" : "Commit Entry"}{" "}
+                      <ArrowRight
+                        size={14}
+                        className="group-hover:translate-x-1 transition-transform"
+                      />
                     </>
                   )}
                 </Button>
