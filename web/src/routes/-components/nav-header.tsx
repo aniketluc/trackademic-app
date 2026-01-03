@@ -1,21 +1,12 @@
 import NotificationMenu from "@/components/notification-menu";
-import { UserAvatar } from "@/components/user-avatar";
+import { SearchDialog } from "@/components/search-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { useUser } from "@/hooks/use-user";
-import { ChatCircleDotsIcon } from "@phosphor-icons/react/dist/csr/ChatCircleDots";
-import { CompassIcon } from "@phosphor-icons/react/dist/csr/Compass";
-import { HouseIcon } from "@phosphor-icons/react/dist/csr/House";
-import { UsersIcon } from "@phosphor-icons/react/dist/csr/Users";
-import { Link } from "@tanstack/react-router";
-import { Search, Menu } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
-import { api } from "@/lib/api";
-import { useState } from "react";
-import { SearchDialog } from "@/components/search-dialog";
 import {
   Sheet,
   SheetContent,
@@ -23,7 +14,17 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { Button } from "@/components/ui/button";
+import { UserAvatar } from "@/components/user-avatar";
+import { useUser } from "@/hooks/use-user";
+import { api } from "@/lib/api";
+import { ChatCircleDotsIcon } from "@phosphor-icons/react/dist/csr/ChatCircleDots";
+import { CompassIcon } from "@phosphor-icons/react/dist/csr/Compass";
+import { HouseIcon } from "@phosphor-icons/react/dist/csr/House";
+import { UsersIcon } from "@phosphor-icons/react/dist/csr/Users";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { Menu, Search } from "lucide-react";
+import { useState } from "react";
 
 const NavHeader = () => {
   const { data: user } = useUser();
@@ -33,18 +34,18 @@ const NavHeader = () => {
   const { data: networkStats } = useQuery({
     queryKey: ["network", "stats"],
     queryFn: async () => {
-        const res = await api.get("/network/stats");
-        return res.data;
+      const res = await api.get("/network/stats");
+      return res.data;
     },
     enabled: !!localStorage.getItem("token"),
-    staleTime: 30000, 
+    staleTime: 30000,
   });
 
   const { data: messagesUnread } = useQuery({
     queryKey: ["messages", "unread", "count"],
     queryFn: async () => {
-        const res = await api.get("/messages/unread/count");
-        return res.data;
+      const res = await api.get("/messages/unread/count");
+      return res.data;
     },
     enabled: !!localStorage.getItem("token"),
     staleTime: 30000,
@@ -80,16 +81,19 @@ const NavHeader = () => {
       <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
         {/* Left: Logo and Search */}
         <div className="flex gap-2 items-center flex-1 min-w-0">
-          <Link to="/">
-            <img 
-              src="/trackademic-logo.svg" 
-              alt="Trackademic" 
+          <Link to="/" className="relative">
+            <img
+              src="/trackademic-logo.svg"
+              alt="Trackademic"
               className="size-9 min-w-9 rounded-md drop-shadow-md"
             />
+            <Badge className="absolute -top-1 -right-4 bg-indigo-500 text-white hover:bg-indigo-500 border-none text-[10px] font-bold uppercase  px-1 h-3.5 rounded-full z-10">
+              BETA
+            </Badge>
           </Link>
 
           {/* Desktop Search */}
-          <div 
+          <div
             className="hidden md:block w-full max-w-70 cursor-pointer"
             onClick={() => setSearchOpen(true)}
           >
@@ -160,15 +164,30 @@ const NavHeader = () => {
             <NotificationMenu />
             <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="text-muted-foreground">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="text-muted-foreground"
+                >
                   <Menu size={24} />
                 </Button>
               </SheetTrigger>
               <SheetContent side="right" className="w-[280px] sm:w-[350px] p-0">
                 <SheetHeader className="text-left border-b p-6">
                   <SheetTitle className="flex items-center gap-3">
-                    <img src="/trackademic-logo.svg" alt="" className="size-8 rounded-md" />
-                    <span className="font-serif italic text-lg">Trackademic</span>
+                    <div className="relative">
+                      <img
+                        src="/trackademic-logo.svg"
+                        alt=""
+                        className="size-8 rounded-md"
+                      />
+                      <Badge className="absolute -top-1 -right-4 bg-amber-500 text-black hover:bg-amber-500 border-none text-[8px] font-black uppercase tracking-tighter px-1 h-3.5 rounded-none">
+                        BETA
+                      </Badge>
+                    </div>
+                    <span className="font-serif italic text-lg text-zinc-900">
+                      Trackademic
+                    </span>
                   </SheetTitle>
                 </SheetHeader>
                 <div className="flex flex-col py-4 px-2">
@@ -185,8 +204,12 @@ const NavHeader = () => {
                         className="size-12 border-2 border-white shadow-sm"
                       />
                       <div className="flex flex-col min-w-0">
-                        <span className="font-bold text-sm truncate">{user.name}</span>
-                        <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">View Profile</span>
+                        <span className="font-bold text-sm truncate">
+                          {user.name}
+                        </span>
+                        <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">
+                          View Profile
+                        </span>
                       </div>
                     </Link>
                   )}
@@ -257,12 +280,12 @@ const NavItem = ({ to, icon, label, badge }: NavItemProps) => {
   );
 };
 
-const MobileNavItem = ({ 
-  to, 
-  icon, 
-  label, 
-  badge, 
-  onClick 
+const MobileNavItem = ({
+  to,
+  icon,
+  label,
+  badge,
+  onClick,
 }: NavItemProps & { onClick: () => void }) => {
   return (
     <Link

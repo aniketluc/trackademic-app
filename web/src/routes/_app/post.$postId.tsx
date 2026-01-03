@@ -1,3 +1,14 @@
+import { InlineLoader, Loader } from "@/components/loader";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Separator } from "@/components/ui/separator";
+import { UserAvatar } from "@/components/user-avatar";
+import type { Post } from "@/hooks/use-user";
 import { api } from "@/lib/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -15,18 +26,7 @@ import {
   ShieldX,
   Sparkles,
 } from "lucide-react";
-import { Loader, InlineLoader } from "@/components/loader";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import { useEffect, useRef } from "react";
-import { UserAvatar } from "@/components/user-avatar";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import type { Post } from "@/hooks/use-user";
 
 export const Route = createFileRoute("/_app/post/$postId")({
   component: PostDetailComponent,
@@ -81,12 +81,13 @@ function PostDetailComponent() {
     },
   });
 
-  const { mutate: generateInsights, isPending: isGeneratingInsights } = useMutation({
-    mutationFn: () => api.post(`/posts/${postId}/ai-summary`),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["post", postId] });
-    },
-  });
+  const { mutate: generateInsights, isPending: isGeneratingInsights } =
+    useMutation({
+      mutationFn: () => api.post(`/posts/${postId}/ai-summary`),
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["post", postId] });
+      },
+    });
 
   if (isPending) {
     return (
@@ -111,7 +112,7 @@ function PostDetailComponent() {
   }
 
   const insights = post.insights;
-  const insightsStatus = insights?.status || 'not_generated';
+  const insightsStatus = insights?.status || "not_generated";
 
   return (
     <main className="min-h-screen bg-[#F9F9F8] dark:bg-zinc-950 pb-20">
@@ -161,7 +162,9 @@ function PostDetailComponent() {
               <div className="space-y-2 mt-2">
                 <div className="flex items-center gap-2 text-sm text-red-600">
                   <ShieldX size={16} />
-                  <span className="font-bold">This publication has been rejected.</span>
+                  <span className="font-bold">
+                    This publication has been rejected.
+                  </span>
                 </div>
                 {post.rejectionReason && (
                   <div className="bg-red-50 border border-red-100 p-3 rounded-sm">
@@ -243,9 +246,12 @@ function PostDetailComponent() {
 
               {/* Actions */}
               <div className="flex items-center gap-2">
-                <div className="flex items-center text-zinc-500 text-xs font-bold mr-4 gap-1" title="Views">
-                    <Eye size={16} />
-                    {post.stats?.views || 0}
+                <div
+                  className="flex items-center text-zinc-500 text-xs font-bold mr-4 gap-1"
+                  title="Views"
+                >
+                  <Eye size={16} />
+                  {post.stats?.views || 0}
                 </div>
                 <Button
                   variant="outline"
@@ -257,7 +263,9 @@ function PostDetailComponent() {
                 >
                   <Heart
                     size={16}
-                    className={`transition-all duration-300 ${post.isLiked ? "fill-current scale-110" : ""}`}
+                    className={`transition-all duration-300 ${
+                      post.isLiked ? "fill-current scale-110" : ""
+                    }`}
                   />
                   {post.stats?.likes || 0}
                 </Button>
@@ -265,13 +273,17 @@ function PostDetailComponent() {
                   variant="outline"
                   size="sm"
                   className={`gap-2 transition-all duration-300 ${
-                    post.isSaved ? "text-blue-600 border-blue-200 bg-blue-50" : ""
+                    post.isSaved
+                      ? "text-blue-600 border-blue-200 bg-blue-50"
+                      : ""
                   }`}
                   onClick={() => toggleSave()}
                 >
                   <Bookmark
                     size={16}
-                    className={`transition-all duration-300 ${post.isSaved ? "fill-current scale-110" : ""}`}
+                    className={`transition-all duration-300 ${
+                      post.isSaved ? "fill-current scale-110" : ""
+                    }`}
                   />
                   {post.stats?.saves || 0}
                 </Button>
@@ -290,7 +302,10 @@ function PostDetailComponent() {
                 </h3>
                 <div className="prose prose-zinc dark:prose-invert max-w-none">
                   <p className="text-lg font-serif italic text-zinc-700 leading-relaxed">
-                    "{post.description || "No description provided for this publication."}"
+                    "
+                    {post.description ||
+                      "No description provided for this publication."}
+                    "
                   </p>
                 </div>
               </section>
@@ -298,61 +313,92 @@ function PostDetailComponent() {
               {/* AI Summary Section */}
               <section className="bg-zinc-50 border border-zinc-200 p-6 rounded-sm space-y-4 relative overflow-hidden">
                 <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-zinc-800">
-                        <Sparkles size={16} className="text-blue-600" />
-                        <h3 className="text-[10px] font-bold uppercase tracking-widest">
-                            AI Insights & Summary
-                        </h3>
-                        <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100 border-none text-[8px] h-4 rounded-full px-1.5 font-bold">
-                            BETA
-                        </Badge>
-                    </div>
-                    {(insightsStatus === 'completed' || insightsStatus === 'pending') && (
-                        <Button variant="ghost" size="sm" className="text-xs" onClick={() => generateInsights()} disabled={isGeneratingInsights}>
-                            {isGeneratingInsights ? <InlineLoader className="scale-75 mr-2" /> : null}
-                            Regenerate
-                        </Button>
-                    )}
+                  <div className="flex items-center gap-2 text-zinc-800">
+                    <Sparkles size={16} className="text-blue-600" />
+                    <h3 className="text-[10px] font-bold uppercase tracking-widest">
+                      AI Insights & Summary
+                    </h3>
+                    <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100 border-none text-[8px] h-4 rounded-full px-1.5 font-bold">
+                      BETA
+                    </Badge>
+                  </div>
+                  {(insightsStatus === "completed" ||
+                    insightsStatus === "pending") && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-xs"
+                      onClick={() => generateInsights()}
+                      disabled={isGeneratingInsights}
+                    >
+                      {isGeneratingInsights ? (
+                        <InlineLoader className="scale-75 mr-2" />
+                      ) : null}
+                      Regenerate
+                    </Button>
+                  )}
                 </div>
-                
-                {insightsStatus === 'completed' && insights ? (
-                    <div className="space-y-4 text-sm text-zinc-700">
-                        <div>
-                            <h4 className="font-bold mb-1">Summary</h4>
-                            <p className="leading-relaxed">{insights.summary}</p>
-                        </div>
-                        <div>
-                            <h4 className="font-bold mb-2">Key Insights</h4>
-                            <ul className="list-disc pl-5 space-y-1">
-                                {(insights.insights as string[]).map((insight, i) => (
-                                    <li key={i}>{insight}</li>
-                                ))}
-                            </ul>
-                        </div>
+
+                {insightsStatus === "completed" && insights ? (
+                  <div className="space-y-4 text-sm text-zinc-700">
+                    <div>
+                      <h4 className="font-bold mb-1">Summary</h4>
+                      <p className="leading-relaxed">{insights.summary}</p>
                     </div>
-                ) : insightsStatus === 'pending' || isGeneratingInsights ? (
-                    <div className="space-y-3">
-                        <p className="text-xs text-zinc-500 italic">Generating AI summary and insights. This may take a moment...</p>
-                        <div className="h-4 bg-zinc-200/50 rounded-sm animate-pulse w-full" />
-                        <div className="h-4 bg-zinc-200/50 rounded-sm animate-pulse w-[92%]" />
-                        <div className="h-4 bg-zinc-200/50 rounded-sm animate-pulse w-[85%]" />
+                    <div>
+                      <h4 className="font-bold mb-2">Key Insights</h4>
+                      <ul className="list-disc pl-5 space-y-1">
+                        {(insights.insights as string[]).map((insight, i) => (
+                          <li key={i}>{insight}</li>
+                        ))}
+                      </ul>
                     </div>
-                ) : insightsStatus === 'failed' ? (
-                    <div className="text-center py-4">
-                        <p className="text-xs text-red-500 mb-2">Failed to generate AI summary.</p>
-                        <Button size="sm" onClick={() => generateInsights()} disabled={isGeneratingInsights}>
-                            {isGeneratingInsights ? <InlineLoader className="scale-75 mr-2" /> : null}
-                            Try Again
-                        </Button>
-                    </div>
+                  </div>
+                ) : insightsStatus === "pending" || isGeneratingInsights ? (
+                  <div className="space-y-3">
+                    <p className="text-xs text-zinc-500 italic">
+                      Generating AI summary and insights. This may take a
+                      moment...
+                    </p>
+                    <div className="h-4 bg-zinc-200/50 rounded-sm animate-pulse w-full" />
+                    <div className="h-4 bg-zinc-200/50 rounded-sm animate-pulse w-[92%]" />
+                    <div className="h-4 bg-zinc-200/50 rounded-sm animate-pulse w-[85%]" />
+                  </div>
+                ) : insightsStatus === "failed" ? (
+                  <div className="text-center py-4">
+                    <p className="text-xs text-red-500 mb-2">
+                      Failed to generate AI summary.
+                    </p>
+                    <Button
+                      size="sm"
+                      onClick={() => generateInsights()}
+                      disabled={isGeneratingInsights}
+                    >
+                      {isGeneratingInsights ? (
+                        <InlineLoader className="scale-75 mr-2" />
+                      ) : null}
+                      Try Again
+                    </Button>
+                  </div>
                 ) : (
-                    <div className="text-center py-4">
-                        <p className="text-xs text-zinc-500 mb-2">Generate an AI-powered summary and key insights from the abstract and attached documents.</p>
-                        <Button size="sm" onClick={() => generateInsights()} disabled={isGeneratingInsights}>
-                            {isGeneratingInsights ? <InlineLoader className="scale-75 mr-2" /> : <Sparkles className="size-3 mr-2" />}
-                            Generate Insights
-                        </Button>
-                    </div>
+                  <div className="text-center py-4">
+                    <p className="text-xs text-zinc-500 mb-2">
+                      Generate an AI-powered summary and key insights from the
+                      abstract and attached documents.
+                    </p>
+                    <Button
+                      size="sm"
+                      onClick={() => generateInsights()}
+                      disabled={isGeneratingInsights}
+                    >
+                      {isGeneratingInsights ? (
+                        <InlineLoader className="scale-75 mr-2" />
+                      ) : (
+                        <Sparkles className="size-3 mr-2" />
+                      )}
+                      Generate Insights
+                    </Button>
+                  </div>
                 )}
               </section>
             </div>
@@ -363,18 +409,21 @@ function PostDetailComponent() {
                 <h3 className="text-[10px] font-bold uppercase text-zinc-500 tracking-widest border-b border-zinc-100 pb-2">
                   Artifacts ({post.files?.length || 0})
                 </h3>
-                
+
                 {post.files && post.files.length > 0 ? (
                   <div className="space-y-3">
                     {post.files.map((file) => (
-                      <div key={file.id} className="group p-3 bg-white border border-zinc-100 hover:border-zinc-300 transition-all rounded-sm">
+                      <div
+                        key={file.id}
+                        className="group p-3 bg-white border border-zinc-100 hover:border-zinc-300 transition-all rounded-sm"
+                      >
                         <div className="flex items-start gap-3">
                           <div className="size-8 bg-zinc-100 flex items-center justify-center rounded text-zinc-500">
-                             <FileText size={16} />
+                            <FileText size={16} />
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="text-xs font-bold text-zinc-900 truncate uppercase tracking-tighter">
-                              {file.fileUrl.split('/').pop() || 'Resource File'}
+                              {file.fileUrl.split("/").pop() || "Resource File"}
                             </p>
                             <p className="text-[10px] text-zinc-400 uppercase">
                               {file.fileType}
@@ -382,24 +431,42 @@ function PostDetailComponent() {
                           </div>
                         </div>
                         <div className="flex gap-2 mt-3 pt-3 border-t border-zinc-50 opacity-0 group-hover:opacity-100 transition-opacity">
-                           <Button size="sm" variant="outline" className="h-7 text-[9px] uppercase font-bold flex-1" asChild>
-                             <a href={file.fileUrl} target="_blank" rel="noopener noreferrer">
-                               <ExternalLink size={10} className="mr-1" /> View
-                             </a>
-                           </Button>
-                           <Button size="sm" variant="outline" className="h-7 text-[9px] uppercase font-bold flex-1">
-                             <Download size={10} className="mr-1" /> Save
-                           </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-7 text-[9px] uppercase font-bold flex-1"
+                            asChild
+                          >
+                            <a
+                              href={file.fileUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              <ExternalLink size={10} className="mr-1" /> View
+                            </a>
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-7 text-[9px] uppercase font-bold flex-1"
+                          >
+                            <Download size={10} className="mr-1" /> Save
+                          </Button>
                         </div>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="text-xs text-zinc-400 italic">No files attached.</p>
+                  <p className="text-xs text-zinc-400 italic">
+                    No files attached.
+                  </p>
                 )}
               </section>
 
               <section className="bg-zinc-900 text-zinc-100 p-6 space-y-4 rounded-sm shadow-xl shadow-zinc-200/50">
+                <Badge className="bg-amber-500 text-black hover:bg-amber-500 border-none text-[10px] font-bold uppercase px-2 h-4 rounded-full w-fit">
+                  Under Development
+                </Badge>
                 <div className="flex items-center gap-2">
                   <MessageSquare size={16} className="text-zinc-400" />
                   <h3 className="text-[10px] font-bold uppercase tracking-widest">
@@ -407,7 +474,8 @@ function PostDetailComponent() {
                   </h3>
                 </div>
                 <p className="text-xs text-zinc-400 leading-relaxed">
-                  Join the discussion about this publication. Share your findings or ask the author for clarification.
+                  Join the discussion about this publication. Share your
+                  findings or ask the author for clarification.
                 </p>
                 <Button className="w-full bg-zinc-100 text-zinc-900 hover:bg-zinc-200 text-[10px] font-bold uppercase tracking-wide h-9">
                   Open Discussion
