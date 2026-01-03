@@ -117,10 +117,10 @@ export const getConversations = async (userId: string) => {
     })
   );
 
-  // 3. Sort by last message time (descending)
+  // 3. Sort by last message or update time (descending)
   return conversations.sort((a, b) => {
-      const timeA = a.lastMessage?.createdAt ? new Date(a.createdAt as any).getTime() : 0;
-      const timeB = b.lastMessage?.createdAt ? new Date(b.createdAt as any).getTime() : 0;
+      const timeA = new Date(a.updatedAt).getTime();
+      const timeB = new Date(b.updatedAt).getTime();
       return timeB - timeA;
   });
 };

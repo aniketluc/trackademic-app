@@ -1,6 +1,7 @@
 import cors from "cors";
 import { config } from "dotenv";
 import express from "express";
+import helmet from "helmet";
 import { createServer } from "http";
 import { Server } from "socket.io";
 import apiRoutes from "./api/index.js";
@@ -23,6 +24,10 @@ process.on("unhandledRejection", (err: any) => {
 const allowedOrigins = ["http://localhost:5173", "http://localhost:5174", "http://localhost:5175"];
 
 const app = express();
+
+// Set security HTTP headers
+app.use(helmet());
+
 const server = createServer(app);
 const io = new Server(server, {
   cors: {

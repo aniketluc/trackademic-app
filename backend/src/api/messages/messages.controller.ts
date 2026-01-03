@@ -25,9 +25,9 @@ export const getMessagesController = async (req: Request, res: Response) => {
       return res.status(401).json({ error: "User not authenticated" });
     }
     
-    const conversationId = parseInt(req.params.conversationId || "");
+    const conversationId = req.params.conversationId;
     
-    if (isNaN(conversationId)) {
+    if (!conversationId) {
       return res.status(400).json({ error: "Invalid conversation ID" });
     }
 
@@ -56,15 +56,10 @@ export const sendMessageController = async (req: Request, res: Response) => {
       return res.status(400).json({ error: "Receiver ID and content are required" });
     }
 
-    const receiverIdNum = parseInt(receiverId);
-    if (isNaN(receiverIdNum)) {
-      return res.status(400).json({ error: "Invalid receiver ID" });
-    }
-
     // Get or create conversation
-    const conversationId = await getOrCreateConversation(userId, receiverIdNum);
+    const conversationId = await getOrCreateConversation(userId, receiverId);
 
-    const message = await sendMessage(conversationId, userId, receiverIdNum, content.trim());
+    const message = await sendMessage(conversationId, userId, receiverId, content.trim());
     
     res.status(201).json(message);
   } catch (error) {
