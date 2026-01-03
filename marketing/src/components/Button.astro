@@ -1,0 +1,13 @@
+---
+const { classList, ...rest } = Astro.props;
+---
+
+<button
+  class:list={[
+    "font-bold text-sm/6 uppercase cursor-pointer text-white px-4 py-2 rounded-full inline-flex items-center justify-center gap-2",
+    classList,
+  ]}
+  {...rest}
+>
+  <slot />
+</button>
