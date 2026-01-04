@@ -3,9 +3,11 @@ import { jwtVerify } from "jose";
 import { sendMessage, markMessagesAsRead, getOrCreateConversation } from "./messages.service.js";
 import { setIO, sendRealTimeMessage, sendRealTimeNotification } from "../../utils/socket-emitter.js";
 
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || "your-secret-key"
-);
+if (!process.env.JWT_SECRET) {
+  throw new Error("JWT_SECRET is not defined in environment variables");
+}
+
+const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET);
 
 const socketAuth = async (socket: any, next: any) => {
   try {
