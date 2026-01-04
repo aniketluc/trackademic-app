@@ -2,28 +2,47 @@
 import Container from "./Container.astro";
 import Button from "./Button.astro";
 import { Twitter, Instagram, Linkedin, ArrowRight } from "@lucide/astro";
-import Image from "astro/components/Image.astro";
 import FooterBg from "../assets/trackademic-hero.png";
 import Logo from "../assets/trackademic-logo.svg";
+import Image from "astro/components/Image.astro";
+import { FRONTEND_URL } from "../utils/url";
 
 const currentYear = new Date().getFullYear();
 
 const footerLinks = [
   {
     title: "About Us",
-    links: ["News", "Investor Relations", "Careers", "Media Kit"],
+    links: [
+      { label: "News", href: "/blog" },
+      { label: "Investor Relations", href: "#" },
+      { label: "Careers", href: "#" },
+      { label: "Media Kit", href: "/about" },
+    ],
   },
   {
     title: "Resources",
-    links: ["Get Started", "Learn", "Case Studies"],
+    links: [
+      { label: "Get Started", href: "/#get-started" },
+      { label: "Learn", href: "#" },
+      { label: "Case Studies", href: "#" },
+    ],
   },
   {
     title: "Community",
-    links: ["Discord", "Events", "FAQ", "Blog"],
+    links: [
+      { label: "Discord", href: "#" },
+      { label: "Events", href: "#" },
+      { label: "FAQ", href: "#" },
+      { label: "Blog", href: "/blog" },
+    ],
   },
   {
     title: "Legal",
-    links: ["Brand Policy", "Privacy Policy", "Terms of Service"],
+    links: [
+      { label: "Brand Policy", href: "#" },
+      { label: "Privacy Policy", href: "#" },
+      { label: "Terms of Service", href: "#" },
+    ],
   },
 ];
 ---
@@ -78,7 +97,7 @@ const footerLinks = [
           </p>
 
           <div class="footer-reveal opacity-0">
-            <Button href="#"> Get Started Now </Button>
+            <Button href={`${FRONTEND_URL}/register`}> Get Started Now </Button>
           </div>
         </div>
       </Container>
@@ -100,10 +119,10 @@ const footerLinks = [
                 {column.links.map((link) => (
                   <li>
                     <a
-                      href="#"
+                      href={link.href}
                       class="text-zinc-500 hover:text-white text-sm transition-colors duration-300 font-medium"
                     >
-                      {link}
+                      {link.label}
                     </a>
                   </li>
                 ))}

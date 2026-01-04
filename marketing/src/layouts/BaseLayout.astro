@@ -1,5 +1,6 @@
 ---
 import "@fontsource/inter";
+import FooterCTA from "../components/FooterCTA.astro";
 import NavHeader from "../components/NavHeader.astro";
 import "../styles/global.css";
 const { title } = Astro.props;
@@ -16,5 +17,6 @@ const { title } = Astro.props;
   <body>
     <NavHeader />
     <slot />
+    <FooterCTA />
   </body>
 </html>

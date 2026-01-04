@@ -1,7 +1,25 @@
 ---
+import Container from "../components/Container.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 ---
 
-<BaseLayout title="About">
-  <h1>About</h1>
+<BaseLayout title="About Us | Trackademic">
+  <section class="py-32 bg-[#090040] min-h-screen">
+    <Container>
+      <h1 class="text-4xl font-bold mb-6 text-zinc-50">About Trackademic</h1>
+      <p class="text-lg text-zinc-50 mb-8">
+        Trackademic is a platform dedicated to the advancement of academic
+        research and networking. Our mission is to provide scholars with the
+        tools they need to track their impact and connect with peers globally.
+      </p>
+      <div class="prose prose-zinc text-zinc-50">
+        <p>
+          Founded in 2026, we recognized a gap in how academic achievements are
+          tracked and shared in the digital age. We are building a comprehensive
+          archive that respects the nuance of academic work while leveraging
+          modern technology to increase visibility and collaboration.
+        </p>
+      </div>
+    </Container>
+  </section>
 </BaseLayout>

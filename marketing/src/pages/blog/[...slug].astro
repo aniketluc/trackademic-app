@@ -1,0 +1,151 @@
+---
+import { type CollectionEntry, getCollection } from "astro:content";
+import Container from "../../components/Container.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+export async function getStaticPaths() {
+  const posts = await getCollection("blog");
+  return posts.map((post) => ({
+    params: { slug: post.slug },
+    props: post,
+  }));
+}
+type Props = CollectionEntry<"blog">;
+
+const post = Astro.props;
+const { Content } = await post.render();
+
+// Use the hero image from frontmatter, or a fallback
+const heroImage = post.data.heroImage || "/placeholder-forest.jpg";
+---
+
+<BaseLayout title={post.data.title}>
+  <article>
+    <header
+      class="relative h-screen min-h-[600px] w-full flex items-center justify-center overflow-hidden text-white"
+    >
+      <div class="absolute inset-0 z-0">
+        <img src={heroImage} alt="" class="w-full h-full object-cover" />
+        <div class="absolute inset-0 bg-black/40 backdrop-blur-[2px]"></div>
+      </div>
+
+      <Container class="relative z-10">
+        <div class="max-w-4xl mx-auto text-center px-4">
+          <div class="mb-12">
+            <a
+              href="/blog"
+              class="text-[10px] uppercase tracking-[0.3em] font-medium opacity-70 hover:opacity-100 transition-opacity"
+            >
+              ← Back
+            </a>
+          </div>
+
+          <h1
+            class="text-4xl md:text-6xl font-serif font-light mb-8 leading-[1.15] tracking-tight"
+          >
+            {post.data.title}
+          </h1>
+
+          <div class="w-12 h-[1px] bg-white/30 mx-auto mb-8"></div>
+
+          <p
+            class="text-lg md:text-xl text-white/90 font-serif italic max-w-2xl mx-auto leading-relaxed"
+          >
+            {
+              post.data.description ||
+                "A brief excerpt or sub-headline for the article goes here."
+            }
+          </p>
+
+          <div
+            class="mt-12 text-[10px] uppercase tracking-[0.3em] font-bold text-white/60"
+          >
+            <time datetime={post.data.pubDate.toISOString()}>
+              {
+                post.data.pubDate.toLocaleDateString("en-us", {
+                  year: "numeric",
+                  month: "short",
+                  day: "numeric",
+                })
+              }
+            </time>
+          </div>
+        </div>
+      </Container>
+
+      <div
+        class="absolute bottom-10 left-1/2 -translate-x-1/2 w-1 h-1 bg-white rounded-full"
+      >
+      </div>
+    </header>
+
+    <section class="py-24 bg-white relative">
+      <Container>
+        <div
+          class="relative grid grid-cols-1 lg:grid-cols-[100px_1fr_100px] gap-0"
+        >
+          <aside
+            class="hidden lg:flex flex-col items-center gap-6 sticky top-32 h-fit opacity-40 hover:opacity-100 transition-opacity"
+          >
+            <button
+              class="p-2 border border-zinc-200 rounded-full hover:bg-zinc-50"
+            >
+              <svg
+                class="w-4 h-4 text-zinc-600"
+                fill="currentColor"
+                viewBox="0 0 24 24"
+                ><path
+                  d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"
+                ></path></svg
+              >
+            </button>
+            <button
+              class="p-2 border border-zinc-200 rounded-full hover:bg-zinc-50"
+            >
+              <svg
+                class="w-4 h-4 text-zinc-600"
+                fill="currentColor"
+                viewBox="0 0 24 24"
+                ><path
+                  d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"
+                ></path></svg
+              >
+            </button>
+            <div class="w-[1px] h-12 bg-zinc-100"></div>
+          </aside>
+
+          <div
+            class="prose prose-lg prose-zinc mx-auto
+                prose-headings:font-serif prose-headings:font-normal prose-headings:tracking-tight
+                prose-p:font-serif prose-p:text-zinc-600 prose-p:leading-[1.8]
+                prose-dropcap:float-left prose-dropcap:text-7xl prose-dropcap:font-serif prose-dropcap:mr-3 prose-dropcap:mt-1"
+          >
+            <Content />
+          </div>
+
+          <div class="hidden lg:block"></div>
+        </div>
+
+        <div
+          class="max-w-prose mx-auto mt-20 pt-10 border-t border-zinc-100 text-center"
+        >
+          <a
+            href="/blog"
+            class="text-[11px] font-bold uppercase tracking-[0.3em] text-zinc-400 hover:text-black transition-colors"
+          >
+            End of Entry
+          </a>
+        </div>
+      </Container>
+    </section>
+  </article>
+</BaseLayout>
+
+<style>
+  /* Custom Serif styles to match the image precisely */
+  h1,
+  h2,
+  .font-serif {
+    font-family: "Georgia", "Times New Roman", serif;
+  }
+</style>
