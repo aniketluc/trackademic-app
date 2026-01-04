@@ -1,7 +1,8 @@
 ---
+import { Image } from "astro:assets";
+import ShowcaseImg1 from "../assets/showcase-img1.png";
+import ShowcaseImg2 from "../assets/showcase-img2.png";
 import Container from "./Container.astro";
-
-// WellbeingShowcase.astro
 ---
 
 <section class="bg-white py-16 font-sans overflow-hidden">
@@ -21,7 +22,7 @@ import Container from "./Container.astro";
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
       <div
-        class="flex flex-col md:flex-row rounded-[40px] overflow-hidden bg-white border border-slate-100 shadow-lg shadow-blue-900/5"
+        class="flex flex-col md:flex-row rounded-[40px] overflow-hidden bg-white shadow-lg shadow-blue-900/5 border border-[#090040]"
       >
         <div
           class="bg-[#090040] p-10 md:w-[55%] text-white flex flex-col justify-center"
@@ -33,42 +34,38 @@ import Container from "./Container.astro";
             <li class="flex gap-3 text-[15px] leading-relaxed">
               <span class="text-[#FFCC00] mt-1 shrink-0">▶</span>
               <p>
-                Connect with scholars and researchers across various disciplines globally.
+                Connect with scholars and researchers across various disciplines
+                globally.
               </p>
             </li>
             <li class="flex gap-3 text-[15px] leading-relaxed">
               <span class="text-[#FFCC00] mt-1 shrink-0">▶</span>
               <p>
-                Build your professional academic identity and grow your citation network.
+                Build your professional academic identity and grow your citation
+                network.
               </p>
             </li>
             <li class="flex gap-3 text-[15px] leading-relaxed">
               <span class="text-[#FFCC00] mt-1 shrink-0">▶</span>
               <p>
-                Participate in trending academic events and collaborative research discussions.
+                Participate in trending academic events and collaborative
+                research discussions.
               </p>
             </li>
           </ul>
         </div>
-        <div
-          class="md:w-[45%] p-8 flex items-center justify-center bg-[#F0F4FF]"
-        >
-          <div
-            class="relative w-full aspect-square flex items-center justify-center"
-          >
-            <div
-              class="w-32 h-32 bg-[#090040]/10 rounded-full animate-pulse flex items-center justify-center text-center"
-            >
-              <span class="text-[#090040] font-bold px-4"
-                >Network Illustration</span
-              >
-            </div>
-          </div>
+        <div class="md:w-[45%] flex items-center justify-center bg-[#F0F4FF]">
+          <Image
+            src={ShowcaseImg1}
+            alt={"showcasing connectivity of the application"}
+            class="w-full h-full object-cover"
+            }
+          />
         </div>
       </div>
 
       <div
-        class="flex flex-col md:flex-row rounded-[40px] overflow-hidden bg-white border border-slate-100 shadow-lg shadow-purple-900/5"
+        class="flex flex-col md:flex-row rounded-[40px] overflow-hidden bg-white border border-[#090040] shadow-lg shadow-purple-900/5"
       >
         <div
           class="bg-[#471396] p-10 md:w-[55%] text-white flex flex-col justify-center"
@@ -80,37 +77,32 @@ import Container from "./Container.astro";
             <li class="flex gap-3 text-[15px] leading-relaxed">
               <span class="text-[#B13BFF] mt-1 shrink-0">▶</span>
               <p>
-                Securely index your research, publications, and achievements in the global archive.
+                Securely index your research, publications, and achievements in
+                the global archive.
               </p>
             </li>
             <li class="flex gap-3 text-[15px] leading-relaxed">
               <span class="text-[#B13BFF] mt-1 shrink-0">▶</span>
               <p>
-                Benefit from peer-verification processes that establish trust and academic credibility.
+                Benefit from peer-verification processes that establish trust
+                and academic credibility.
               </p>
             </li>
             <li class="flex gap-3 text-[15px] leading-relaxed">
               <span class="text-[#B13BFF] mt-1 shrink-0">▶</span>
               <p>
-                Monitor real-time impact metrics and engagement statistics for your work.
+                Monitor real-time impact metrics and engagement statistics for
+                your work.
               </p>
             </li>
           </ul>
         </div>
-        <div
-          class="md:w-[45%] p-8 flex items-center justify-center bg-[#F8F5FF]"
-        >
-          <div
-            class="relative w-full aspect-square flex items-center justify-center"
-          >
-            <div
-              class="w-32 h-32 bg-[#471396]/10 rounded-full animate-pulse flex items-center justify-center text-center"
-            >
-              <span class="text-[#471396] font-bold px-4"
-                >Impact Illustration</span
-              >
-            </div>
-          </div>
+        <div class="md:w-[45%] flex items-center justify-center bg-[#F8F5FF]">
+          <Image
+            src={ShowcaseImg2}
+            alt={"showcasing security of the application"}
+            class="w-full h-full object-cover"
+          />
         </div>
       </div>
     </div>

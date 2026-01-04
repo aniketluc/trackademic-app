@@ -2,6 +2,7 @@
 import Button from "./Button.astro";
 import Logo from "../assets/trackademic-logo.svg";
 import Container from "./Container.astro";
+import { Image } from "astro:assets";
 import { FRONTEND_URL } from "../utils/url";
 ---
 
@@ -18,8 +19,8 @@ import { FRONTEND_URL } from "../utils/url";
         href="/"
         class="flex items-center gap-2 cursor-pointer group shrink-0 z-50"
       >
-        <img
-          src={Logo.src}
+        <Image
+          src={Logo}
           alt={"Go to homepage"}
           width={26}
           class="rounded-full"

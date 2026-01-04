@@ -1,42 +1,50 @@
 ---
 import Container from "./Container.astro";
+import FeaturesImg1 from "../assets/features-img1.png";
+import FeaturesImg2 from "../assets/features-img2.png";
+import FeaturesImg3 from "../assets/features-img3.png";
+import FeaturesImg4 from "../assets/features-img4.png";
+import { Image } from "astro:assets";
 
 const steps = [
   {
     step: "Step 1",
     title: "Draft & Publish",
     desc: "Share your latest research, thesis, or academic achievements with the community.",
-    // Simple line-art SVG
-    icon: `<svg viewBox="0 0 100 80" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 10h80v60H10zM10 30h80M30 10v20M70 10v20"/></svg>`,
+    icon: FeaturesImg1,
   },
   {
     step: "Step 2",
-    title: "Peer Verification",
-    desc: "Get your work reviewed and verified by peers to establish credibility and trust.",
-    icon: `<svg viewBox="0 0 100 80" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="15" y="15" width="30" height="20" rx="2"/><rect x="55" y="15" width="30" height="20" rx="2"/><rect x="15" y="45" width="30" height="20" rx="2"/><rect x="55" y="45" width="30" height="20" rx="2"/></svg>`,
+    title: "Admin Verification",
+    desc: "Get your work reviewed and verified by admin to establish credibility and trust.",
+    icon: FeaturesImg2,
   },
   {
     step: "Step 3",
     title: "Global Discovery",
     desc: "Explore trending publications and connect with researchers across disciplines.",
-    icon: `<svg viewBox="0 0 100 80" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="45" cy="40" r="20"/><path d="M60 55l25 20M35 35h20M35 45h10"/></svg>`,
+    icon: FeaturesImg3,
   },
   {
     step: "Step 4",
     title: "Track Impact",
     desc: "Monitor views, citations, and engagement on your personal academic dashboard.",
-    icon: `<svg viewBox="0 0 100 80" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 70l20-40 20 20 40-40"/><circle cx="10" cy="70" r="2"/><circle cx="30" cy="30" r="2"/><circle cx="50" cy="50" r="2"/><circle cx="90" cy="10" r="2"/></svg>`,
+    icon: FeaturesImg4,
   },
 ];
 ---
 
-<section id="features" class="py-16 bg-white overflow-hidden border-t border-zinc-100">
+<section
+  id="features"
+  class="py-16 bg-zinc-50 overflow-hidden border-y border-zinc-100"
+>
   <Container>
     <div class="text-center mb-24">
       <h2
         class="process-reveal opacity-0 text-4xl md:text-5xl font-sans font-bold text-black tracking-tight mb-4"
       >
-        Publish globally. <span class="text-zinc-400 font-medium">Trackademic</span
+        Publish globally. <span class="text-zinc-400 font-medium"
+          >Trackademic</span
         >
         <br class="hidden md:block" /> measures the rest.
       </h2>
@@ -57,10 +65,10 @@ const steps = [
               <div class="mb-8">
                 <span
                   class:list={[
-                    "inline-flex items-center justify-center px-4 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-widest transition-all duration-500 border",
+                    "inline-flex items-center justify-center px-4 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-widest transition-all duration-500 border border-dashed",
                     index === 0
-                      ? "bg-black text-white border-black"
-                      : "bg-zinc-50 text-zinc-400 border-zinc-100 group-hover:bg-white group-hover:text-black group-hover:border-zinc-200",
+                      ? " text-white border-black border-dashed bg-black"
+                      : "bg-zinc-50 text-zinc-400 border-zinc-400 ",
                   ]}
                 >
                   {item.step}
@@ -74,11 +82,8 @@ const steps = [
                 </p>
               </div>
 
-              <div class="mt-auto aspect-4/3 rounded-2xl bg-zinc-50 border border-zinc-100 flex items-center justify-center p-8 group-hover:bg-white group-hover:border-zinc-200 group-hover:shadow-xl group-hover:shadow-black/5 transition-all duration-700">
-                <div
-                  class="w-full h-full text-zinc-300 group-hover:text-black transition-colors duration-700"
-                  set:html={item.icon}
-                />
+              <div class="mt-auto border-[#090040]/20  rounded-2xl bg-zinc-50 border  flex items-center justify-center overflow-hidden   group-hover:bg-white group-hover:border-zinc-200 group-hover:shadow-black/5 transition-all duration-300 object-center">
+                <Image src={item.icon} alt={item.title} />
               </div>
             </div>
           ))
