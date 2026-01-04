@@ -30,7 +30,7 @@ const steps = [
 ];
 ---
 
-<section class="py-32 bg-white overflow-hidden border-t border-zinc-100">
+<section class="py-16 bg-white overflow-hidden border-t border-zinc-100">
   <Container>
     <div class="text-center mb-24">
       <h2
@@ -44,7 +44,7 @@ const steps = [
 
     <div class="relative">
       <div
-        class="hidden md:block absolute top-[18px] left-0 w-full h-px bg-zinc-100 -z-0"
+        class="hidden md:block absolute top-4.5 left-0 w-full h-px bg-zinc-100 z-0"
       >
       </div>
 
@@ -69,12 +69,12 @@ const steps = [
 
               <div class="mb-12">
                 <h3 class="text-lg font-bold text-black mb-4">{item.title}</h3>
-                <p class="text-zinc-500 text-sm leading-relaxed max-w-[240px]">
+                <p class="text-zinc-500 text-sm leading-relaxed max-w-60">
                   {item.desc}
                 </p>
               </div>
 
-              <div class="mt-auto aspect-[4/3] rounded-2xl bg-zinc-50 border border-zinc-100 flex items-center justify-center p-8 group-hover:bg-white group-hover:border-zinc-200 group-hover:shadow-xl group-hover:shadow-black/5 transition-all duration-700">
+              <div class="mt-auto aspect-4/3 rounded-2xl bg-zinc-50 border border-zinc-100 flex items-center justify-center p-8 group-hover:bg-white group-hover:border-zinc-200 group-hover:shadow-xl group-hover:shadow-black/5 transition-all duration-700">
                 <div
                   class="w-full h-full text-zinc-300 group-hover:text-black transition-colors duration-700"
                   set:html={item.icon}

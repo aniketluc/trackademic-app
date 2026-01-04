@@ -1,19 +1,19 @@
 ---
+import Container from "./Container.astro";
+
 // WellbeingShowcase.astro
 ---
 
-<section class="bg-white py-16 px-6 font-sans overflow-hidden">
-  <div class="max-w-7xl mx-auto">
+<section class="bg-white py-16 font-sans overflow-hidden">
+  <Container>
     <header class="mb-16">
-      <p class="text-indigo-600 font-semibold tracking-wide mb-3">
-        Physical Wellbeing
-      </p>
       <h2
-        class="text-4xl md:text-5xl lg:text-6xl font-extrabold text-[#1a1a1a] leading-tight"
+        class="text-center text-4xl md:text-5xl font-extrabold text-[#1a1a1a] leading-tight"
       >
         Energizing the <span class="relative inline-block px-2">
           <span class="relative z-10 text-black">Body</span>
-          <span class="absolute inset-0 bg-[#FFD700] -rotate-1 rounded-sm"
+          <span
+            class="wb-highlighter absolute bottom-2 left-0 w-full h-4 bg-[#FFCC00] opacity-60 -rotate-1"
           ></span>
         </span>, Inspiring the Mind
       </h2>
@@ -60,9 +60,11 @@
             class="relative w-full aspect-square flex items-center justify-center"
           >
             <div
-              class="w-32 h-32 bg-[#5D5FEF]/10 rounded-full animate-pulse flex items-center justify-center"
+              class="w-32 h-32 bg-[#5D5FEF]/10 rounded-full animate-pulse flex items-center justify-center text-center"
             >
-              <span class="text-[#5D5FEF] font-bold">Fitness Illustration</span>
+              <span class="text-[#5D5FEF] font-bold px-4"
+                >Fitness Illustration</span
+              >
             </div>
           </div>
         </div>
@@ -113,14 +115,5 @@
         </div>
       </div>
     </div>
-  </div>
+  </Container>
 </section>
-
-<style>
-  /* Optional: Fine-tune the font to match the image's rounded sans-serif look */
-  @import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap");
-
-  section {
-    font-family: "Plus Jakarta Sans", sans-serif;
-  }
-</style>
