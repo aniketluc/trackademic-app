@@ -1,13 +1,82 @@
 ---
-const { classList, ...rest } = Astro.props;
+// Button.astro
+const { href, class: className, ...rest } = Astro.props;
+
+// If 'href' exists, render as an <a>, otherwise render as a <button>
+const Tag = href ? "a" : "button";
 ---
 
-<button
+<Tag
+  href={href}
   class:list={[
-    "font-bold text-sm/6 uppercase cursor-pointer text-white px-4 py-2 rounded-full inline-flex items-center justify-center gap-2",
-    classList,
+    // Identifier for GSAP to find this element
+    "btn-anim",
+    "group relative inline-flex items-center justify-center gap-2 px-4 py-1.5 rounded-full overflow-hidden cursor-pointer",
+    // Base styles
+    "font-medium text-sm tracking-tight text-black bg-white border border-white/10",
+    className,
   ]}
   {...rest}
 >
-  <slot />
-</button>
+  <div
+    class="fill-layer layer-1 absolute inset-0 bg-[#471396] pointer-events-none z-0"
+  >
+  </div>
+
+  <div
+    class="fill-layer layer-2 absolute inset-0 bg-[#B13BFF] pointer-events-none z-0"
+  >
+  </div>
+
+  <span class="relative z-10 flex items-center gap-2">
+    <slot />
+  </span>
+
+  <div
+    class="fill-layer layer-3 absolute inset-0 z-20 flex items-center justify-center gap-2 bg-[#FFCC00] pointer-events-none text-black"
+    style="clip-path: inset(100% 0% 0% 0%);"
+  >
+    <slot />
+  </div>
+</Tag>
+
+<script>
+  import { gsap } from "gsap";
+
+  document.addEventListener("DOMContentLoaded", () => {
+    // Select both <button> and <a> elements that have our class
+    const buttons = document.querySelectorAll(".btn-anim");
+
+    buttons.forEach((btn) => {
+      const bgLayers = btn.querySelectorAll(".layer-1, .layer-2");
+      const clipLayer = btn.querySelector(".layer-3");
+
+      // 1. Initial State
+      gsap.set(bgLayers, { yPercent: 100 });
+      gsap.set(clipLayer, { clipPath: "inset(100% 0% 0% 0%)" });
+
+      // 2. Timeline
+      const tl = gsap.timeline({ paused: true });
+
+      tl.to(bgLayers[0], { yPercent: 0, duration: 0.4, ease: "power2.inOut" })
+        .to(
+          bgLayers[1],
+          { yPercent: 0, duration: 0.4, ease: "power2.inOut" },
+          "-=0.3"
+        )
+        .to(
+          clipLayer,
+          {
+            clipPath: "inset(0% 0% 0% 0%)",
+            duration: 0.3,
+            ease: "power3.inOut",
+          },
+          "-=0.35"
+        );
+
+      // 3. Interactions
+      btn.addEventListener("mouseenter", () => tl.play());
+      btn.addEventListener("mouseleave", () => tl.reverse());
+    });
+  });
+</script>

@@ -1,0 +1,15 @@
+---
+// Container.astro
+const { class: className, ...rest } = Astro.props;
+---
+
+<div
+  class:list={[
+    "mx-auto w-full max-w-7xl",
+    "px-5 sm:px-10 md:px-12 lg:px-5",
+    className,
+  ]}
+  {...rest}
+>
+  <slot />
+</div>

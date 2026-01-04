@@ -1,0 +1,74 @@
+---
+// LogoCloud.astro
+import Container from "./Container.astro";
+
+const logos = [
+  { name: "Vertex", path: "M4 12L9 3H15L20 12L15 21H9L4 12Z" },
+  { name: "Acme", path: "M12 2L2 22H22L12 2ZM12 6L17 18H7L12 6Z" },
+  {
+    name: "Spherix",
+    path: "M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 20C7.58 20 4 16.42 4 12C4 7.58 7.58 4 12 4C16.42 4 20 7.58 20 12C20 16.42 16.42 20 12 20Z",
+  },
+  {
+    name: "Nimbus",
+    path: "M19.35 10.04C18.67 6.59 15.64 4 12 4C9.11 4 6.6 5.64 5.35 8.04C2.34 8.36 0 10.91 0 14C0 17.31 2.69 20 6 20H19C21.76 20 24 17.76 24 15C24 12.36 21.95 10.22 19.35 10.04Z",
+  },
+  { name: "Flash", path: "M7 2V11H3L17 22V13H21L7 2Z" },
+  { name: "Pinnacle", path: "M12 2L2 22H22L12 2Z" },
+];
+
+const scrollLogos = [...logos, ...logos, ...logos];
+---
+
+<section
+  class="relative py-24 bg-white overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_20%,black_100%)]"
+>
+  <Container>
+    <p
+      class="text-center text-sm font-medium text-slate-500 mb-12 tracking-widest uppercase"
+    >
+      Trusted by visionaries at
+    </p>
+
+    <div
+      class="relative w-full max-w-5xl mx-auto overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_20%,black_80%,transparent)]"
+    >
+      <div id="logo-track" class="flex gap-16 md:gap-24 w-max">
+        {
+          scrollLogos.map((logo) => (
+            <div class="flex items-center gap-2 group shrink-0">
+              <svg
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                class="w-8 h-8 text-slate-400 group-hover:text-slate-900 transition-colors duration-500"
+              >
+                <path d={logo.path} />
+              </svg>
+
+              <span class="text-xl font-bold text-slate-400 group-hover:text-slate-900 transition-colors duration-500 font-sans">
+                {logo.name}
+              </span>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </Container>
+</section>
+
+<script>
+  import { gsap } from "gsap";
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const track = document.getElementById("logo-track");
+
+    if (track) {
+      gsap.to(track, {
+        xPercent: -33.33,
+        duration: 20,
+        ease: "linear",
+        repeat: -1,
+      });
+    }
+  });
+</script>

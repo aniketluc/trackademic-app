@@ -1,0 +1,122 @@
+---
+import Container from "./Container.astro";
+
+const steps = [
+  {
+    step: "Step 1",
+    title: "Gather your thoughts",
+    desc: "Collect inspirations, notes, and raw ideas in a quiet digital sanctuary designed for focus.",
+    // Simple line-art SVG
+    icon: `<svg viewBox="0 0 100 80" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 10h80v60H10zM10 30h80M30 10v20M70 10v20"/></svg>`,
+  },
+  {
+    step: "Step 2",
+    title: "Organize the chaos",
+    desc: "Our AI-powered engine interprets your data into structured tasks and concise summaries.",
+    icon: `<svg viewBox="0 0 100 80" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="15" y="15" width="30" height="20" rx="2"/><rect x="55" y="15" width="30" height="20" rx="2"/><rect x="15" y="45" width="30" height="20" rx="2"/><rect x="55" y="45" width="30" height="20" rx="2"/></svg>`,
+  },
+  {
+    step: "Step 3",
+    title: "Ask or explore",
+    desc: "Use natural language to query your knowledge base or open a live timeline of your project.",
+    icon: `<svg viewBox="0 0 100 80" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="45" cy="40" r="20"/><path d="M60 55l25 20M35 35h20M35 45h10"/></svg>`,
+  },
+  {
+    step: "Step 4",
+    title: "Review and align",
+    desc: "Use analytics to confirm focus and adjust priorities to keep your most ambitious projects moving.",
+    icon: `<svg viewBox="0 0 100 80" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 70l20-40 20 20 40-40"/><circle cx="10" cy="70" r="2"/><circle cx="30" cy="30" r="2"/><circle cx="50" cy="50" r="2"/><circle cx="90" cy="10" r="2"/></svg>`,
+  },
+];
+---
+
+<section class="py-32 bg-white overflow-hidden border-t border-zinc-100">
+  <Container>
+    <div class="text-center mb-24">
+      <h2
+        class="process-reveal opacity-0 text-4xl md:text-5xl font-sans font-bold text-black tracking-tight mb-4"
+      >
+        Work normally. <span class="text-zinc-400 font-medium">Trackademic</span
+        >
+        <br class="hidden md:block" /> does the rest.
+      </h2>
+    </div>
+
+    <div class="relative">
+      <div
+        class="hidden md:block absolute top-[18px] left-0 w-full h-px bg-zinc-100 -z-0"
+      >
+      </div>
+
+      <div
+        class="grid grid-cols-1 md:grid-cols-4 gap-12 md:gap-8 relative z-10"
+      >
+        {
+          steps.map((item, index) => (
+            <div class="process-step opacity-0 flex flex-col group">
+              <div class="mb-8">
+                <span
+                  class:list={[
+                    "inline-flex items-center justify-center px-4 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-widest transition-all duration-500 border",
+                    index === 0
+                      ? "bg-black text-white border-black"
+                      : "bg-zinc-50 text-zinc-400 border-zinc-100 group-hover:bg-white group-hover:text-black group-hover:border-zinc-200",
+                  ]}
+                >
+                  {item.step}
+                </span>
+              </div>
+
+              <div class="mb-12">
+                <h3 class="text-lg font-bold text-black mb-4">{item.title}</h3>
+                <p class="text-zinc-500 text-sm leading-relaxed max-w-[240px]">
+                  {item.desc}
+                </p>
+              </div>
+
+              <div class="mt-auto aspect-[4/3] rounded-2xl bg-zinc-50 border border-zinc-100 flex items-center justify-center p-8 group-hover:bg-white group-hover:border-zinc-200 group-hover:shadow-xl group-hover:shadow-black/5 transition-all duration-700">
+                <div
+                  class="w-full h-full text-zinc-300 group-hover:text-black transition-colors duration-700"
+                  set:html={item.icon}
+                />
+              </div>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </Container>
+</section>
+
+<script>
+  import { gsap } from "gsap";
+  import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  document.addEventListener("DOMContentLoaded", () => {
+    // Reveal Section Header
+    gsap.to(".process-reveal", {
+      opacity: 1,
+      duration: 1.2,
+      ease: "power3.out",
+      scrollTrigger: {
+        trigger: ".process-reveal",
+        start: "top 85%",
+      },
+    });
+
+    // Staggered Step Reveal
+    gsap.to(".process-step", {
+      opacity: 1,
+      y: -20, // Small subtle lift
+      duration: 1,
+      stagger: 0.15,
+      ease: "power4.out",
+      scrollTrigger: {
+        trigger: ".process-step",
+        start: "top 80%",
+      },
+    });
+  });
+</script>

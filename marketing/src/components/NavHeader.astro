@@ -1,0 +1,292 @@
+---
+import Button from "./Button.astro";
+import Image from "astro/components/Image.astro";
+import Logo from "../assets/trackademic-logo.svg";
+---
+
+<header
+  id="header-wrap"
+  class="fixed top-0 left-0 w-full z-50 flex justify-center pointer-events-none opacity-0"
+>
+  <nav
+    id="navbar"
+    class="pointer-events-auto relative flex items-center justify-between w-full max-w-7xl px-5 sm:px-10 py-6 transition-all will-change-transform z-50"
+    style="background-color: transparent; border: 1px solid transparent;"
+  >
+    <div class="flex items-center gap-2 cursor-pointer group shrink-0 z-50">
+      <Image
+        src={Logo}
+        alt={"Go to homepage"}
+        width={26}
+        class="rounded-full"
+      />
+      <span class="text-xl font-bold text-white tracking-tight"
+        >trackademic</span
+      >
+    </div>
+
+    <div
+      class="hidden md:flex items-center gap-8 absolute left-1/2 -translate-x-1/2 whitespace-nowrap"
+    >
+      <a
+        href="#"
+        class="text-sm font-medium text-zinc-400 hover:text-white transition-colors"
+      >
+        About
+      </a>
+
+      <div class="group relative flex items-center gap-1 cursor-pointer">
+        <span
+          class="text-sm font-medium text-zinc-400 group-hover:text-white transition-colors"
+        >
+          Features
+        </span>
+        <svg
+          class="w-3 h-3 text-zinc-500 group-hover:text-white transition-transform duration-300 group-hover:rotate-180"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M19 9l-7 7-7-7"></path>
+        </svg>
+      </div>
+
+      <a
+        href="#"
+        class="text-sm font-medium text-zinc-400 hover:text-white transition-colors"
+      >
+        Blogs
+      </a>
+    </div>
+
+    <div class="flex items-center gap-4 shrink-0 z-50">
+      <a
+        href="#"
+        class="hidden md:block px-4 py-2 text-sm font-medium text-zinc-300 hover:text-white border border-transparent hover:border-white/10 rounded-full transition-all duration-300"
+      >
+        Log in
+      </a>
+
+      <div class="hidden md:block">
+        <Button href="/#test">
+          <span>Get Started</span>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="lucide lucide-arrow-right-icon lucide-arrow-right"
+            ><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg
+          >
+        </Button>
+      </div>
+
+      <button
+        id="menu-toggle"
+        class="md:hidden text-white focus:outline-none z-50 p-2"
+      >
+        <svg
+          class="w-6 h-6"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            id="menu-icon-open"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M4 6h16M4 12h16M4 18h16"></path>
+          <path
+            id="menu-icon-close"
+            class="hidden"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M6 18L18 6M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+  </nav>
+</header>
+
+<div
+  id="mobile-menu"
+  style="display: none;"
+  class="fixed inset-0 z-40 bg-[#0a0a0a] flex-col items-center justify-center md:hidden"
+>
+  <div
+    class="absolute inset-0 bg-[radial-gradient(ellipse_at_top,var(--tw-gradient-stops))] from-slate-900 via-[#0a0a0a] to-black opacity-50"
+  >
+  </div>
+
+  <div class="relative z-10 flex flex-col items-center gap-8 text-center">
+    <a
+      href="#"
+      class="mobile-link text-2xl text-zinc-300 hover:text-white transition-colors"
+      >About</a
+    >
+    <a
+      href="#"
+      class="mobile-link text-2xl text-zinc-300 hover:text-white transition-colors"
+      >Features</a
+    >
+    <a
+      href="#"
+      class="mobile-link text-2xl text-zinc-300 hover:text-white transition-colors"
+      >Blogs</a
+    >
+
+    <div class="mobile-link mt-4 flex flex-col gap-4">
+      <a
+        href="#"
+        class="px-4 py-2 text-sm font-medium text-zinc-300 hover:text-white border border-white/10 rounded-full transition-all duration-300"
+      >
+        Log in
+      </a>
+      <Button href="/#test"> Get Started Now </Button>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { gsap } from "gsap";
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const navbar = document.getElementById("navbar");
+    const headerWrap = document.getElementById("header-wrap");
+
+    // --- 1. NAVBAR SCROLL LOGIC ---
+    if (navbar && headerWrap) {
+      const pillState = {
+        maxWidth: "56rem",
+        marginTop: "1.5rem",
+        paddingTop: "0.5rem",
+        paddingBottom: "0.5rem",
+        paddingLeft: "1.5rem",
+        paddingRight: "1.5rem",
+        borderRadius: "9999px",
+        backgroundColor: "rgba(10, 10, 10, 0.9)",
+        borderColor: "rgba(255, 255, 255, 0.1)",
+        backdropFilter: "blur(12px)",
+        boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.5)",
+      };
+
+      const scrollTl = gsap.timeline({
+        paused: true,
+        defaults: { ease: "power2.inOut", duration: 0.4 },
+      });
+
+      scrollTl.to(navbar, pillState);
+
+      if (window.scrollY > 20) {
+        gsap.set(navbar, pillState);
+        scrollTl.progress(1);
+      }
+
+      gsap.set(headerWrap, { opacity: 1 });
+      gsap.from(navbar, {
+        y: -20,
+        opacity: 0,
+        duration: 1,
+        ease: "power4.out",
+      });
+
+      const onScroll = () => {
+        const currentScrollY = window.scrollY;
+        if (currentScrollY > 20) {
+          if (scrollTl.progress() < 1 && !scrollTl.isActive()) {
+            scrollTl.play();
+          }
+        } else {
+          if (scrollTl.progress() > 0 && !scrollTl.isActive()) {
+            scrollTl.reverse();
+          }
+        }
+      };
+      window.addEventListener("scroll", onScroll);
+    }
+
+    // --- 2. MOBILE MENU LOGIC ---
+    const menuToggle = document.getElementById("menu-toggle");
+    const mobileMenu = document.getElementById("mobile-menu");
+    const iconOpen = document.getElementById("menu-icon-open");
+    const iconClose = document.getElementById("menu-icon-close");
+    let isMenuOpen = false;
+
+    if (menuToggle && mobileMenu && iconOpen && iconClose) {
+      const menuTl = gsap.timeline({ paused: true });
+
+      // FIX: Explicitly set display: "flex" here.
+      // This overrides the inline 'display: none' we added to HTML.
+      // We also set autoAlpha: 0 (invisible) and yPercent: -100 (pushed up).
+      gsap.set(mobileMenu, {
+        display: "flex",
+        yPercent: -100,
+        autoAlpha: 0,
+      });
+
+      menuTl
+        .to(mobileMenu, {
+          yPercent: 0,
+          autoAlpha: 1, // Becomes visible
+          duration: 0.6,
+          ease: "power3.inOut",
+        })
+        .from(
+          ".mobile-link",
+          {
+            y: 20,
+            opacity: 0,
+            duration: 0.4,
+            stagger: 0.1,
+            ease: "power2.out",
+          },
+          "-=0.3"
+        );
+
+      const toggleMenu = () => {
+        isMenuOpen = !isMenuOpen;
+        if (isMenuOpen) {
+          menuTl.play();
+          iconOpen.classList.add("hidden");
+          iconClose.classList.remove("hidden");
+          // Lock body scroll
+          document.body.style.overflow = "hidden";
+        } else {
+          menuTl.reverse();
+          iconOpen.classList.remove("hidden");
+          iconClose.classList.add("hidden");
+          // Unlock body scroll
+          document.body.style.overflow = "";
+        }
+      };
+
+      menuToggle.addEventListener("click", toggleMenu);
+
+      // Close when clicking any link
+      const mobileLinks = document.querySelectorAll(".mobile-link");
+      mobileLinks.forEach((link) => {
+        link.addEventListener("click", () => {
+          if (isMenuOpen) toggleMenu();
+        });
+      });
+
+      // Close if window resized to Desktop
+      window.addEventListener("resize", () => {
+        if (window.innerWidth > 768 && isMenuOpen) {
+          toggleMenu();
+        }
+      });
+    }
+  });
+</script>
