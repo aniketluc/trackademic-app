@@ -11,51 +11,55 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 ---
 
 <BaseLayout title="Home">
-  <main
-    class="relative min-h-screen flex items-center pt-32 pb-20 overflow-hidden"
-  >
-    <div class="absolute inset-0 z-0">
-      <Image
-        src={HeroImage}
-        alt="Hero background"
-        class="w-full h-full object-cover"
-      />
-    </div>
-
-    <div
-      class="absolute inset-0 z-10 bg-slate-950/60 bg-linear-to-t from-slate-850/90 via-transparent to-slate-850/80 pointer-events-none"
+  <main>
+    <section
+      class="relative min-h-screen flex items-center pt-32 pb-20 overflow-hidden"
     >
-    </div>
+      <div class="absolute inset-0 z-0">
+        <Image
+          src={HeroImage}
+          alt="Hero background"
+          class="w-full h-full object-cover"
+          loading="eager"
+          fetchpriority="high"
+        />
+      </div>
 
-    <div class="relative z-20 w-full">
-      <Container>
-        <div class="flex flex-col items-center text-center">
-          <h1
-            class="text-4xl md:text-6xl lg:text-7xl font-serif text-white mb-6 tracking-tight drop-shadow-lg"
-          >
-            Where ideas bloom under starlight.
-          </h1>
+      <div
+        class="absolute inset-0 z-10 bg-slate-950/60 bg-linear-to-t from-slate-850/90 via-transparent to-slate-850/80 pointer-events-none"
+      >
+      </div>
 
-          <p
-            class="text-lg md:text-xl text-zinc-200 max-w-3xl mb-10 leading-relaxed drop-shadow-md"
-          >
-            We're building tools for thinkers, dreamers, and makers. In a world
-            of noise, we design digital space for deep focus and meaningful
-            creation.
-          </p>
+      <div class="relative z-20 w-full">
+        <Container>
+          <div class="flex flex-col items-center text-center">
+            <h1
+              class="text-4xl md:text-6xl lg:text-7xl font-serif text-white mb-6 tracking-tight drop-shadow-lg"
+            >
+              Where ideas bloom under starlight.
+            </h1>
 
-          <Button
-            href="#"
-            class="bg-white/10 text-white border-white/20 hover:bg-white/20 backdrop-blur-md shadow-lg px-8 py-3"
-          >
-            Get Started
-          </Button>
-        </div>
-      </Container>
-    </div>
+            <p
+              class="text-lg md:text-xl text-zinc-200 max-w-3xl mb-10 leading-relaxed drop-shadow-md"
+            >
+              We're building tools for thinkers, dreamers, and makers. In a world
+              of noise, we design digital space for deep focus and meaningful
+              creation.
+            </p>
+
+            <Button
+              href="#"
+              class="bg-white/10 text-white border-white/20 hover:bg-white/20 backdrop-blur-md shadow-lg px-8 py-3"
+            >
+              Get Started
+            </Button>
+          </div>
+        </Container>
+      </div>
+    </section>
+    <LogoCloud />
+    <Features />
+    <Showcase />
   </main>
-  <LogoCloud />
-  <Features />
-  <Showcase />
   <FooterCTA />
 </BaseLayout>
