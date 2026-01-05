@@ -1,10 +1,12 @@
-import { pgTable, text, timestamp, varchar } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
-import { postsTable } from "./posts";
+import { pgTable, text, timestamp, varchar } from "drizzle-orm/pg-core";
 import { generateId } from "../../utils/nanoid";
+import { postsTable } from "./posts";
 
 export const postFilesTable = pgTable("post_files", {
-  id: varchar("id", { length: 21 }).primaryKey().$defaultFn(() => generateId()),
+  id: varchar("id", { length: 21 })
+    .primaryKey()
+    .$defaultFn(() => generateId()),
 
   postId: varchar("post_id", { length: 21 })
     .notNull()

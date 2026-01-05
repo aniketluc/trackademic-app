@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
-import { createEvent, getAllEvents, deleteEvent } from "./events.service.js";
+import { AuthRequest } from "../../middleware/auth.middleware.js";
+import { createEvent, deleteEvent, getAllEvents } from "./events.service.js";
 
 export const create = async (req: Request, res: Response) => {
   try {
@@ -36,8 +37,8 @@ export const list = async (_req: Request, res: Response) => {
 
 export const remove = async (req: AuthRequest, res: Response) => {
   try {
-    const id = req.params.id;
-    const userId = req.user!.id;
+    const id = req.params.id as string;
+    const userId = req.user!.id as string;
     await deleteEvent(id, userId);
     res.json({ message: "Event deleted successfully" });
   } catch (err: any) {

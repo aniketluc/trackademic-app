@@ -1,3 +1,4 @@
+import { relations } from "drizzle-orm";
 import {
   boolean,
   pgTable,
@@ -5,17 +6,18 @@ import {
   timestamp,
   varchar,
 } from "drizzle-orm/pg-core";
-import { relations } from "drizzle-orm";
-import { usersTable } from "./users";
+import { generateId } from "../../utils/nanoid";
 import { postFilesTable } from "./post-files";
+import { postInsightsTable } from "./post-insights";
 import { postLikesTable } from "./post-likes";
 import { postSavesTable } from "./post-saves";
 import { postViewsTable } from "./post-views";
-import { postInsightsTable } from "./post-insights";
-import { generateId } from "../../utils/nanoid";
+import { usersTable } from "./users";
 
 export const postsTable = pgTable("posts", {
-  id: varchar("id", { length: 21 }).primaryKey().$defaultFn(() => generateId()),
+  id: varchar("id", { length: 21 })
+    .primaryKey()
+    .$defaultFn(() => generateId()),
 
   authorId: varchar("author_id", { length: 21 })
     .notNull()

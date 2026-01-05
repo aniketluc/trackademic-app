@@ -1,20 +1,20 @@
-import { Response, Request } from "express";
+import { Request, Response } from "express";
 import { AuthRequest } from "../../middleware/auth.middleware.js";
+import { getIO } from "../../utils/socket-emitter.js";
+import { getPostStats } from "../posts/posts.service.js";
 import {
   getLikedPosts,
   getSavedPosts,
   toggleLike,
   toggleSave,
 } from "./actions.service.js";
-import { getPostStats } from "../posts/posts.service.js";
-import { getIO } from "../../utils/socket-emitter.js";
 
 export const handleToggleLike = async (req: Request, res: Response) => {
   try {
-    const postId = req.params.postId;
-    const userId = (req as any).user.id;
+    const postId = req.params.postId as string;
+    const userId = (req as any).user.id as string;
     const result = await toggleLike(postId, userId);
-    
+
     // Fetch updated stats and emit
     const stats = await getPostStats(postId);
     getIO()?.emit("post:stats:updated", { postId, stats });
@@ -27,8 +27,8 @@ export const handleToggleLike = async (req: Request, res: Response) => {
 
 export const handleToggleSave = async (req: Request, res: Response) => {
   try {
-    const postId = req.params.postId;
-    const userId = (req as any).user.id;
+    const postId = req.params.postId as string;
+    const userId = (req as any).user.id as string;
     const result = await toggleSave(postId, userId);
 
     // Fetch updated stats and emit

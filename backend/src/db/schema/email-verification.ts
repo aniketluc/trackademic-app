@@ -1,11 +1,13 @@
 import { pgTable, timestamp, varchar } from "drizzle-orm/pg-core";
-import { usersTable } from "./users";
 import { generateId } from "../../utils/nanoid";
+import { usersTable } from "./users";
 
 export const emailVerificationTokensTable = pgTable(
   "email_verification_tokens",
   {
-    id: varchar("id", { length: 21 }).primaryKey().$defaultFn(() => generateId()),
+    id: varchar("id", { length: 21 })
+      .primaryKey()
+      .$defaultFn(() => generateId()),
 
     userId: varchar("user_id", { length: 21 })
       .references(() => usersTable.id, { onDelete: "cascade" })

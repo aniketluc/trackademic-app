@@ -8,8 +8,20 @@ import { useEffect } from "react";
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   {
     beforeLoad: ({ location }) => {
+      // Fix malformed double-slash URLs (e.g. //verify-email) which cause router mismatch
+      if (typeof window !== 'undefined' && window.location.pathname.includes('//')) {
+        const cleanPath = window.location.pathname.replace(/\/+/g, '/');
+        throw redirect({
+          to: cleanPath,
+          search: location.search,
+          replace: true
+        });
+      }
+
       const publicPaths = ["/login", "/register", "/verify-email", "/resend-verification"];
-      const isPublicPath = publicPaths.some(path => location.pathname.startsWith(path));
+      // Normalize path to handle potential double slashes (e.g. //verify-email)
+      const normalizedPath = location.pathname.replace(/^\/+/, '/');
+      const isPublicPath = publicPaths.some(path => normalizedPath.startsWith(path));
       
       const hasToken = typeof window !== 'undefined' ? !!localStorage.getItem("token") : false;
 
@@ -17,7 +29,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         throw redirect({
           to: "/login",
           search: {
-            redirect: location.pathname,
+            redirect: normalizedPath, // Use normalized path for redirect too
           },
         });
       }
@@ -29,18 +41,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 function RootComponent() {
   const navigate = useNavigate();
   
-  useEffect(() => {
-    const publicPaths = ["/login", "/register", "/verify-email", "/resend-verification"];
-    const isPublicPath = publicPaths.some(path => window.location.pathname.startsWith(path));
-    const hasToken = !!localStorage.getItem("token");
-
-    if (!isPublicPath && !hasToken) {
-      navigate({ 
-        to: "/login", 
-        search: { redirect: window.location.pathname } 
-      });
-    }
-  }, [navigate]);
+  // Removed redundant useEffect auth check. 
+  // Authentication protection is handled by the beforeLoad hook in the route definition.
+  // This prevents race conditions where the component mounts before the router has fully validated the path.
 
   return (
     <>

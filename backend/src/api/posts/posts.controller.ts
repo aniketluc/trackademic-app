@@ -2,14 +2,14 @@ import { eq } from "drizzle-orm";
 import type { Request, Response } from "express";
 import { db } from "../../db/index.js";
 import { usersTable } from "../../db/schema/users.js";
-import type { AuthRequest } from "../../middleware/auth.middleware.js";
 import { getIO } from "../../utils/socket-emitter.js";
 import {
   createPost,
   deletePost,
+  generateAndStorePostInsights,
   getPostById,
   getPosts,
-  generateAndStorePostInsights,
+  getPostStats,
   recordView,
   updatePost,
 } from "./posts.service.js";
@@ -58,11 +58,11 @@ export const handleViewPost = async (req: Request, res: Response) => {
     const ipAddress = req.ip;
 
     const recorded = await recordView(postId, userId, ipAddress);
-    
+
     if (recorded) {
-        // Fetch updated stats and emit
-        const stats = await getPostStats(postId);
-        getIO()?.emit("post:stats:updated", { postId, stats });
+      // Fetch updated stats and emit
+      const stats = await getPostStats(postId);
+      getIO()?.emit("post:stats:updated", { postId, stats });
     }
 
     res.status(200).json({ message: "View recorded" });
@@ -107,7 +107,7 @@ export const create = async (req: Request, res: Response) => {
 
   // Re-fetch to get author details and default stats for the feed
   const fullPost = await getPostById(post.id);
-  
+
   try {
     getIO()?.emit("post:created", fullPost);
   } catch (err) {
@@ -119,8 +119,8 @@ export const create = async (req: Request, res: Response) => {
 
 export const editPost = async (req: Request, res: Response) => {
   try {
-    const postId = req.params.postId;
-    const userId = (req as any).user.id;
+    const postId = req.params.postId as string;
+    const userId = (req as any).user.id as string;
 
     const files = (req.files as Express.MulterS3.File[]) || [];
 
@@ -141,55 +141,39 @@ export const editPost = async (req: Request, res: Response) => {
 };
 
 export const removePost = async (req: Request, res: Response) => {
-
   try {
+    const postId = req.params.postId as string;
 
-    const postId = req.params.postId;
-
-    const userId = (req as any).user.id;
-
-
+    const userId = (req as any).user.id as string;
 
     await deletePost(postId, userId);
 
-
-
     res.status(204).send();
-
   } catch (err: any) {
-
     res.status(403).json({ message: err.message });
-
   }
-
 };
 
+export const generateInsightsController = async (
+  req: Request,
+  res: Response
+) => {
+  try {
+    const { id: postId } = req.params;
 
-
-export const generateInsightsController = async (req: Request, res: Response) => {
-
-    try {
-
-        const { id: postId } = req.params;
-
-        if (!postId) {
-
-            return res.status(400).json({ message: "Post ID is required" });
-
-        }
-
-
-
-        const insights = await generateAndStorePostInsights(postId, true);
-
-        res.json(insights);
-
-    } catch (error: any) {
-
-        console.error("Error in generateInsightsController:", error);
-
-        res.status(500).json({ message: "Failed to generate AI insights", error: error.message });
-
+    if (!postId) {
+      return res.status(400).json({ message: "Post ID is required" });
     }
 
+    const insights = await generateAndStorePostInsights(postId, true);
+
+    res.json(insights);
+  } catch (error: any) {
+    console.error("Error in generateInsightsController:", error);
+
+    res.status(500).json({
+      message: "Failed to generate AI insights",
+      error: error.message,
+    });
+  }
 };

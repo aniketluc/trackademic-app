@@ -201,14 +201,6 @@ function LoginComponent() {
                 >
                   Credentials
                 </Label>
-                <ResendVerificationDialog 
-                  defaultEmail={getEmailValue()}
-                  trigger={
-                    <button type="button" className="text-xs text-zinc-400 hover:underline">
-                      Need Verification?
-                    </button>
-                  }
-                />
               </div>
               <Input
                 id="password"
@@ -241,27 +233,13 @@ function LoginComponent() {
               >
                 Create an account
               </Link>
-              <span>•</span>
-              <ResendVerificationDialog 
-                defaultEmail={getEmailValue()}
-                trigger={
-                  <button type="button" className="font-bold text-zinc-900 underline underline-offset-4 decoration-zinc-300 hover:decoration-zinc-900 transition-all">
-                    Resend Verification
-                  </button>
-                }
-              />
             </div>
             
             <p className="text-xs text-zinc-400">
               Trouble accessing your account?{" "}
-              <ResendVerificationDialog 
-                defaultEmail={getEmailValue()}
-                trigger={
-                  <button type="button" className="underline hover:text-zinc-700">
-                    Get help
-                  </button>
-                }
-              />
+              <Link to="/feedback" className="underline hover:text-zinc-700">
+                Contact Support
+              </Link>
             </p>
           </div>
         </div>

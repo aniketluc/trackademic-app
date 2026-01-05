@@ -104,13 +104,17 @@ export const me = async (req: AuthRequest, res: Response) => {
 };
 
 export const verifyEmail = async (req: Request, res: Response) => {
-  const token = req.query.token;
+  console.log("[API] Hit verifyEmail endpoint");
+  const tokenRaw = req.query.token;
+  console.log("[API] Received token raw:", tokenRaw);
 
-  if (!token || typeof token !== "string") {
+  if (!tokenRaw || typeof tokenRaw !== "string") {
     return res.status(400).json({ message: "Invalid token" });
   }
 
+  const token = tokenRaw.trim();
   const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+  console.log("[API] Token hash:", tokenHash);
 
   const record = await db.query.emailVerificationTokensTable.findFirst({
     where: and(
@@ -120,10 +124,13 @@ export const verifyEmail = async (req: Request, res: Response) => {
   });
 
   if (!record) {
+    console.log("[API] No valid record found for hash");
     return res.status(400).json({
       message: "Token expired or invalid",
     });
   }
+
+  console.log("[API] Record found, verifying user:", record.userId);
 
   await db.transaction(async (tx) => {
     await tx
@@ -136,6 +143,7 @@ export const verifyEmail = async (req: Request, res: Response) => {
       .where(eq(emailVerificationTokensTable.id, record.id));
   });
 
+  console.log("[API] Verification successful");
   res.json({ message: "Email verified successfully" });
 };
 

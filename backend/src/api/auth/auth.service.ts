@@ -120,10 +120,9 @@ export const resendVerificationEmail = async (email: string) => {
 
   if (user.isEmailVerified) return;
 
-  // delete old tokens
-  await db
-    .delete(emailVerificationTokensTable)
-    .where(eq(emailVerificationTokensTable.userId, user.id));
+  // We do NOT delete old tokens here anymore. 
+  // This allows the user to click on the link in a previous email if they requested multiple times.
+  // Expired tokens can be cleaned up by a periodic job.
 
   const { token, tokenHash } = generateEmailVerificationToken();
 

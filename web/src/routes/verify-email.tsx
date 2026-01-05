@@ -28,9 +28,16 @@ function VerifyEmailComponent() {
   const { isPending, isError, error, isSuccess } = useQuery({
     queryKey: ["verify-email", token],
     queryFn: async () => {
+      console.log("[VerifyEmail] Starting verification for token:", token);
       if (!token) throw new Error("Verification token is missing");
-      const response = await api.get(`/auth/verify-email?token=${token}`);
-      return response.data;
+      try {
+        const response = await api.get(`/auth/verify-email?token=${encodeURIComponent(token)}`);
+        console.log("[VerifyEmail] API Success:", response.data);
+        return response.data;
+      } catch (err) {
+        console.error("[VerifyEmail] API Failed:", err);
+        throw err;
+      }
     },
     enabled: !!token,
     retry: false,

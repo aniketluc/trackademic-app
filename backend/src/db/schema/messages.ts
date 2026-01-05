@@ -1,10 +1,18 @@
-import { pgTable, text, timestamp, boolean, varchar } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
-import { usersTable } from "./users";
+import {
+  boolean,
+  pgTable,
+  text,
+  timestamp,
+  varchar,
+} from "drizzle-orm/pg-core";
 import { generateId } from "../../utils/nanoid";
+import { usersTable } from "./users";
 
 export const conversationsTable = pgTable("conversations", {
-  id: varchar("id", { length: 21 }).primaryKey().$defaultFn(() => generateId()),
+  id: varchar("id", { length: 21 })
+    .primaryKey()
+    .$defaultFn(() => generateId()),
   user1Id: varchar("user1_id", { length: 21 })
     .notNull()
     .references(() => usersTable.id, { onDelete: "cascade" }),
@@ -15,22 +23,27 @@ export const conversationsTable = pgTable("conversations", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-export const conversationsRelations = relations(conversationsTable, ({ one, many }) => ({
-  user1: one(usersTable, {
-    fields: [conversationsTable.user1Id],
-    references: [usersTable.id],
-    relationName: "user1",
-  }),
-  user2: one(usersTable, {
-    fields: [conversationsTable.user2Id],
-    references: [usersTable.id],
-    relationName: "user2",
-  }),
-  messages: many(messagesTable),
-}));
+export const conversationsRelations = relations(
+  conversationsTable,
+  ({ one, many }) => ({
+    user1: one(usersTable, {
+      fields: [conversationsTable.user1Id],
+      references: [usersTable.id],
+      relationName: "user1",
+    }),
+    user2: one(usersTable, {
+      fields: [conversationsTable.user2Id],
+      references: [usersTable.id],
+      relationName: "user2",
+    }),
+    messages: many(messagesTable),
+  })
+);
 
 export const messagesTable = pgTable("messages", {
-  id: varchar("id", { length: 21 }).primaryKey().$defaultFn(() => generateId()),
+  id: varchar("id", { length: 21 })
+    .primaryKey()
+    .$defaultFn(() => generateId()),
   conversationId: varchar("conversation_id", { length: 21 })
     .notNull()
     .references(() => conversationsTable.id, { onDelete: "cascade" }),

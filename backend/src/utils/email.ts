@@ -12,7 +12,7 @@ const transporter = nodemailer.createTransport({
 });
 
 export const sendVerificationEmail = async (email: string, token: string) => {
-  const frontendUrl = process.env.FRONTEND_URL;
+  const frontendUrl = process.env.FRONTEND_URL?.replace(/\/$/, "");
   const smtpHost = process.env.SMTP_HOST;
   const smtpUser = process.env.SMTP_USER;
 
@@ -42,6 +42,7 @@ export const sendVerificationEmail = async (email: string, token: string) => {
   }
 
   const verifyUrl = `${frontendUrl}/verify-email?token=${token}`;
+  console.log(`[EMAIL] Generated Verification URL: ${verifyUrl}`);
 
   try {
     console.log(`[EMAIL] Attempting to send verification email to ${email}...`);

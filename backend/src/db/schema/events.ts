@@ -1,16 +1,18 @@
+import { relations } from "drizzle-orm";
 import {
+  boolean,
   pgTable,
   text,
   timestamp,
   varchar,
-  boolean,
 } from "drizzle-orm/pg-core";
-import { relations } from "drizzle-orm";
-import { usersTable } from "./users";
 import { generateId } from "../../utils/nanoid";
+import { usersTable } from "./users";
 
 export const eventsTable = pgTable("events", {
-  id: varchar("id", { length: 21 }).primaryKey().$defaultFn(() => generateId()),
+  id: varchar("id", { length: 21 })
+    .primaryKey()
+    .$defaultFn(() => generateId()),
 
   organizerId: varchar("organizer_id", { length: 21 })
     .notNull()
@@ -20,7 +22,7 @@ export const eventsTable = pgTable("events", {
   description: text("description").notNull(),
   location: varchar("location", { length: 255 }).notNull(),
   eventDate: timestamp("event_date").notNull(),
-  
+
   image: text("image"),
   isDeleted: boolean("is_deleted").default(false).notNull(),
 
