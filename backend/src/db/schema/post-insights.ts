@@ -7,8 +7,8 @@ import {
   timestamp,
   varchar,
 } from "drizzle-orm/pg-core";
-import { generateId } from "../../utils/nanoid";
-import { postsTable } from "./posts";
+import { generateId } from "../../utils/nanoid.js";
+import { postsTable } from "./posts.js";
 
 export const postInsightsTable = pgTable("post_insights", {
   id: varchar("id", { length: 21 })

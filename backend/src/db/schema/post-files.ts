@@ -1,7 +1,7 @@
 import { relations } from "drizzle-orm";
 import { pgTable, text, timestamp, varchar } from "drizzle-orm/pg-core";
-import { generateId } from "../../utils/nanoid";
-import { postsTable } from "./posts";
+import { generateId } from "../../utils/nanoid.js";
+import { postsTable } from "./posts.js";
 
 export const postFilesTable = pgTable("post_files", {
   id: varchar("id", { length: 21 })

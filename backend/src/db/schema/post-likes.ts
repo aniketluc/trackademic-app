@@ -1,9 +1,9 @@
 // src/db/schema/post-likes.ts
 import { relations } from "drizzle-orm";
 import { pgTable, timestamp, varchar } from "drizzle-orm/pg-core";
-import { generateId } from "../../utils/nanoid";
-import { postsTable } from "./posts";
-import { usersTable } from "./users";
+import { generateId } from "../../utils/nanoid.js";
+import { postsTable } from "./posts.js";
+import { usersTable } from "./users.js";
 
 export const postLikesTable = pgTable("post_likes", {
   id: varchar("id", { length: 21 })

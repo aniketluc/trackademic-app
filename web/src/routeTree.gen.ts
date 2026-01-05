@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as ResendVerificationRouteImport } from './routes/resend-verification'
+import { Route as FeedbackRouteImport } from './routes/feedback'
 import { Route as DeletedRouteImport } from './routes/deleted'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AppRouteImport } from './routes/_app'
@@ -33,6 +34,11 @@ const VerifyEmailRoute = VerifyEmailRouteImport.update({
 const ResendVerificationRoute = ResendVerificationRouteImport.update({
   id: '/resend-verification',
   path: '/resend-verification',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FeedbackRoute = FeedbackRouteImport.update({
+  id: '/feedback',
+  path: '/feedback',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DeletedRoute = DeletedRouteImport.update({
@@ -103,6 +109,7 @@ const AppPostPostIdRoute = AppPostPostIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/deleted': typeof DeletedRoute
+  '/feedback': typeof FeedbackRoute
   '/resend-verification': typeof ResendVerificationRoute
   '/verify-email': typeof VerifyEmailRoute
   '/login': typeof authLoginRoute
@@ -119,6 +126,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/deleted': typeof DeletedRoute
+  '/feedback': typeof FeedbackRoute
   '/resend-verification': typeof ResendVerificationRoute
   '/verify-email': typeof VerifyEmailRoute
   '/login': typeof authLoginRoute
@@ -137,6 +145,7 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/about': typeof AboutRoute
   '/deleted': typeof DeletedRoute
+  '/feedback': typeof FeedbackRoute
   '/resend-verification': typeof ResendVerificationRoute
   '/verify-email': typeof VerifyEmailRoute
   '/(auth)/login': typeof authLoginRoute
@@ -155,6 +164,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/about'
     | '/deleted'
+    | '/feedback'
     | '/resend-verification'
     | '/verify-email'
     | '/login'
@@ -171,6 +181,7 @@ export interface FileRouteTypes {
   to:
     | '/about'
     | '/deleted'
+    | '/feedback'
     | '/resend-verification'
     | '/verify-email'
     | '/login'
@@ -188,6 +199,7 @@ export interface FileRouteTypes {
     | '/_app'
     | '/about'
     | '/deleted'
+    | '/feedback'
     | '/resend-verification'
     | '/verify-email'
     | '/(auth)/login'
@@ -206,6 +218,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   AboutRoute: typeof AboutRoute
   DeletedRoute: typeof DeletedRoute
+  FeedbackRoute: typeof FeedbackRoute
   ResendVerificationRoute: typeof ResendVerificationRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   authLoginRoute: typeof authLoginRoute
@@ -226,6 +239,13 @@ declare module '@tanstack/react-router' {
       path: '/resend-verification'
       fullPath: '/resend-verification'
       preLoaderRoute: typeof ResendVerificationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/feedback': {
+      id: '/feedback'
+      path: '/feedback'
+      fullPath: '/feedback'
+      preLoaderRoute: typeof FeedbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/deleted': {
@@ -350,6 +370,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   AboutRoute: AboutRoute,
   DeletedRoute: DeletedRoute,
+  FeedbackRoute: FeedbackRoute,
   ResendVerificationRoute: ResendVerificationRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   authLoginRoute: authLoginRoute,

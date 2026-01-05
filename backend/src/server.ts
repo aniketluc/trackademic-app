@@ -10,22 +10,26 @@ import { initializeSocketIO } from "./api/messages/socket.js";
 config();
 
 process.on("uncaughtException", (err) => {
-  console.error("UNCAUGHT EXCEPTION! 💥 Shutting down...");
+  console.error("UNCAUGHT EXCEPTION! Shutting down...");
   console.error(err.name, err.message, err.stack);
   process.exit(1);
 });
 
 process.on("unhandledRejection", (err: any) => {
-  console.error("UNHANDLED REJECTION! 💥 Shutting down...");
+  console.error("UNHANDLED REJECTION! Shutting down...");
   console.error(err?.name, err?.message, err?.stack);
   process.exit(1);
 });
 
-const allowedOrigins = ["http://localhost:5173", "http://localhost:5174", "http://localhost:5175"];
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:3000",
+  "http://localhost:80",
+  "http://localhost",
+];
 
 const app = express();
 
-// Set security HTTP headers
 app.use(helmet());
 
 const server = createServer(app);
@@ -36,14 +40,14 @@ const io = new Server(server, {
   },
 });
 
-const PORT = process.env.PORT || 5000;
-
 app.use(
   cors({
     origin: allowedOrigins,
     credentials: true, // allow cookies
   })
 );
+
+const PORT = process.env.PORT || 5000;
 
 app.use(express.json());
 

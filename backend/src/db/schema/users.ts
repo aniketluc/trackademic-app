@@ -6,11 +6,11 @@ import {
   timestamp,
   varchar,
 } from "drizzle-orm/pg-core";
-import { generateId } from "../../utils/nanoid";
-import { followsTable } from "./follows";
-import { conversationsTable, messagesTable } from "./messages";
-import { postsTable } from "./posts";
-import { userLinksTable } from "./user-links";
+import { generateId } from "../../utils/nanoid.js";
+import { followsTable } from "./follows.js";
+import { conversationsTable, messagesTable } from "./messages.js";
+import { postsTable } from "./posts.js";
+import { userLinksTable } from "./user-links.js";
 
 export const usersTable = pgTable("users", {
   id: varchar("id", { length: 21 })

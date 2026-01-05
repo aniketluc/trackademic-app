@@ -14,7 +14,7 @@ export default function ColorModeSelect(props: SelectProps) {
         setMode(event.target.value as 'system' | 'light' | 'dark')
       }
       SelectDisplayProps={{
-        // @ts-ignore
+        // @ts-expect-error - 'data-screenshot' is a custom attribute not typed in SelectDisplayProps
         'data-screenshot': 'toggle-mode',
       }}
       {...props}

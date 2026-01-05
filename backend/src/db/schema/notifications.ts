@@ -7,8 +7,8 @@ import {
   timestamp,
   varchar,
 } from "drizzle-orm/pg-core";
-import { generateId } from "../../utils/nanoid";
-import { usersTable } from "./users";
+import { generateId } from "../../utils/nanoid.js";
+import { usersTable } from "./users.js";
 
 export const notificationTypeEnum = pgEnum("notification_type", [
   "connection_request",

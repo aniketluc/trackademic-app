@@ -18,7 +18,7 @@ interface ButtonFieldProps extends DatePickerFieldProps {
 
 function ButtonField(props: ButtonFieldProps) {
   const {
-    forwardedProps: { inputRef, ...otherForwardedProps },
+    forwardedProps: { ...otherForwardedProps },
   } = useSplitFieldProps(props, 'date');
   const pickerContext = usePickerContext();
   const handleRef = useForkRef(pickerContext.triggerRef, pickerContext.rootRef);

@@ -1,9 +1,8 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
-import { Outlet, createRootRouteWithContext, redirect, useNavigate } from "@tanstack/react-router";
+import { Outlet, createRootRouteWithContext, redirect } from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 import { isAuthenticated } from "@/lib/api";
-import { useEffect } from "react";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   {
@@ -18,7 +17,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         });
       }
 
-      const publicPaths = ["/login", "/register", "/verify-email", "/resend-verification"];
+      const publicPaths = ["/login", "/register", "/verify-email", "/resend-verification", "/feedback"];
       // Normalize path to handle potential double slashes (e.g. //verify-email)
       const normalizedPath = location.pathname.replace(/^\/+/, '/');
       const isPublicPath = publicPaths.some(path => normalizedPath.startsWith(path));
@@ -39,7 +38,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 );
 
 function RootComponent() {
-  const navigate = useNavigate();
   
   // Removed redundant useEffect auth check. 
   // Authentication protection is handled by the beforeLoad hook in the route definition.

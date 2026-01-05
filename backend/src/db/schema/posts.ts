@@ -6,13 +6,13 @@ import {
   timestamp,
   varchar,
 } from "drizzle-orm/pg-core";
-import { generateId } from "../../utils/nanoid";
-import { postFilesTable } from "./post-files";
-import { postInsightsTable } from "./post-insights";
-import { postLikesTable } from "./post-likes";
-import { postSavesTable } from "./post-saves";
-import { postViewsTable } from "./post-views";
-import { usersTable } from "./users";
+import { generateId } from "../../utils/nanoid.js";
+import { postFilesTable } from "./post-files.js";
+import { postInsightsTable } from "./post-insights.js";
+import { postLikesTable } from "./post-likes.js";
+import { postSavesTable } from "./post-saves.js";
+import { postViewsTable } from "./post-views.js";
+import { usersTable } from "./users.js";
 
 export const postsTable = pgTable("posts", {
   id: varchar("id", { length: 21 })

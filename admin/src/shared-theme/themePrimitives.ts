@@ -394,7 +394,7 @@ export const shape = {
   borderRadius: 8,
 };
 
-// @ts-ignore
+// @ts-expect-error - overriding default shadows with custom CSS variable
 const defaultShadows: Shadows = [
   'none',
   'var(--template-palette-baseShadow)',
