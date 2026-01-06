@@ -20,7 +20,7 @@ const getModel = () => {
       "AI features are disabled. Please set GEMINI_API_KEY in your .env file."
     );
   }
-  return genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+  return genAI.getGenerativeModel({ model: "gemini-2.0-flash-exp" });
 };
 
 export const generatePostInsights = async (
@@ -33,7 +33,10 @@ export const generatePostInsights = async (
 
     ${
       fileContent
-        ? `Full Document Content (first 30k chars):\n${fileContent.substring(0, 30000)}`
+        ? `Full Document Content (first 30k chars):\n${fileContent.substring(
+            0,
+            30000
+          )}`
         : ""
     }
   `;
@@ -74,11 +77,11 @@ export const generatePostInsights = async (
       throw new Error("Invalid JSON response from AI model.");
     }
 
-    return { 
-      summary: parsed.summary || "No summary available.", 
+    return {
+      summary: parsed.summary || "No summary available.",
       insights: parsed.insights || [],
       identifiers: parsed.identifiers || { doi: null, issn: null, isbn: null },
-      trustScore: parsed.trustScore || 0
+      trustScore: parsed.trustScore || 0,
     };
   } catch (error) {
     console.error("Error generating AI insights:", error);
@@ -138,10 +141,12 @@ export const generatePlatformInsights = async (stats: {
   } catch (error) {
     console.error("AI Platform Insight Error:", error);
     return {
-      summary: "System intelligence is currently analyzing platform patterns. Data gathering in progress.",
+      summary:
+        "System intelligence is currently analyzing platform patterns. Data gathering in progress.",
       sentiment: "Analyzing",
-      recommendation: "Monitor pending verification queue to maintain publication velocity.",
-      topCategory: stats.postTypes[0]?.type || "Research"
+      recommendation:
+        "Monitor pending verification queue to maintain publication velocity.",
+      topCategory: stats.postTypes[0]?.type || "Research",
     };
   }
 };

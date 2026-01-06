@@ -6,6 +6,7 @@ import { eventsTable } from "../../db/schema/events.js";
 import { notificationsTable } from "../../db/schema/notifications.js";
 import { signUrl } from "../../utils/s3.js";
 import { generatePlatformInsights } from "../../utils/ai.service.js";
+import { invalidatePostsCache } from "../posts/posts.service.js";
 
 export const getDashboardStats = async () => {
   const [userCount] = await db.select({ value: count() }).from(usersTable);
@@ -156,6 +157,20 @@ export const getPostForReview = async (postId: string) => {
 
   if (!post) throw new Error("Post not found");
 
+  // Sign URLs
+  if (post.author && post.author.image) {
+    post.author.image = await signUrl(post.author.image);
+  }
+
+  if (post.files) {
+    post.files = await Promise.all(
+      post.files.map(async (file) => ({
+        ...file,
+        fileUrl: (await signUrl(file.fileUrl)) || file.fileUrl,
+      }))
+    );
+  }
+
   return post;
 };
 
@@ -173,6 +188,9 @@ export const verifyPost = async (postId: string) => {
     .returning();
 
   if (!post) throw new Error("Verification failed");
+
+  // Invalidate cache
+  await invalidatePostsCache(postId);
 
   // Create notification for author
   await db.insert(notificationsTable).values({
@@ -201,6 +219,9 @@ export const rejectPost = async (postId: string, reason?: string) => {
     .returning();
 
   if (!post) throw new Error("Rejection failed");
+
+  // Invalidate cache
+  await invalidatePostsCache(postId);
 
   // Create notification for author
   await db.insert(notificationsTable).values({
@@ -299,7 +320,22 @@ export const getAllPosts = async (page?: number, limit?: number) => {
 
   const posts = await db.query.postsTable.findMany(queryOptions);
 
-  return { data: posts, total };
+  // Sign URLs for each post's files
+  const signedPosts = await Promise.all(
+    (posts as any[]).map(async (post) => {
+      if (post.files) {
+        post.files = await Promise.all(
+          post.files.map(async (file: any) => ({
+            ...file,
+            fileUrl: (await signUrl(file.fileUrl)) || file.fileUrl,
+          }))
+        );
+      }
+      return post;
+    })
+  );
+
+  return { data: signedPosts, total };
 };
 
 /* User-specific posts */
@@ -321,7 +357,8 @@ export const getUserPosts = async (userId: string, page?: number, limit?: number
           username: true,
           name: true,
         }
-      }
+      },
+      files: true,
     },
     orderBy: (posts: any, { desc }: any) => [desc(posts.createdAt)]
   };
@@ -333,7 +370,22 @@ export const getUserPosts = async (userId: string, page?: number, limit?: number
 
   const posts = await db.query.postsTable.findMany(queryOptions);
 
-  return { data: posts, total };
+  // Sign URLs
+  const signedPosts = await Promise.all(
+    (posts as any[]).map(async (post) => {
+      if (post.files) {
+        post.files = await Promise.all(
+          post.files.map(async (file: any) => ({
+            ...file,
+            fileUrl: (await signUrl(file.fileUrl)) || file.fileUrl,
+          }))
+        );
+      }
+      return post;
+    })
+  );
+
+  return { data: signedPosts, total };
 };
 
 /* Delete post */

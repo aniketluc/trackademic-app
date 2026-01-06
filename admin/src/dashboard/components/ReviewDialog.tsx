@@ -27,7 +27,7 @@ import {
   Typography,
 } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as React from "react";
 import api from "../../lib/api";
 
@@ -67,11 +67,12 @@ export default function ReviewDialog({
   onReject,
 }: ReviewDialogProps) {
   const theme = useTheme();
+  const queryClient = useQueryClient();
   const [isRefreshing, setIsRefreshing] = React.useState(false);
   const [rejectDialogOpen, setRejectDialogOpen] = React.useState(false);
   const [rejectReason, setRejectReason] = React.useState("");
 
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ["admin", "posts", postId, "analyze"],
     queryFn: async () => {
       if (!postId) return null;
@@ -88,7 +89,7 @@ export default function ReviewDialog({
 
   const handleRefresh = () => {
     setIsRefreshing(true);
-    refetch();
+    queryClient.invalidateQueries({ queryKey: ["admin", "posts", postId, "analyze"] });
   };
 
   const handleRejectConfirm = () => {

@@ -94,15 +94,12 @@ export const create = async (req: Request, res: Response) => {
     return res.status(400).json({ message: "Missing required fields" });
   }
 
-  const files = (req.files as Express.MulterS3.File[]) || [];
+  const files = (req.files as Express.Multer.File[]) || [];
 
   const post = await createPost(
     user.id,
     { title, description, type, visibility },
-    files.map((file) => ({
-      location: file.location,
-      mimetype: file.mimetype,
-    }))
+    files
   );
 
   // Re-fetch to get author details and default stats for the feed
@@ -122,16 +119,13 @@ export const editPost = async (req: Request, res: Response) => {
     const postId = req.params.postId as string;
     const userId = (req as any).user.id as string;
 
-    const files = (req.files as Express.MulterS3.File[]) || [];
+    const files = (req.files as Express.Multer.File[]) || [];
 
     const post = await updatePost(
       postId,
       userId,
       req.body,
-      files.map((file) => ({
-        location: file.location,
-        mimetype: file.mimetype,
-      }))
+      files
     );
 
     res.json(post);

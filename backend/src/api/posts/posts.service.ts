@@ -25,7 +25,7 @@ const getFileType = (mimetype: string): PostFileType => {
   return "docx";
 };
 
-const invalidatePostsCache = async (specificPostId?: string) => {
+export const invalidatePostsCache = async (specificPostId?: string) => {
     const redis = getRedisClient();
     if (!redis.isOpen) return;
 
@@ -594,6 +594,8 @@ export const generateAndStorePostInsights = async (postId: string, force = false
             })
             .where(eq(postInsightsTable.id, insightRecord.id))
             .returning();
+        
+        await invalidatePostsCache(postId);
         
         return updatedInsight;
 

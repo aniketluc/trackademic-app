@@ -6,6 +6,7 @@ import { createServer } from "http";
 import { Server } from "socket.io";
 import apiRoutes from "./api/index.js";
 import { initializeSocketIO } from "./api/messages/socket.js";
+import { connectRedis } from "./utils/redis.js";
 
 config();
 
@@ -61,6 +62,11 @@ app.use("/api", apiRoutes);
 
 // Initialize Socket.IO
 initializeSocketIO(io);
+
+// Initialize Redis
+connectRedis().catch(err => {
+    console.error("Failed to connect to Redis", err);
+});
 
 server.listen(PORT, () => {
   console.log(`Server running on PORT:${PORT}`);

@@ -2,6 +2,7 @@ import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import mammoth from "mammoth";
 import { Readable } from "stream";
 import { signUrl } from "./s3.js";
+import zlib from "zlib";
 
 // Helper function to validate AWS environment variables
 const validateAwsConfig = () => {
@@ -82,6 +83,16 @@ export const extractTextFromFile = async (
     }
 
     const buffer = await streamToBuffer(Body);
+    
+    // Check if gzipped (magic numbers: 1f 8b)
+    let decompressedBuffer = buffer;
+    if (buffer.length > 2 && buffer[0] === 0x1f && buffer[1] === 0x8b) {
+        try {
+            decompressedBuffer = zlib.gunzipSync(buffer);
+        } catch (err) {
+            console.warn("Failed to decompress file, treating as raw.", err);
+        }
+    }
 
     if (fileType === "pdf") {
       try {
@@ -93,14 +104,14 @@ export const extractTextFromFile = async (
         // Handle different versions of pdf-parse
         if (pdfModule.PDFParse) {
           // New API (Mehmet Kozan's version - ^2.0.0)
-          const pdf = new pdfModule.PDFParse({ data: buffer });
+          const pdf = new pdfModule.PDFParse({ data: decompressedBuffer });
           const result = await pdf.getText();
           extractedText = result.text;
           await pdf.destroy();
         } else {
           // Old API (original pdf-parse - ^1.0.0)
           const pdfParse = pdfModule.default || pdfModule;
-          const data = await pdfParse(buffer);
+          const data = await pdfParse(decompressedBuffer);
           extractedText = data.text;
         }
         
@@ -112,7 +123,7 @@ export const extractTextFromFile = async (
     }
 
     if (fileType === "docx") {
-      const { value } = await mammoth.extractRawText({ buffer });
+      const { value } = await mammoth.extractRawText({ buffer: decompressedBuffer });
       return value;
     }
 
