@@ -100,6 +100,7 @@ export function EditProfileDialog({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["profile"] });
       queryClient.invalidateQueries({ queryKey: ["me"] });
+      window.dispatchEvent(new Event("user-updated"));
       handleOpenChange(false);
     },
   });

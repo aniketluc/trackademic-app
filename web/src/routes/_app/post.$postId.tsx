@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
 import { UserAvatar } from "@/components/user-avatar";
-import type { Post } from "@/hooks/use-user";
+import { useUser, type Post } from "@/hooks/use-user";
 import { api } from "@/lib/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -27,6 +27,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { useToast } from "@/components/ui/use-toast";
 
 export const Route = createFileRoute("/_app/post/$postId")({
   component: PostDetailComponent,
@@ -35,6 +36,8 @@ export const Route = createFileRoute("/_app/post/$postId")({
 function PostDetailComponent() {
   const { postId } = Route.useParams();
   const queryClient = useQueryClient();
+  const { data: currentUser } = useUser();
+  const { toast } = useToast();
   const hasRecorded = useRef(false);
 
   // Record view on mount
@@ -63,22 +66,44 @@ function PostDetailComponent() {
     }
   }, [post]);
 
-  const { mutate: toggleLike } = useMutation({
+  const { mutate: toggleLike, isPending: isLiking } = useMutation({
     mutationFn: async () => {
+      if (!currentUser) throw new Error("Unauthorized");
       return await api.post(`/actions/like/${postId}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["post", postId] });
+      queryClient.invalidateQueries({ queryKey: ["posts"] });
     },
+    onError: (err: any) => {
+        if (err.message === "Unauthorized") {
+            toast({
+                title: "Authentication required",
+                description: "Please log in to like this post.",
+                variant: "destructive"
+            });
+        }
+    }
   });
 
-  const { mutate: toggleSave } = useMutation({
+  const { mutate: toggleSave, isPending: isSaving } = useMutation({
     mutationFn: async () => {
+        if (!currentUser) throw new Error("Unauthorized");
       return await api.post(`/actions/save/${postId}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["post", postId] });
+      queryClient.invalidateQueries({ queryKey: ["posts"] });
     },
+    onError: (err: any) => {
+        if (err.message === "Unauthorized") {
+            toast({
+                title: "Authentication required",
+                description: "Please log in to save this post.",
+                variant: "destructive"
+            });
+        }
+    }
   });
 
   const { mutate: generateInsights, isPending: isGeneratingInsights } =
@@ -260,6 +285,7 @@ function PostDetailComponent() {
                     post.isLiked ? "text-red-600 border-red-200 bg-red-50" : ""
                   }`}
                   onClick={() => toggleLike()}
+                  disabled={isLiking}
                 >
                   <Heart
                     size={16}
@@ -278,6 +304,7 @@ function PostDetailComponent() {
                       : ""
                   }`}
                   onClick={() => toggleSave()}
+                  disabled={isSaving}
                 >
                   <Bookmark
                     size={16}
@@ -354,7 +381,7 @@ function PostDetailComponent() {
                       </ul>
                     </div>
                   </div>
-                ) : insightsStatus === "pending" || isGeneratingInsights ? (
+                ) : insightsStatus === "pending" ? (
                   <div className="space-y-3">
                     <p className="text-xs text-zinc-500 italic">
                       Generating AI summary and insights. This may take a
@@ -364,27 +391,13 @@ function PostDetailComponent() {
                     <div className="h-4 bg-zinc-200/50 rounded-sm animate-pulse w-[92%]" />
                     <div className="h-4 bg-zinc-200/50 rounded-sm animate-pulse w-[85%]" />
                   </div>
-                ) : insightsStatus === "failed" ? (
-                  <div className="text-center py-4">
-                    <p className="text-xs text-red-500 mb-2">
-                      Failed to generate AI summary.
-                    </p>
-                    <Button
-                      size="sm"
-                      onClick={() => generateInsights()}
-                      disabled={isGeneratingInsights}
-                    >
-                      {isGeneratingInsights ? (
-                        <InlineLoader className="scale-75 mr-2" />
-                      ) : null}
-                      Try Again
-                    </Button>
-                  </div>
                 ) : (
                   <div className="text-center py-4">
                     <p className="text-xs text-zinc-500 mb-2">
-                      Generate an AI-powered summary and key insights from the
-                      abstract and attached documents.
+                      {insightsStatus === "failed" 
+                        ? "Failed to generate AI summary. You can try again below."
+                        : "Generate an AI-powered summary and key insights from the abstract and attached documents."
+                      }
                     </p>
                     <Button
                       size="sm"
@@ -396,7 +409,7 @@ function PostDetailComponent() {
                       ) : (
                         <Sparkles className="size-3 mr-2" />
                       )}
-                      Generate Insights
+                      {insightsStatus === "failed" ? "Try Again" : "Generate Insights"}
                     </Button>
                   </div>
                 )}

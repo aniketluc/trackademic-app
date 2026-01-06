@@ -192,7 +192,7 @@ export const sendMessage = async (
 };
 
 export const markMessagesAsRead = async (conversationId: string, userId: string) => {
-  await db
+  const result = await db
     .update(messagesTable)
     .set({ isRead: true })
     .where(
@@ -201,7 +201,10 @@ export const markMessagesAsRead = async (conversationId: string, userId: string)
         eq(messagesTable.receiverId, userId),
         eq(messagesTable.isRead, false)
       )
-    );
+    )
+    .returning({ id: messagesTable.id });
+  
+  return result.length;
 };
 
 export const getUnreadMessageCount = async (userId: string) => {

@@ -4,7 +4,7 @@ import { postsTable } from "../../db/schema/posts.js";
 import { usersTable } from "../../db/schema/users.js";
 import { eventsTable } from "../../db/schema/events.js";
 import { notificationsTable } from "../../db/schema/notifications.js";
-import { signUrl } from "../../utils/s3.js";
+import { signUrl, deleteFileFromS3 } from "../../utils/s3.js";
 import { generatePlatformInsights } from "../../utils/ai.service.js";
 import { invalidatePostsCache } from "../posts/posts.service.js";
 
@@ -426,6 +426,20 @@ export const toggleUserActiveStatus = async (userId: string, isActive: boolean) 
 
 /* Update User Avatar */
 export const updateUserAvatar = async (userId: string, imageUrl: string) => {
+  // 1. Get current user image to delete it from S3
+  const userRecord = await db.query.usersTable.findFirst({
+    where: eq(usersTable.id, userId),
+    columns: { image: true }
+  });
+
+  if (userRecord && userRecord.image) {
+      try {
+          await deleteFileFromS3(userRecord.image);
+      } catch (err) {
+          console.warn("Failed to delete old avatar from S3:", err);
+      }
+  }
+
   const [user] = await db
     .update(usersTable)
     .set({ image: imageUrl, updatedAt: new Date() })

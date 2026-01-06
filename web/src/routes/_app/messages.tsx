@@ -51,11 +51,17 @@ interface Message {
 }
 
 export const Route = createFileRoute("/_app/messages")({
+  validateSearch: (search: Record<string, unknown>): { userId?: string } => {
+    return {
+      userId: search.userId as string | undefined,
+    };
+  },
   component: MessagesPage,
 });
 
 export default function MessagesPage() {
   const { data: currentUser } = useUser();
+  const { userId: targetUserId } = Route.useSearch();
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [showMobileChat, setShowMobileChat] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -95,26 +101,56 @@ export default function MessagesPage() {
     c.user.username.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  const [placeholderConversation, setPlaceholderConversation] = useState<Conversation | null>(null);
+
+  const { data: targetUser } = useQuery<User>({
+    queryKey: ["profile", targetUserId],
+    queryFn: async () => {
+      const res = await api.get(`/profile/${targetUserId}`); // Assuming we can fetch by ID or username
+      return res.data;
+    },
+    enabled: !!targetUserId && (!conversations || !conversations.find(c => c.user.id === targetUserId)),
+  });
+
   const { data: messages, isLoading: messagesLoading } = useQuery<Message[]>({
     queryKey: ["messages", selectedConversationId],
     queryFn: async () => {
-      if (!selectedConversationId) return [];
+      if (!selectedConversationId || selectedConversationId === "new") return [];
       const res = await api.get(`/messages/${selectedConversationId}`);
       return res.data;
     },
-    enabled: !!selectedConversationId,
+    enabled: !!selectedConversationId && selectedConversationId !== "new",
   });
 
-  const selectedConversation = conversations?.find((c) => c.id === selectedConversationId);
+  const selectedConversation = selectedConversationId === "new" 
+    ? placeholderConversation 
+    : conversations?.find((c) => c.id === selectedConversationId);
 
   useEffect(() => {
-    if (conversations && conversations.length > 0 && !selectedConversationId) {
-      // Only auto-select on desktop
-      if (window.innerWidth >= 768) {
-        setSelectedConversationId(conversations[0].id);
+    if (conversations) {
+      if (targetUserId) {
+        const targetConv = conversations.find(c => c.user.id === targetUserId);
+        if (targetConv) {
+          setSelectedConversationId(targetConv.id);
+          setPlaceholderConversation(null);
+          setShowMobileChat(true);
+        } else if (targetUser) {
+            // Create a temporary conversation object
+            setPlaceholderConversation({
+                id: "new",
+                user: targetUser,
+            });
+            setSelectedConversationId("new");
+            setShowMobileChat(true);
+        }
+      } else if (!selectedConversationId) {
+        // Only auto-select on desktop
+        if (window.innerWidth >= 768 && conversations.length > 0) {
+          setSelectedConversationId(conversations[0].id);
+        }
       }
     }
-  }, [conversations, selectedConversationId]);
+  }, [conversations, targetUserId, selectedConversationId, targetUser]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -153,13 +189,15 @@ export default function MessagesPage() {
 
   // Mark messages as read
   useEffect(() => {
-    if (selectedConversationId && messages && messages.length > 0 && selectedConversation) {
+    if (selectedConversationId && messages && messages.length > 0 && selectedConversation && selectedConversationId !== "new") {
         const hasUnread = messages.some(m => !m.isRead && m.receiverId === currentUser?.id);
         if (hasUnread) {
             markMessagesAsRead(selectedConversationId, selectedConversation.user.id);
+            // Immediately refetch unread count for UI responsiveness
+            queryClient.refetchQueries({ queryKey: ["messages", "unread", "count"] });
         }
     }
-  }, [selectedConversationId, messages, markMessagesAsRead, currentUser, selectedConversation]);
+  }, [selectedConversationId, messages, markMessagesAsRead, currentUser, selectedConversation, queryClient]);
 
   const handleSendMessage = () => {
     if (messageInput.trim() && selectedConversation) {
@@ -170,6 +208,13 @@ export default function MessagesPage() {
         if (typingTimeoutRef.current) {
             clearTimeout(typingTimeoutRef.current);
             emitTyping(selectedConversation.user.id, false);
+        }
+        
+        // If it was a new conversation, we need to refresh to get the real ID
+        if (selectedConversationId === "new") {
+            setTimeout(() => {
+                queryClient.invalidateQueries({ queryKey: ["conversations"] });
+            }, 500);
         }
       }
     }

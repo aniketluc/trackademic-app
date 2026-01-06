@@ -32,7 +32,8 @@ export default function MyNetworkPage() {
 
   React.useEffect(() => {
     document.title = "Network | Trackademic";
-  }, []);
+    queryClient.refetchQueries({ queryKey: ["network", "stats"] });
+  }, [queryClient]);
 
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ["network", "stats"],
@@ -104,6 +105,7 @@ export default function MyNetworkPage() {
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["network"] });
+      queryClient.refetchQueries({ queryKey: ["network", "stats"] });
       queryClient.invalidateQueries({ queryKey: ["profile"] });
     },
   });
@@ -114,6 +116,7 @@ export default function MyNetworkPage() {
       },
       onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: ["network"] });
+          queryClient.refetchQueries({ queryKey: ["network", "stats"] });
       }
   });
 
@@ -243,7 +246,7 @@ export default function MyNetworkPage() {
                       user={user}
                       status="accepted"
                       onConnect={() => setUserToDisconnect(user.id)}
-                      onMessage={() => navigate({ to: '/messages' })}
+                      onMessage={() => navigate({ to: '/messages', search: { userId: user.id } })}
                       isPending={connectMutation.isPending && connectMutation.variables === user.id}
                     />
                   ))}

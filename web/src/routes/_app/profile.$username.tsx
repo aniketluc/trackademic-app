@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UserAvatar } from "@/components/user-avatar";
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll";
+import { useOnlineStatus } from "@/hooks/use-socket";
 import { useUser, type Post, type User } from "@/hooks/use-user";
 import { api } from "@/lib/api";
 import {
@@ -80,6 +81,7 @@ function ProfilePage() {
   const { data: currentUser } = useUser();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { isUserOnline } = useOnlineStatus();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -99,6 +101,9 @@ function ProfilePage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["profile", username] });
+      queryClient.invalidateQueries({ queryKey: ["me"] });
+      // Dispatch event for other components if needed, though query invalidation should cover most
+      window.dispatchEvent(new Event("user-updated"));
     },
   });
 
@@ -237,6 +242,7 @@ function ProfilePage() {
   };
 
   const profileUser = profileData?.user;
+  const isOnline = profileUser ? isUserOnline(profileUser.id) : false;
   const activities = profileData?.activities || [];
   const isOwnProfile = currentUser?.username === profileUser?.username;
 
@@ -336,16 +342,12 @@ function ProfilePage() {
                     {profileUser.location || "Unknown Location"}
                   </span>
                   <span className="flex items-center gap-1">
-                    {getLastActiveText(
-                      profileUser.lastActiveAt || undefined
-                    ) === "Online" ? (
+                    {isOnline ? (
                       <div className="size-2 rounded-full bg-emerald-500 animate-pulse" />
                     ) : (
                       <Clock size={12} />
                     )}
-                    {getLastActiveText(
-                      profileUser.lastActiveAt || undefined
-                    ) === "Online" ? (
+                    {isOnline ? (
                       <span className="text-emerald-600 font-bold">Online</span>
                     ) : (
                       `Last active: ${getLastActiveText(
@@ -386,19 +388,19 @@ function ProfilePage() {
                   <>
                     {profileUser.connectionStatus === "accepted" ? (
                       <>
-                        <Button
-                          variant="outline"
-                          className="w-full justify-center md:justify-start text-[10px] font-bold uppercase tracking-wider h-9 border-zinc-200"
-                          asChild
-                        >
-                          <Link to="/messages">
-                            <MessageSquare
-                              size={12}
-                              className="mr-2 text-blue-600"
-                            />{" "}
-                            Message
-                          </Link>
-                        </Button>
+              <Button
+                size="sm"
+                className="rounded-full px-6 font-bold uppercase tracking-widest text-[10px] h-9"
+                asChild
+              >
+                <Link to="/messages" search={{ userId: profileUser.id }}>
+                  <MessageSquare
+                    size={14}
+                    className="mr-2 fill-current opacity-80"
+                  />
+                  Message
+                </Link>
+              </Button>
                         <Button
                           variant="ghost"
                           onClick={() => connectMutation.mutate(profileUser.id)}

@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql, or } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { postsTable } from "../../db/schema/posts.js";
 import { usersTable } from "../../db/schema/users.js";
@@ -7,7 +7,7 @@ import { postLikesTable } from "../../db/schema/post-likes.js";
 import { postSavesTable } from "../../db/schema/post-saves.js";
 import { postViewsTable } from "../../db/schema/post-views.js";
 import { userLinksTable } from "../../db/schema/user-links.js";
-import { signUrl } from "../../utils/s3.js";
+import { signUrl, deleteFileFromS3 } from "../../utils/s3.js";
 
 // Helper to calculate profile stats efficiently
 const getProfileStats = async (userId: string, onlyPublic = false) => {
@@ -251,9 +251,12 @@ export const getMyProfile = async (userId: string) => {
   };
 };
 
-export const getPublicProfile = async (username: string, currentUserId?: string) => {
+export const getPublicProfile = async (identifier: string, currentUserId?: string) => {
   const userResult = await db.query.usersTable.findFirst({
-      where: and(eq(usersTable.username, username), eq(usersTable.isDeleted, false)),
+      where: and(
+        or(eq(usersTable.username, identifier), eq(usersTable.id, identifier)),
+        eq(usersTable.isDeleted, false)
+      ),
       with: {
         links: true,
       },
@@ -320,9 +323,24 @@ export const getPublicProfile = async (username: string, currentUserId?: string)
 };
 
 export const updateProfileImage = async (userId: string, imageUrl: string) => {
+  // 1. Get current user image to delete it from S3
+  const user = await db.query.usersTable.findFirst({
+    where: eq(usersTable.id, userId),
+    columns: { image: true }
+  });
+
+  if (user && user.image) {
+      try {
+          await deleteFileFromS3(user.image);
+      } catch (err) {
+          console.warn("Failed to delete old avatar from S3:", err);
+      }
+  }
+
+  // 2. Update with new image
   const [updated] = await db
     .update(usersTable)
-    .set({ image: imageUrl })
+    .set({ image: imageUrl, updatedAt: new Date() })
     .where(eq(usersTable.id, userId))
     .returning();
   

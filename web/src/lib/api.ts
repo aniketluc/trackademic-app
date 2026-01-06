@@ -1,7 +1,7 @@
 import axios from "axios";
 
 export const api = axios.create({
-  baseURL: "http://localhost:5000/api",
+  baseURL: "https://backend-536945476468.us-central1.run.app/api",
   headers: {
     "Content-Type": "application/json",
   },
@@ -24,10 +24,10 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      localStorage.removeItem('token');
+      localStorage.removeItem("token");
     }
     if (error.response?.data?.code === "ACCOUNT_DELETED") {
-      localStorage.removeItem('token');
+      localStorage.removeItem("token");
       window.location.href = "/deleted";
     }
     return Promise.reject(error);
@@ -37,4 +37,3 @@ api.interceptors.response.use(
 export const isAuthenticated = () => {
   return !!localStorage.getItem("token");
 };
-

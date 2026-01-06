@@ -10,7 +10,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { formatDistanceToNow } from "date-fns";
 import { UserAvatar } from "./user-avatar";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 interface Notification {
   id: string;
@@ -31,6 +31,13 @@ export default function NotificationMenu() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      queryClient.refetchQueries({ queryKey: ["notifications"] });
+      queryClient.refetchQueries({ queryKey: ["notifications", "unread"] });
+    }
+  }, [open, queryClient]);
 
   const { data: notifications = [] } = useQuery<Notification[]>({
     queryKey: ["notifications"],
@@ -54,7 +61,7 @@ export default function NotificationMenu() {
       },
       onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: ["notifications"] });
-          queryClient.invalidateQueries({ queryKey: ["notifications", "unread"] });
+          queryClient.refetchQueries({ queryKey: ["notifications", "unread"] });
       }
   });
 
@@ -103,7 +110,7 @@ export default function NotificationMenu() {
       },
       onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: ["notifications"] });
-          queryClient.invalidateQueries({ queryKey: ["notifications", "unread"] });
+          queryClient.refetchQueries({ queryKey: ["notifications", "unread"] });
       }
   });
 

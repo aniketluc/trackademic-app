@@ -1,0 +1,58 @@
+---
+// src/pages/404.astro
+import Button from "../components/Button.astro";
+import Container from "../components/Container.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout title="404 - Page Not Found">
+  <main
+    class="relative min-h-screen bg-[#0F1429] flex items-center justify-center overflow-hidden"
+  >
+    <div
+      class="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full bg-[radial-gradient(circle_at_50%_50%,rgba(99,102,241,0.1)_0%,transparent_50%)] pointer-events-none"
+    >
+    </div>
+
+    <Container>
+      <div class="relative z-10 flex flex-col items-center text-center">
+        <span
+          class="text-zinc-500 text-[10px] font-bold uppercase tracking-[0.4em] mb-4"
+          >Error 404</span
+        >
+
+        <h1
+          class="text-white text-5xl md:text-7xl font-serif font-light leading-tight tracking-tight mb-6"
+        >
+          Lost in <span
+            class="italic text-transparent bg-clip-text bg-gradient-to-b from-white to-white/20"
+            >Deep Focus?</span
+          >
+        </h1>
+
+        <p class="text-zinc-400 text-lg max-w-md mb-12 font-serif">
+          The page you are looking for has been moved, deleted, or never existed
+          in the first place.
+        </p>
+
+        <div class="flex flex-col sm:flex-row gap-4">
+          <Button href="/">Return Home</Button>
+          <a
+            href="/blog"
+            class="px-8 py-3 text-sm font-medium text-zinc-400 hover:text-white transition-colors flex items-center gap-2"
+          >
+            Read the Journal <span>→</span>
+          </a>
+        </div>
+      </div>
+    </Container>
+  </main>
+</BaseLayout>
+
+<style>
+  /* Maintain your editorial serif feel */
+  h1,
+  p {
+    font-family: "Charter", "Bitstream Charter", "Sitka Text", "Cambria", serif;
+  }
+</style>

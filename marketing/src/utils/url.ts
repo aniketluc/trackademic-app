@@ -1,1 +1,1 @@
-export const FRONTEND_URL = "http://localhost:5173";
+export const FRONTEND_URL = "https://web-536945476468.us-central1.run.app/";

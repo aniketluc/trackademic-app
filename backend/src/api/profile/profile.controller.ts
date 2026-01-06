@@ -6,6 +6,7 @@ import {
   updateProfileDetails,
   updateProfileImage,
 } from "./profile.service.js";
+import { uploadFileToS3 } from "../../utils/s3.js";
 
 export const getMyProfileController = async (req: Request, res: Response) => {
   const userId = (req as any).user.id;
@@ -84,17 +85,21 @@ export const updateProfileDetailsController = async (req: Request, res: Response
 export const updateAvatarController = async (req: Request, res: Response) => {
   try {
     const userId = (req as any).user.id;
-    const file = req.file as any; // multer-s3 adds location to file object
+    const file = req.file as Express.Multer.File;
 
     if (!file) {
       return res.status(400).json({ message: "No file uploaded" });
     }
 
-    const updatedUser = await updateProfileImage(userId, file.location);
+    // 1. Upload to S3
+    const { location } = await uploadFileToS3(file, "avatars");
+
+    // 2. Update database and handle old image deletion
+    const updatedUser = await updateProfileImage(userId, location);
 
     res.json(updatedUser);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Failed to update avatar" });
+  } catch (err: any) {
+    console.error("Avatar update error:", err);
+    res.status(500).json({ message: "Failed to update avatar", error: err.message });
   }
 };

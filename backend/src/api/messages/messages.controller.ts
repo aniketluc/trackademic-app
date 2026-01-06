@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { authenticate } from "../../middleware/auth.middleware.js";
 import { getConversations, getMessages, sendMessage, markMessagesAsRead, getUnreadMessageCount } from "./messages.service.js";
 import { getOrCreateConversation } from "./messages.service.js";
+import { getIO } from "../../utils/socket-emitter.js";
 
 export const getConversationsController = async (req: Request, res: Response) => {
   try {
@@ -31,10 +32,23 @@ export const getMessagesController = async (req: Request, res: Response) => {
       return res.status(400).json({ error: "Invalid conversation ID" });
     }
 
+    // Mark messages as read FIRST
+    const updatedCount = await markMessagesAsRead(conversationId, userId);
+
     const messages = await getMessages(conversationId, userId);
     
-    // Mark messages as read
-    await markMessagesAsRead(conversationId, userId);
+    // Find the other participant to notify them ONLY if something was updated
+    if (updatedCount > 0 && messages.length > 0) {
+        const lastMessage = messages[0]; // messages are desc, so messages[0] is newest
+        if (lastMessage) {
+            const otherParticipantId = lastMessage.senderId === userId ? lastMessage.receiverId : lastMessage.senderId;
+            
+            getIO()?.to(`user_${otherParticipantId}`).emit("messages_marked_read", { 
+                conversationId,
+                readerId: userId
+            });
+        }
+    }
     
     res.json(messages);
   } catch (error) {

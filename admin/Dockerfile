@@ -10,8 +10,10 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml ./
 
 # Use cache mount for faster installs
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
-    pnpm install --frozen-lockfile
+# RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
+#     pnpm install --frozen-lockfile
+
+RUN pnpm install --frozen-lockfile
 
 COPY . .
 # Vite builds the production files into the 'dist' folder
@@ -26,6 +28,6 @@ COPY --from=builder /app/dist /usr/share/nginx/html
 # Copy a custom nginx config if you use React Router
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-EXPOSE 80
+EXPOSE 8080
 
 CMD ["nginx", "-g", "daemon off;"]

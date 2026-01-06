@@ -76,17 +76,19 @@ export const initializeSocketIO = (io: Server) => {
     // Handle marking messages as read
     socket.on("mark_messages_read", async (data: { conversationId: string; senderId?: string }) => {
       try {
-        await markMessagesAsRead(data.conversationId, userId);
+        const updatedCount = await markMessagesAsRead(data.conversationId, userId);
         
-        // Notify the user who marked them (for local UI update confirmation)
-        socket.emit("messages_marked_read", { conversationId: data.conversationId });
+        if (updatedCount > 0) {
+            // Notify all of the user's own connections
+            io.to(`user_${userId}`).emit("messages_marked_read", { conversationId: data.conversationId });
 
-        // If we have the senderId, notify them so they see the blue checkmarks
-        if (data.senderId) {
-          io.to(`user_${data.senderId}`).emit("messages_marked_read", { 
-            conversationId: data.conversationId,
-            readerId: userId
-          });
+            // If we have the senderId, notify them
+            if (data.senderId) {
+              io.to(`user_${data.senderId}`).emit("messages_marked_read", { 
+                conversationId: data.conversationId,
+                readerId: userId
+              });
+            }
         }
       } catch (error) {
         console.error("Error marking messages as read:", error);

@@ -38,7 +38,7 @@ const NavHeader = () => {
       return res.data;
     },
     enabled: !!localStorage.getItem("token"),
-    staleTime: 30000,
+    staleTime: 0,
   });
 
   const { data: messagesUnread } = useQuery({
@@ -48,7 +48,7 @@ const NavHeader = () => {
       return res.data;
     },
     enabled: !!localStorage.getItem("token"),
-    staleTime: 30000,
+    staleTime: 0,
   });
 
   const navItems = [

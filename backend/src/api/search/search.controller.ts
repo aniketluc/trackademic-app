@@ -4,6 +4,7 @@ import { db } from "../../db/index.js";
 import { usersTable } from "../../db/schema/users.js";
 import { postsTable } from "../../db/schema/posts.js";
 import { ilike, or, and, eq, desc } from "drizzle-orm";
+import { signUrl } from "../../utils/s3.js";
 
 export const search = async (req: AuthRequest, res: Response) => {
   try {
@@ -63,6 +64,24 @@ export const search = async (req: AuthRequest, res: Response) => {
       .limit(5);
 
     const [users, posts] = await Promise.all([usersPromise, postsPromise]);
+
+    // Sign URLs for user avatars
+    await Promise.all(
+      users.map(async (user) => {
+        if (user.image) {
+          user.image = await signUrl(user.image) || user.image;
+        }
+      })
+    );
+
+    // Sign URLs for post author avatars
+    await Promise.all(
+      posts.map(async (post) => {
+        if (post.author && post.author.image) {
+          post.author.image = await signUrl(post.author.image) || post.author.image;
+        }
+      })
+    );
 
     res.json({ users, posts });
   } catch (error: any) {

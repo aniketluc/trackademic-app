@@ -140,8 +140,12 @@ export function SearchDialog({
                   }}
                   className="flex items-start gap-3 px-2 py-2 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md group"
                 >
-                  <div className="mt-1">
-                      <Search className="size-4 text-muted-foreground" />
+                  <div className="mt-0.5">
+                      <UserAvatar 
+                        name={post.author.name}
+                        image={post.author.image}
+                        className="size-8"
+                      />
                   </div>
                   <div className="flex flex-col overflow-hidden w-full">
                     <div className="flex items-center justify-between w-full">

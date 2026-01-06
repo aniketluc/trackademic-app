@@ -23,10 +23,8 @@ process.on("unhandledRejection", (err: any) => {
 });
 
 const allowedOrigins = [
-  "http://localhost:5173",
-  "http://localhost:3000",
-  "http://localhost:80",
-  "http://localhost",
+  "https://web-536945476468.us-central1.run.app",
+  "https://admin-536945476468.us-central1.run.app",
 ];
 
 const app = express();
@@ -64,8 +62,8 @@ app.use("/api", apiRoutes);
 initializeSocketIO(io);
 
 // Initialize Redis
-connectRedis().catch(err => {
-    console.error("Failed to connect to Redis", err);
+connectRedis().catch((err) => {
+  console.error("Failed to connect to Redis", err);
 });
 
 server.listen(PORT, () => {

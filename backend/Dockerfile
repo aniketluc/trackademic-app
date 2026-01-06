@@ -10,8 +10,10 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml ./
 
 # Install ALL dependencies (including devDeps for building)
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
-    pnpm install --frozen-lockfile
+# RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
+#     pnpm install --frozen-lockfile
+# For docker 
+RUN pnpm install --frozen-lockfile 
 
 COPY . .
 # Run build if you have a build step (e.g., Vite/TypeScript)

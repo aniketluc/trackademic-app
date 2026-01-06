@@ -29,25 +29,27 @@ export const invalidatePostsCache = async (specificPostId?: string) => {
     const redis = getRedisClient();
     if (!redis.isOpen) return;
 
-    // Delete specific post cache
+    // Delete specific post cache (including user-specific and public versions)
     if (specificPostId) {
-        await redis.del(`posts:${specificPostId}`);
+        let cursor = '0';
+        do {
+            const result = await redis.scan(cursor, { MATCH: `posts:${specificPostId}*`, COUNT: 100 });
+            cursor = result.cursor;
+            if (result.keys.length > 0) {
+                await redis.del(result.keys);
+            }
+        } while (cursor !== '0');
     }
 
-    // Invalidate lists (using SCAN to be safe)
-    let cursor = 0; // redis v4 uses number for cursor in scanIterator but string in scan?
-    // Based on error: scan expects RedisArgument (string), returns cursor as string.
-    // Let's use generic loop
-    
-    let currentCursor = '0';
+    // Invalidate lists
+    let listCursor = '0';
     do {
-        // cast cursor to any to bypass strict type check if needed or just pass string
-        const result = await redis.scan(currentCursor, { MATCH: "posts:list:*", COUNT: 100 });
-        currentCursor = result.cursor.toString();
+        const result = await redis.scan(listCursor, { MATCH: "posts:list:*", COUNT: 100 });
+        listCursor = result.cursor;
         if (result.keys.length > 0) {
             await redis.del(result.keys);
         }
-    } while (currentCursor !== '0');
+    } while (listCursor !== '0');
 };
 
 export const createPost = async (

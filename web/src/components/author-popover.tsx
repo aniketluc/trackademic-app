@@ -61,7 +61,7 @@ export function AuthorPopover({ author, queryKeyToInvalidate }: AuthorPopoverPro
             {author.isConnected ? (
               <>
                 <Button variant="outline" size="sm" className="h-8 text-xs w-full justify-start border-zinc-200" asChild>
-                  <Link to="/messages">
+                  <Link to="/messages" search={{ userId: author.id }}>
                     <MessageSquare size={12} className="mr-2 text-blue-600" /> Message
                   </Link>
                 </Button>
