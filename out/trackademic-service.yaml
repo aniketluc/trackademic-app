@@ -1,0 +1,77 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: trackademic
+  annotations:
+    run.googleapis.com/launch-stage: ALPHA
+    run.googleapis.com/scalingMode: automatic
+  labels:
+    managed-by: runcompose
+spec:
+  template:
+    metadata:
+      annotations:
+        run.googleapis.com/startup-cpu-boost: 'true'
+        run.googleapis.com/execution-environment: 'gen2'
+        # run.googleapis.com/cpu-throttling: 'false'
+      labels:
+        managed-by: runcompose
+    spec:
+      containers:
+      - name: admin
+        image: us-central1-docker.pkg.dev/trackademic-app/cloud-run-source-deploy/trackademic_admin@sha256:b0ba8d6f739b7e1f5c86074825e23400af916aa99b2e8bd6da22aee16ec88ce5
+        env:
+        startupProbe:
+          timeoutSeconds: 240
+          periodSeconds: 240
+          failureThreshold: 1
+          tcpSocket:
+            port: 80
+        resources:
+          limits:
+            cpu: 1000m
+            memory: 1Gi
+      - name: backend
+        image: us-central1-docker.pkg.dev/trackademic-app/cloud-run-source-deploy/trackademic_backend@sha256:891e6edbf0a11bd1d60de4e5b0044ef1a92fae251602d277b0ab238fe61168bd
+        env:
+        - name: POSTGRES_HOST
+          value: ""
+        ports:
+        - containerPort: 5000
+          name: http1
+        startupProbe:
+          timeoutSeconds: 240
+          periodSeconds: 240
+          failureThreshold: 1
+          tcpSocket:
+            port: 5000
+        resources:
+          limits:
+            cpu: 1000m
+            memory: 1Gi
+      - name: frontend
+        image: us-central1-docker.pkg.dev/trackademic-app/cloud-run-source-deploy/trackademic_frontend@sha256:03f03af197ffd2524fcf89847850e863a81bcfba702dd7bb46eca319efd95225
+        env:
+        startupProbe:
+          timeoutSeconds: 240
+          periodSeconds: 240
+          failureThreshold: 1
+          tcpSocket:
+            port: 80
+        resources:
+          limits:
+            cpu: 1000m
+            memory: 1Gi
+      - name: trackademic-marketing
+        image: us-central1-docker.pkg.dev/trackademic-app/cloud-run-source-deploy/trackademic_marketing@sha256:d80deb2d25e14c50bc19657bcdff59a37c9634c4dcfe6f43a74112a00bbfede9
+        env:
+        startupProbe:
+          timeoutSeconds: 240
+          periodSeconds: 240
+          failureThreshold: 1
+          tcpSocket:
+            port: 80
+        resources:
+          limits:
+            cpu: 1000m
+            memory: 1Gi

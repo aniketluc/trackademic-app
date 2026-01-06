@@ -1,32 +1,35 @@
 import "dotenv/config";
 import { Request, Response } from "express";
-import puppeteer from "puppeteer";
+// @ts-ignore
+import PdfPrinterNode from "pdfmake/js/Printer.js";
 import { getCVData } from "./cv.service.js";
-import { cvTemplate } from "./cv.template.js";
+import { createCvDocumentDefinition } from "./cv.pdfmake.js";
+
+const PdfPrinter = (PdfPrinterNode as any).default || PdfPrinterNode;
+
+const fonts = {
+  Helvetica: {
+    normal: "Helvetica",
+    bold: "Helvetica-Bold",
+    italics: "Helvetica-Oblique",
+    bolditalics: "Helvetica-BoldOblique",
+  },
+  Times: {
+    normal: "Times-Roman",
+    bold: "Times-Bold",
+    italics: "Times-Italic",
+    bolditalics: "Times-BoldItalic",
+  },
+};
 
 export const exportCV = async (req: Request, res: Response) => {
   const userId = (req as any).user.id;
 
   const data = await getCVData(userId);
-  const html = cvTemplate(data);
+  const docDefinition = createCvDocumentDefinition(data);
 
-  // const browser = await puppeteer.launch({
-  //   args: ["--no-sandbox", "--disable-setuid-sandbox"],
-  // });
-  const browser = await puppeteer.launch({
-    executablePath: process.env.PUPPETEER_EXECUTABLE_PATH!,
-    args: ["--no-sandbox", "--disable-setuid-sandbox"],
-  });
-
-  const page = await browser.newPage();
-  await page.setContent(html, { waitUntil: "networkidle0" });
-
-  const pdf = await page.pdf({
-    format: "A4",
-    printBackground: true,
-  });
-
-  await browser.close();
+  const printer = new PdfPrinter(fonts);
+  const doc = await printer.createPdfKitDocument(docDefinition);
 
   res.setHeader("Content-Type", "application/pdf");
   res.setHeader(
@@ -34,5 +37,6 @@ export const exportCV = async (req: Request, res: Response) => {
     `attachment; filename="${data.user.username}-cv.pdf"`
   );
 
-  res.send(pdf);
+  doc.pipe(res);
+  doc.end();
 };

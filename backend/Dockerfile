@@ -23,23 +23,13 @@ RUN pnpm prune --prod
 # --- Stage 2: Final Runtime ---
 FROM node:24-alpine AS runner
 
-# Set Puppeteer environment variables
-ENV PUPPETEER_SKIP_DOWNLOAD=true \
-    PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser \
-    NODE_ENV=production
+ENV NODE_ENV=production
 
 WORKDIR /app
 
-# Install ONLY the bare minimum runtime libs for Chromium
-# We combine this into one RUN command and clean the cache immediately
-RUN apk add --no-cache \
-    chromium \
-    nss \
-    freetype \
-    harfbuzz \
-    ca-certificates \
-    ttf-freefont && \
-    rm -rf /var/cache/apk/* /tmp/*
+# Install ONLY the bare minimum runtime libs if needed (often none for pure node)
+# We clean the cache immediately
+RUN rm -rf /var/cache/apk/* /tmp/*
 
 # Copy only the production node_modules and built files from the builder
 COPY --from=builder /app/node_modules ./node_modules
