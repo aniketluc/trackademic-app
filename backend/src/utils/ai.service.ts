@@ -20,7 +20,7 @@ const getModel = () => {
       "AI features are disabled. Please set GEMINI_API_KEY in your .env file."
     );
   }
-  return genAI.getGenerativeModel({ model: "gemini-2.0-flash-exp" });
+  return genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 };
 
 export const generatePostInsights = async (
