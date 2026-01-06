@@ -286,7 +286,8 @@ export const getAllPosts = async (page?: number, limit?: number) => {
           username: true,
           name: true,
         }
-      }
+      },
+      files: true,
     },
     orderBy: (posts: any, { desc }: any) => [desc(posts.createdAt)]
   };

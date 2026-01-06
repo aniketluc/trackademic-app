@@ -32,6 +32,7 @@ interface Post {
     username: string;
     name: string;
   };
+  files?: Array<{ fileUrl: string; fileType: string }>;
 }
 
 const statusColors: Record<string, any> = {
@@ -177,6 +178,37 @@ export default function PostsManagement() {
             <Typography variant="body2">{params.row.author?.name || 'Unknown'}</Typography>
         </Box>
       )
+    },
+    {
+      field: 'files',
+      headerName: 'Files',
+      width: 100,
+      sortable: false,
+      renderCell: (params) => {
+          const files = params.row.files;
+          if (!files || files.length === 0) return <Typography variant="caption" color="text.secondary">None</Typography>;
+          
+          return (
+             <Box sx={{ display: 'flex', alignItems: 'center', height: '100%', gap: 0.5 }}>
+                {files.map((f, i) => (
+                    <IconButton 
+                        key={i} 
+                        size="small" 
+                        component="a" 
+                        href={f.fileUrl} 
+                        target="_blank"
+                        color="primary"
+                        sx={{ p: 0.5 }}
+                        title={`View ${f.fileType.toUpperCase()}`}
+                    >
+                        {f.fileType === 'pdf' ? <Typography variant="caption" fontWeight={700} sx={{border: '1px solid', px: 0.5, borderRadius: 0.5}}>PDF</Typography> : 
+                         f.fileType === 'image' ? <Typography variant="caption" fontWeight={700} sx={{border: '1px solid', px: 0.5, borderRadius: 0.5}}>IMG</Typography> : 
+                         <Typography variant="caption" fontWeight={700} sx={{border: '1px solid', px: 0.5, borderRadius: 0.5}}>DOC</Typography>}
+                    </IconButton>
+                ))}
+             </Box>
+          );
+      }
     },
     {
       field: 'verificationStatus',

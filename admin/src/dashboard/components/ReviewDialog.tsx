@@ -260,13 +260,25 @@ export default function ReviewDialog({
                     label={
                       isRefreshing
                         ? "Updating"
+                        : data.post?.verificationStatus === "verified"
+                        ? "Verified"
+                        : data.post?.verificationStatus === "rejected"
+                        ? "Rejected"
                         : trustScore >= 50
-                        ? "Verified Profile"
+                        ? "High Trust Score"
                         : insights?.status === "completed" || trustScore > 0
                         ? "Low Confidence"
                         : "Pending"
                     }
-                    color={isRefreshing ? "default" : scoreColor}
+                    color={
+                      isRefreshing
+                        ? "default"
+                        : data.post?.verificationStatus === "verified"
+                        ? "success"
+                        : data.post?.verificationStatus === "rejected"
+                        ? "error"
+                        : scoreColor
+                    }
                     size="small"
                     sx={{ fontWeight: 700, borderRadius: 1, flexShrink: 0 }}
                   />
@@ -357,6 +369,68 @@ export default function ReviewDialog({
                 </CardContent>
               </Card>
             </Box>
+
+            {/* Attached Files */}
+            {data.post?.files && data.post.files.length > 0 && (
+              <Box>
+                <Typography
+                  variant="subtitle2"
+                  color="text.secondary"
+                  sx={{
+                    mb: 1,
+                    fontWeight: 700,
+                    textTransform: "uppercase",
+                    fontSize: "0.75rem",
+                    letterSpacing: "0.5px",
+                  }}
+                >
+                  Attached Files
+                </Typography>
+                <Stack spacing={1}>
+                  {data.post.files.map((file: any, i: number) => (
+                    <Card key={i} variant="outlined">
+                      <CardContent sx={{ p: 1.5, "&:last-child": { pb: 1.5 } }}>
+                        <Stack
+                          direction="row"
+                          justifyContent="space-between"
+                          alignItems="center"
+                        >
+                          <Stack direction="row" spacing={1.5} alignItems="center">
+                             <Box
+                                sx={{
+                                  display: "flex",
+                                  p: 0.5,
+                                  borderRadius: 1,
+                                  bgcolor: "action.hover",
+                                  color: "text.primary",
+                                }}
+                              >
+                                {file.fileType === 'image' ? <Typography variant="caption" fontWeight={700}>IMG</Typography> : 
+                                 file.fileType === 'pdf' ? <Typography variant="caption" fontWeight={700}>PDF</Typography> :
+                                 <Typography variant="caption" fontWeight={700}>DOC</Typography>}
+                              </Box>
+                            <Typography variant="body2" fontWeight={600}>
+                              {file.fileType.toUpperCase()} Document
+                            </Typography>
+                          </Stack>
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            component="a"
+                            href={file.fileUrl}
+                            target="_blank"
+                            startIcon={<OpenInNewRoundedIcon />}
+                            sx={{ textTransform: 'none', borderRadius: 1.5 }}
+                          >
+                            View
+                          </Button>
+                        </Stack>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </Stack>
+              </Box>
+            )}
 
             {/* AI Insights */}
             <Box>
