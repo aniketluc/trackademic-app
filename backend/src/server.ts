@@ -25,6 +25,8 @@ process.on("unhandledRejection", (err: any) => {
 const allowedOrigins = [
   "https://web-536945476468.us-central1.run.app",
   "https://admin-536945476468.us-central1.run.app",
+  "https://app.trackademic.online",
+  "https://admin.trackademic.online",
 ];
 
 const app = express();

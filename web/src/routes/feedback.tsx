@@ -1,11 +1,10 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { Button } from '@/components/ui/button'
-import { Link } from '@tanstack/react-router'
-import { ArrowLeft } from 'lucide-react'
+import { Button } from "@/components/ui/button";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowLeft } from "lucide-react";
 
-export const Route = createFileRoute('/feedback')({
+export const Route = createFileRoute("/feedback")({
   component: FeedbackPage,
-})
+});
 
 function FeedbackPage() {
   return (
@@ -20,16 +19,17 @@ function FeedbackPage() {
             <Link to="/">
               <ArrowLeft className="mr-2 size-3" />
               <span className="text-xs uppercase tracking-tighter">
-                Back to Home
+                Back to Login
               </span>
             </Link>
           </Button>
           <h2 className="text-3xl font-serif font-medium pt-4">Feedback</h2>
           <p className="text-muted-foreground text-sm">
-            We value your feedback. Please contact us at support@trackademic.com
+            We value your feedback. Please contact us at
+            itsdivyansh201@gmail.com
           </p>
         </div>
       </div>
     </div>
-  )
+  );
 }
