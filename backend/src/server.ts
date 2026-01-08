@@ -58,6 +58,18 @@ app.use((req, res, next) => {
   next();
 });
 
+// Block common bot probes (WordPress etc.)
+app.use((req, res, next) => {
+  if (req.url.match(/\/(wp-includes|xmlrpc\.php|wp-admin|wp-content|wp-login\.php)/i)) {
+    console.log(`[BOT BLOCKED] ${req.method} ${req.url}`);
+    return res.status(404).json({
+      status: "fail",
+      message: "Not Found"
+    });
+  }
+  next();
+});
+
 app.use("/api", apiRoutes);
 app.use((req, res) => {
   console.log(`404 - Not Found: ${req.method} ${req.url}`);
