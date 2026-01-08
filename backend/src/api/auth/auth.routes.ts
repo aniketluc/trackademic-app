@@ -1,6 +1,10 @@
 import { Router } from "express";
 import { requireAuth } from "../../middleware/auth.middleware.js";
 import {
+  authLimiter,
+  emailRateLimiter,
+} from "../../middleware/rate-limit.middleware.js";
+import {
   login,
   me,
   register,
@@ -10,10 +14,10 @@ import {
 
 const router: Router = Router();
 
-router.post("/register", register);
-router.post("/login", login);
+router.post("/register", authLimiter, register);
+router.post("/login", authLimiter, login);
 router.get("/me", requireAuth, me);
-router.get("/verify-email", verifyEmail);
-router.post("/resend-verification", resendVerification);
+router.get("/verify-email", authLimiter, verifyEmail);
+router.post("/resend-verification", emailRateLimiter, resendVerification);
 
 export default router;

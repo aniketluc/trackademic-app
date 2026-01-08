@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { and, eq, gt } from "drizzle-orm";
-import { type Request, type Response } from "express";
+import { type NextFunction, type Request, type Response } from "express";
 import { db } from "../../db/index.js";
 import { emailVerificationTokensTable } from "../../db/schema/email-verification.js";
 import { usersTable } from "../../db/schema/users.js";
@@ -147,7 +147,11 @@ export const verifyEmail = async (req: Request, res: Response) => {
   res.json({ message: "Email verified successfully" });
 };
 
-export const resendVerification = async (req: Request, res: Response) => {
+export const resendVerification = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
   const { email } = req.body;
 
   if (!email) {
@@ -159,8 +163,7 @@ export const resendVerification = async (req: Request, res: Response) => {
     console.log(`[RESEND] Verification email sent successfully to ${email}`);
   } catch (emailError) {
     console.error("[RESEND] Verification email failed:", emailError);
-    // Don't reveal if email exists or specific error, but return success to prevent enumeration
-    // The real error is logged for debugging
+    return next(emailError);
   }
 
   // IMPORTANT: do NOT reveal if email exists or if there was an error
