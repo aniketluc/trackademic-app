@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "https://api.trackademic.online",
+  baseURL: "https://backend-536945476468.us-central1.run.app",
 });
 
 api.interceptors.request.use((config) => {
