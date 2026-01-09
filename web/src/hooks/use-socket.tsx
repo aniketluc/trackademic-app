@@ -48,7 +48,7 @@ export const SocketProvider = ({ children }: { children: ReactNode }) => {
     const token = localStorage.getItem("token");
     if (!token) return;
 
-    const newSocket = io("https://web-536945476468.us-central1.run.app", {
+    const newSocket = io("https://backend-536945476468.us-central1.run.app/", {
       auth: {
         token,
       },
