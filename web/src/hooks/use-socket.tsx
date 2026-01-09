@@ -48,7 +48,7 @@ export const SocketProvider = ({ children }: { children: ReactNode }) => {
     const token = localStorage.getItem("token");
     if (!token) return;
 
-    const newSocket = io("https://api.trackademic.online", {
+    const newSocket = io(import.meta.env.VITE_API_URL, {
       auth: {
         token,
       },

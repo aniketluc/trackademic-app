@@ -27,6 +27,8 @@ const allowedOrigins = [
   "https://admin-536945476468.us-central1.run.app",
   "https://app.trackademic.online",
   "https://admin.trackademic.online",
+  "http://localhost:5173",
+  "http://localhost:3000",
 ];
 
 const app = express();
@@ -60,11 +62,15 @@ app.use((req, res, next) => {
 
 // Block common bot probes (WordPress etc.)
 app.use((req, res, next) => {
-  if (req.url.match(/\/(wp-includes|xmlrpc\.php|wp-admin|wp-content|wp-login\.php)/i)) {
+  if (
+    req.url.match(
+      /\/(wp-includes|xmlrpc\.php|wp-admin|wp-content|wp-login\.php)/i
+    )
+  ) {
     console.log(`[BOT BLOCKED] ${req.method} ${req.url}`);
     return res.status(404).json({
       status: "fail",
-      message: "Not Found"
+      message: "Not Found",
     });
   }
   next();
