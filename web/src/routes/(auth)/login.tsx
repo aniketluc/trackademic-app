@@ -127,7 +127,7 @@ function LoginComponent() {
               asChild
               className="p-0 h-auto hover:bg-transparent text-zinc-500 hover:text-zinc-800 transition-colors"
             >
-              <a href="https://trackademic-app-483513.web.app">
+              <a href="https://trackademic-app-483513.web.app/">
                 <ArrowLeft className="mr-2 size-3" />
                 <span className="text-xs uppercase tracking-tighter">
                   Exit to Terminal
