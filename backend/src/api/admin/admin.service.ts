@@ -105,43 +105,55 @@ export const getDashboardStats = async () => {
 
 /* Pending posts */
 export const getPendingPosts = async (page?: number, limit?: number) => {
-  // First, let's see all posts to debug
-  // ... (keeping debug logs if needed, or removing them to clean up)
-  
-  const whereClause = (posts: any, { and, eq }: any) => and(eq(posts.verificationStatus, "pending"), eq(posts.isDeleted, false));
-
-  // Get total count
-  // Ideally use a lighter query for count, but for now fetching all IDs is okay or use select count
-  // Using db.select for count is better
+  // Get total count of pending, non-deleted posts
   const [countResult] = await db
     .select({ count: count() })
     .from(postsTable)
-    .where(and(eq(postsTable.verificationStatus, "pending"), eq(postsTable.isDeleted, false)));
+    .where(
+      and(
+        eq(postsTable.verificationStatus, "pending"),
+        eq(postsTable.isDeleted, false)
+      )
+    );
   
   const total = Number(countResult?.count || 0);
 
-  const queryOptions: any = {
-    where: whereClause,
+  // Fetch pending posts with author and files details
+  const posts = await db.query.postsTable.findMany({
+    where: (posts, { and, eq }) => 
+      and(eq(posts.verificationStatus, "pending"), eq(posts.isDeleted, false)),
     with: {
       author: {
         columns: {
           id: true,
           username: true,
           email: true,
+          name: true,
         }
-      }
+      },
+      files: true,
     },
-    orderBy: (posts: any, { desc }: any) => [desc(posts.createdAt)]
-  };
+    orderBy: (posts, { desc }) => [desc(posts.createdAt)],
+    limit: limit,
+    offset: page && limit ? (page - 1) * limit : undefined
+  });
 
-  if (page && limit) {
-    queryOptions.limit = limit;
-    queryOptions.offset = (page - 1) * limit;
-  }
+  // Sign URLs for files
+  const signedPosts = await Promise.all(
+    (posts as any[]).map(async (post) => {
+      if (post.files) {
+        post.files = await Promise.all(
+          post.files.map(async (file: any) => ({
+            ...file,
+            fileUrl: (await signUrl(file.fileUrl)) || file.fileUrl,
+          }))
+        );
+      }
+      return post;
+    })
+  );
   
-  const posts = await db.query.postsTable.findMany(queryOptions);
-  
-  return { data: posts, total };
+  return { data: signedPosts, total };
 };
 
 /* Single post with files */
@@ -290,16 +302,14 @@ export const getAllUsers = async (page?: number, limit?: number) => {
 
 /* All posts management */
 export const getAllPosts = async (page?: number, limit?: number) => {
-  const whereClause = (posts: any, { eq }: any) => eq(posts.isDeleted, false);
-
   const [countResult] = await db
     .select({ count: count() })
     .from(postsTable)
     .where(eq(postsTable.isDeleted, false));
   const total = Number(countResult?.count || 0);
 
-  const queryOptions: any = {
-    where: whereClause,
+  const posts = await db.query.postsTable.findMany({
+    where: (posts, { eq }) => eq(posts.isDeleted, false),
     with: {
       author: {
         columns: {
@@ -310,15 +320,10 @@ export const getAllPosts = async (page?: number, limit?: number) => {
       },
       files: true,
     },
-    orderBy: (posts: any, { desc }: any) => [desc(posts.createdAt)]
-  };
-
-  if (page && limit) {
-    queryOptions.limit = limit;
-    queryOptions.offset = (page - 1) * limit;
-  }
-
-  const posts = await db.query.postsTable.findMany(queryOptions);
+    orderBy: (posts, { desc }) => [desc(posts.createdAt)],
+    limit: limit,
+    offset: page && limit ? (page - 1) * limit : undefined
+  });
 
   // Sign URLs for each post's files
   const signedPosts = await Promise.all(
@@ -340,16 +345,14 @@ export const getAllPosts = async (page?: number, limit?: number) => {
 
 /* User-specific posts */
 export const getUserPosts = async (userId: string, page?: number, limit?: number) => {
-  const whereClause = (posts: any, { and, eq }: any) => and(eq(posts.authorId, userId), eq(posts.isDeleted, false));
-
   const [countResult] = await db
     .select({ count: count() })
     .from(postsTable)
     .where(and(eq(postsTable.authorId, userId), eq(postsTable.isDeleted, false)));
   const total = Number(countResult?.count || 0);
 
-  const queryOptions: any = {
-    where: whereClause,
+  const posts = await db.query.postsTable.findMany({
+    where: (posts, { and, eq }) => and(eq(posts.authorId, userId), eq(posts.isDeleted, false)),
     with: {
       author: {
         columns: {
@@ -360,15 +363,10 @@ export const getUserPosts = async (userId: string, page?: number, limit?: number
       },
       files: true,
     },
-    orderBy: (posts: any, { desc }: any) => [desc(posts.createdAt)]
-  };
-
-  if (page && limit) {
-    queryOptions.limit = limit;
-    queryOptions.offset = (page - 1) * limit;
-  }
-
-  const posts = await db.query.postsTable.findMany(queryOptions);
+    orderBy: (posts, { desc }) => [desc(posts.createdAt)],
+    limit: limit,
+    offset: page && limit ? (page - 1) * limit : undefined
+  });
 
   // Sign URLs
   const signedPosts = await Promise.all(

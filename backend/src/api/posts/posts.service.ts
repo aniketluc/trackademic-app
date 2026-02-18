@@ -13,7 +13,7 @@ import { getRedisClient } from "../../utils/redis.js";
 
 // AI imports
 import { generatePostInsights } from "../../utils/ai.service.js";
-import { extractTextFromFile } from "../../utils/file-parser.service.js";
+import { extractTextFromFile, getFileBuffer } from "../../utils/file-parser.service.js";
 import { postInsightsTable } from "../../db/schema/post-insights.js";
 import { extractAcademicIdentifiers } from "../../utils/academic-identifiers.js";
 
@@ -546,17 +546,25 @@ export const generateAndStorePostInsights = async (postId: string, force = false
     }
 
     try {
-        // 4. Extract text from the first valid file
+        // 4. Extract text and buffer for multi-modal analysis
         let fileContent: string | null = null;
+        let fileData: { buffer: Buffer; mimeType: string } | null = null;
+        
         try {
             if (post.files && post.files.length > 0) {
                 const firstFile = post.files[0];
-                if (firstFile && (firstFile.fileType === 'pdf' || firstFile.fileType === 'docx')) {
-                    fileContent = await extractTextFromFile(firstFile.fileUrl, firstFile.fileType);
+                if (firstFile) {
+                    // Always try to get buffer for Gemini to "see" the file (PDF, Image, etc.)
+                    fileData = await getFileBuffer(firstFile.fileUrl);
+                    
+                    // Also try to extract text if it's a document (for better context)
+                    if (firstFile.fileType === 'pdf' || firstFile.fileType === 'docx') {
+                        fileContent = await extractTextFromFile(firstFile.fileUrl, firstFile.fileType);
+                    }
                 }
             }
         } catch (fileError) {
-            console.warn("File text extraction failed, proceeding with description only:", fileError);
+            console.warn("File processing failed, proceeding with description only:", fileError);
         }
 
         // 5. Pre-extract identifiers using regex (Reliable fallback)
@@ -564,8 +572,12 @@ export const generateAndStorePostInsights = async (postId: string, force = false
         
         let aiResult;
         try {
-            // 6. Generate AI insights
-            aiResult = await generatePostInsights(post.description || "", fileContent || "");
+            // 6. Generate AI insights with multi-modal support
+            aiResult = await generatePostInsights(
+                post.description || "", 
+                fileContent || "", 
+                fileData || undefined
+            );
         } catch (aiError) {
             console.warn("AI Insight generation failed, using regex fallback:", aiError);
             // Fallback result if AI fails (quota or error)

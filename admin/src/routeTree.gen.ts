@@ -17,6 +17,7 @@ import { Route as FeedbackRouteImport } from './routes/feedback'
 import { Route as EventsRouteImport } from './routes/events'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as PostsIndexRouteImport } from './routes/posts.index'
 import { Route as PostsPendingRouteImport } from './routes/posts.pending'
 import { Route as UsersUserIdPostsRouteImport } from './routes/users.$userId.posts'
 
@@ -60,6 +61,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PostsIndexRoute = PostsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => PostsRoute,
+} as any)
 const PostsPendingRoute = PostsPendingRouteImport.update({
   id: '/pending',
   path: '/pending',
@@ -81,6 +87,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/users': typeof UsersRouteWithChildren
   '/posts/pending': typeof PostsPendingRoute
+  '/posts/': typeof PostsIndexRoute
   '/users/$userId/posts': typeof UsersUserIdPostsRoute
 }
 export interface FileRoutesByTo {
@@ -89,10 +96,10 @@ export interface FileRoutesByTo {
   '/events': typeof EventsRoute
   '/feedback': typeof FeedbackRoute
   '/login': typeof LoginRoute
-  '/posts': typeof PostsRouteWithChildren
   '/settings': typeof SettingsRoute
   '/users': typeof UsersRouteWithChildren
   '/posts/pending': typeof PostsPendingRoute
+  '/posts': typeof PostsIndexRoute
   '/users/$userId/posts': typeof UsersUserIdPostsRoute
 }
 export interface FileRoutesById {
@@ -106,6 +113,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/users': typeof UsersRouteWithChildren
   '/posts/pending': typeof PostsPendingRoute
+  '/posts/': typeof PostsIndexRoute
   '/users/$userId/posts': typeof UsersUserIdPostsRoute
 }
 export interface FileRouteTypes {
@@ -120,6 +128,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/users'
     | '/posts/pending'
+    | '/posts/'
     | '/users/$userId/posts'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -128,10 +137,10 @@ export interface FileRouteTypes {
     | '/events'
     | '/feedback'
     | '/login'
-    | '/posts'
     | '/settings'
     | '/users'
     | '/posts/pending'
+    | '/posts'
     | '/users/$userId/posts'
   id:
     | '__root__'
@@ -144,6 +153,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/users'
     | '/posts/pending'
+    | '/posts/'
     | '/users/$userId/posts'
   fileRoutesById: FileRoutesById
 }
@@ -216,6 +226,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/posts/': {
+      id: '/posts/'
+      path: '/'
+      fullPath: '/posts/'
+      preLoaderRoute: typeof PostsIndexRouteImport
+      parentRoute: typeof PostsRoute
+    }
     '/posts/pending': {
       id: '/posts/pending'
       path: '/pending'
@@ -235,10 +252,12 @@ declare module '@tanstack/react-router' {
 
 interface PostsRouteChildren {
   PostsPendingRoute: typeof PostsPendingRoute
+  PostsIndexRoute: typeof PostsIndexRoute
 }
 
 const PostsRouteChildren: PostsRouteChildren = {
   PostsPendingRoute: PostsPendingRoute,
+  PostsIndexRoute: PostsIndexRoute,
 }
 
 const PostsRouteWithChildren = PostsRoute._addFileChildren(PostsRouteChildren)

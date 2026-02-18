@@ -41,6 +41,50 @@ async function streamToBuffer(stream: Readable): Promise<Buffer> {
   });
 }
 
+export const getFileBuffer = async (
+  fileUrl: string
+): Promise<{ buffer: Buffer; mimeType: string } | null> => {
+  try {
+    const s3Client = getS3Client();
+    if (!s3Client) return null;
+
+    let s3Key = fileUrl;
+    if (fileUrl.startsWith("https://")) {
+      const url = new URL(fileUrl);
+      s3Key = url.pathname.substring(1);
+    }
+
+    const command = new GetObjectCommand({
+      Bucket: process.env.S3_BUCKET_NAME!,
+      Key: s3Key,
+    });
+    const { Body, ContentType } = await s3Client.send(command);
+
+    if (!Body || !(Body instanceof Readable)) {
+      throw new Error("Failed to download file from S3.");
+    }
+
+    const buffer = await streamToBuffer(Body);
+    
+    let decompressedBuffer = buffer;
+    if (buffer.length > 2 && buffer[0] === 0x1f && buffer[1] === 0x8b) {
+        try {
+            decompressedBuffer = zlib.gunzipSync(buffer);
+        } catch (err) {
+            console.warn("Decompression failed", err);
+        }
+    }
+
+    return { 
+      buffer: decompressedBuffer, 
+      mimeType: ContentType || "application/octet-stream" 
+    };
+  } catch (error) {
+    console.error("Error fetching file buffer:", error);
+    return null;
+  }
+};
+
 export const extractTextFromFile = async (
   fileUrl: string,
   fileType: "pdf" | "docx" | "image"

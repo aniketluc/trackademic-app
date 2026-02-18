@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
 let genAI: GoogleGenerativeAI | null = null;
@@ -12,20 +13,27 @@ const initializeAI = () => {
   return new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 };
 
+// Initial module-level attempt
 genAI = initializeAI();
 
 const getModel = () => {
+  if (!genAI) {
+    // Retry initialization in case env variables were loaded after the module
+    genAI = initializeAI();
+  }
+
   if (!genAI) {
     throw new Error(
       "AI features are disabled. Please set GEMINI_API_KEY in your .env file."
     );
   }
-  return genAI.getGenerativeModel({ model: "gemini-2.0-flash-exp" });
+  return genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
 };
 
 export const generatePostInsights = async (
   description: string,
-  fileContent?: string
+  fileContent?: string,
+  fileData?: { buffer: Buffer; mimeType: string }
 ) => {
   const context = `
     Post Description:
@@ -33,7 +41,7 @@ export const generatePostInsights = async (
 
     ${
       fileContent
-        ? `Full Document Content (first 30k chars):\n${fileContent.substring(
+        ? `Extracted Text Content (first 30k chars):\n${fileContent.substring(
             0,
             30000
           )}`
@@ -42,17 +50,19 @@ export const generatePostInsights = async (
   `;
 
   const prompt = `
-    You are an academic document analyzer. Your task is to verify the validity of a research post and extract technical identifiers.
+    You are an academic document analyzer. Your task is to verify the validity of a research post, certificate, or academic document and extract technical identifiers.
     
+    If an image or document is provided, analyze its visual content (seals, signatures, titles, names) to provide a better summary.
+
     Return ONLY a JSON object with these keys:
-    1. "summary": A professional 2-3 sentence overview of the work.
-    2. "insights": An array of 3-5 specific academic or technical contributions.
+    1. "summary": A professional 2-3 sentence overview of the work or certificate.
+    2. "insights": An array of 3-5 specific academic or technical contributions or details (e.g., recipient, issuing body for certificates).
     3. "identifiers": {
        "doi": "Strictly extract the DOI (e.g., 10.1101/...) if present, else null",
        "issn": "Extract the ISSN (e.g., 1234-567X) if present, else null",
        "isbn": "Extract the ISBN (e.g., 978-...) if present, else null"
     }
-    4. "trustScore": A number (0-100) representing the likelihood this is a legitimate academic work based on language, structure, and presence of identifiers.
+    4. "trustScore": A number (0-100) representing the likelihood this is a legitimate academic work or valid certificate based on visual evidence, language, and structure.
 
     Context:
     ---
@@ -62,18 +72,34 @@ export const generatePostInsights = async (
 
   try {
     const model = getModel();
-    const result = await model.generateContent(prompt);
+    
+    // Prepare multi-modal parts
+    const parts: any[] = [{ text: prompt }];
+    
+    if (fileData) {
+      parts.push({
+        inlineData: {
+          data: fileData.buffer.toString("base64"),
+          mimeType: fileData.mimeType
+        }
+      });
+    }
+
+    const result = await model.generateContent(parts);
     const response = result.response;
     const text = response.text();
 
-    // Clean the response to be valid JSON
-    const jsonString = text.replace(/```json\n?|\n?```/g, "").trim();
+    // Robust JSON extraction: Find content between the first '{' and last '}'
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    const jsonString = jsonMatch ? jsonMatch[0] : text;
 
     let parsed;
     try {
       parsed = JSON.parse(jsonString);
     } catch (parseError) {
-      console.error("Failed to parse AI response as JSON:", jsonString);
+      console.error("Failed to parse AI response as JSON.");
+      console.error("Raw text from AI:", text);
+      console.error("Extracted JSON string:", jsonString);
       throw new Error("Invalid JSON response from AI model.");
     }
 
@@ -136,7 +162,11 @@ export const generatePlatformInsights = async (stats: {
     const result = await model.generateContent(prompt);
     const response = result.response;
     const text = response.text();
-    const jsonString = text.replace(/```json\n?|\n?```/g, "").trim();
+    
+    // Robust JSON extraction
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    const jsonString = jsonMatch ? jsonMatch[0] : text;
+    
     return JSON.parse(jsonString);
   } catch (error) {
     console.error("AI Platform Insight Error:", error);

@@ -7,7 +7,6 @@ import { Server } from "socket.io";
 import apiRoutes from "./api/index.js";
 import { initializeSocketIO } from "./api/messages/socket.js";
 import { connectRedis } from "./utils/redis.js";
-
 config();
 
 process.on("uncaughtException", (err) => {
@@ -25,10 +24,8 @@ process.on("unhandledRejection", (err: any) => {
 const allowedOrigins = [
   "https://web-536945476468.us-central1.run.app",
   "https://admin-536945476468.us-central1.run.app",
-  "https://app.trackademic.online",
-  "https://admin.trackademic.online",
   "http://localhost:5173",
-  "http://localhost:3000",
+  "http://localhost:5174",
 ];
 
 const app = express();
@@ -47,7 +44,7 @@ app.use(
   cors({
     origin: allowedOrigins,
     credentials: true, // allow cookies
-  })
+  }),
 );
 
 const PORT = process.env.PORT || 5000;
@@ -64,7 +61,7 @@ app.use((req, res, next) => {
 app.use((req, res, next) => {
   if (
     req.url.match(
-      /\/(wp-includes|xmlrpc\.php|wp-admin|wp-content|wp-login\.php)/i
+      /\/(wp-includes|xmlrpc\.php|wp-admin|wp-content|wp-login\.php)/i,
     )
   ) {
     console.log(`[BOT BLOCKED] ${req.method} ${req.url}`);

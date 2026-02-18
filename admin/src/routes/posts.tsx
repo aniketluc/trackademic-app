@@ -1,8 +1,7 @@
-import { createFileRoute, redirect } from '@tanstack/react-router';
-import PostsManagement from '../pages/PostsManagement';
+import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
 
 export const Route = createFileRoute('/posts')({
-  component: PostsManagement,
+  component: () => <Outlet />,
   beforeLoad: ({ context }: any) => {
     if (!context.auth.isAuthenticated) {
       throw redirect({
