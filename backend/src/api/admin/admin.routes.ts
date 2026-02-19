@@ -4,6 +4,7 @@ import { requireAuth } from "../../middleware/auth.middleware.js";
 import {
   analyzePost,
   approvePost,
+  changePostVisibility,
   changeUserAvatar,
   changeUserRole,
   declinePost,
@@ -38,6 +39,7 @@ router.get("/users/:userId/avatar", changeUserAvatar);
 router.get("/posts-pending-only", listPendingPosts);
 router.get("/posts", listAllPosts);
 router.get("/posts/:postId/analyze", analyzePost);
+router.patch("/posts/:postId/visibility", changePostVisibility);
 router.delete("/posts/:postId", deletePost);
 router.get("/posts/:postId", reviewPost);
 router.post("/posts/:postId/approve", approvePost);

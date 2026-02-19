@@ -3,7 +3,7 @@ import { Input } from "@/components/ui/input";
 import { UserAvatar } from "@/components/user-avatar";
 import { api } from "@/lib/api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMessaging, useOnlineStatus } from "@/hooks/use-socket";
 import { useUser } from "@/hooks/use-user";
 import {
@@ -62,9 +62,13 @@ export const Route = createFileRoute("/_app/messages")({
 export default function MessagesPage() {
   const { data: currentUser } = useUser();
   const { userId: targetUserId } = Route.useSearch();
+  const navigate = useNavigate();
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [showMobileChat, setShowMobileChat] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+
+  // Track if we've already processed the targetUserId to avoid loops
+  const [processedTargetUserId, setProcessedTargetUserId] = useState<string | null>(null);
 
   useEffect(() => {
     document.title = "Messages | Trackademic";
@@ -128,12 +132,15 @@ export default function MessagesPage() {
 
   useEffect(() => {
     if (conversations) {
-      if (targetUserId) {
+      if (targetUserId && targetUserId !== processedTargetUserId) {
         const targetConv = conversations.find(c => c.user.id === targetUserId);
         if (targetConv) {
           setSelectedConversationId(targetConv.id);
           setPlaceholderConversation(null);
           setShowMobileChat(true);
+          setProcessedTargetUserId(targetUserId);
+          // Clear search parameter to allow switching conversations
+          navigate({ to: "/messages", replace: true, search: {} });
         } else if (targetUser) {
             // Create a temporary conversation object
             setPlaceholderConversation({
@@ -142,15 +149,18 @@ export default function MessagesPage() {
             });
             setSelectedConversationId("new");
             setShowMobileChat(true);
+            setProcessedTargetUserId(targetUserId);
+            // Clear search parameter to allow switching conversations
+            navigate({ to: "/messages", replace: true, search: {} });
         }
-      } else if (!selectedConversationId) {
+      } else if (!selectedConversationId && !targetUserId) {
         // Only auto-select on desktop
         if (window.innerWidth >= 768 && conversations.length > 0) {
           setSelectedConversationId(conversations[0].id);
         }
       }
     }
-  }, [conversations, targetUserId, selectedConversationId, targetUser]);
+  }, [conversations, targetUserId, selectedConversationId, targetUser, processedTargetUserId, navigate]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -256,6 +266,8 @@ export default function MessagesPage() {
   const handleSelectConversation = (id: string) => {
     setSelectedConversationId(id);
     setShowMobileChat(true);
+    // Ensure search parameter is clear when switching manually
+    navigate({ to: "/messages", search: {} });
   };
 
   const handleBackToList = () => {

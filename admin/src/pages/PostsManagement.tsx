@@ -23,6 +23,7 @@ interface Post {
   id: string;
   title: string;
   type: string;
+  visibility: 'public' | 'private';
   verificationStatus: string;
   isDeleted: boolean;
   createdAt: string;
@@ -39,6 +40,11 @@ const statusColors: Record<string, any> = {
   verified: 'success',
   pending: 'warning',
   rejected: 'error',
+};
+
+const visibilityColors: Record<string, any> = {
+  public: 'primary',
+  private: 'default',
 };
 
 export default function PostsManagement() {
@@ -124,6 +130,13 @@ export default function PostsManagement() {
   const processRowUpdate = React.useCallback(
     async (newRow: GridRowModel<Post>, oldRow: GridRowModel<Post>) => {
       try {
+        if (newRow.visibility !== oldRow.visibility) {
+           await api.patch(`/api/admin/posts/${newRow.id}/visibility`, { visibility: newRow.visibility });
+           setSnackbar({ children: 'Post visibility updated', severity: 'success' });
+           queryClient.invalidateQueries({ queryKey: ['admin', 'posts'] });
+           return newRow;
+        }
+
         if (newRow.verificationStatus !== oldRow.verificationStatus) {
           if (newRow.verificationStatus === 'verified') {
             await api.post(`/api/admin/posts/${newRow.id}/approve`);
@@ -209,6 +222,44 @@ export default function PostsManagement() {
              </Box>
           );
       }
+    },
+    {
+      field: 'visibility',
+      headerName: 'Visibility',
+      width: 120,
+      editable: true,
+      type: 'singleSelect',
+      valueOptions: ['public', 'private'],
+      renderCell: (params) => (
+        <Box sx={{ display: 'flex', alignItems: 'center', height: '100%' }}>
+            <Chip 
+              label={params.value} 
+              size="small" 
+              color={visibilityColors[params.value]} 
+              variant={params.value === 'private' ? 'outlined' : 'filled'}
+              sx={{ fontWeight: 500, cursor: 'pointer' }} 
+            />
+        </Box>
+      ),
+      renderEditCell: (params) => (
+        <Select
+          value={params.value}
+          fullWidth
+          size="small"
+          defaultOpen
+          onChange={(event: SelectChangeEvent) => {
+            params.api.setEditCellValue({ id: params.id, field: params.field, value: event.target.value });
+            params.api.stopCellEditMode({ id: params.id, field: params.field });
+          }}
+          sx={{ height: '100%' }}
+        >
+          {['public', 'private'].map((option) => (
+            <MenuItem key={option} value={option}>
+              {option.toUpperCase()}
+            </MenuItem>
+          ))}
+        </Select>
+      )
     },
     {
       field: 'verificationStatus',

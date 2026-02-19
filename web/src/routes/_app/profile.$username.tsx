@@ -578,19 +578,21 @@ function ProfilePage() {
                 <h3 className="text-[12px] font-bold uppercase tracking-wide text-zinc-500">
                   Data_Governance
                 </h3>
-                <Button
-                  onClick={handleDownloadCV}
-                  disabled={isDownloadingCV}
-                  className="w-full bg-emerald-500 text-zinc-950 font-bold uppercase text-[10px] h-11 hover:bg-emerald-400"
-                >
-                  {isDownloadingCV ? (
-                    <InlineLoader className="text-zinc-950" />
-                  ) : (
-                    <>
-                      <Download size={14} className="mr-2" /> Auto-Generate CV
-                    </>
-                  )}
-                </Button>
+                {isOwnProfile && (
+                  <Button
+                    onClick={handleDownloadCV}
+                    disabled={isDownloadingCV}
+                    className="w-full bg-emerald-500 text-zinc-950 font-bold uppercase text-[10px] h-11 hover:bg-emerald-400"
+                  >
+                    {isDownloadingCV ? (
+                      <InlineLoader className="text-zinc-950" />
+                    ) : (
+                      <>
+                        <Download size={14} className="mr-2" /> Auto-Generate CV
+                      </>
+                    )}
+                  </Button>
+                )}
               </div>
             </section>
             <div className="p-6 bg-zinc-50 border border-zinc-100">

@@ -473,6 +473,22 @@ export const removePost = async (postId: string) => {
   return post;
 };
 
+/* Update Post Visibility */
+export const updatePostVisibility = async (postId: string, visibility: "public" | "private") => {
+  const [post] = await db
+    .update(postsTable)
+    .set({ visibility, updatedAt: new Date() })
+    .where(eq(postsTable.id, postId))
+    .returning();
+  
+  if (!post) throw new Error("Post visibility update failed");
+
+  // Invalidate cache
+  await invalidatePostsCache(postId);
+
+  return post;
+};
+
 /* Update User Role */
 export const updateUserRole = async (userId: string, role: "user" | "admin" | "faculty") => {
   const [user] = await db

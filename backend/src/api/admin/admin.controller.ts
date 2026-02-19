@@ -15,6 +15,7 @@ import {
   removePost,
   removeUser,
   toggleUserActiveStatus,
+  updatePostVisibility,
   updateUserAvatar,
   updateUserRole,
   verifyPost,
@@ -209,6 +210,13 @@ export const listPendingPosts = async (req: Request, res: Response) => {
 export const deletePost = async (req: Request, res: Response) => {
   const postId = req.params.postId as string;
   const post = await removePost(postId);
+  res.json(post);
+};
+
+export const changePostVisibility = async (req: Request, res: Response) => {
+  const postId = req.params.postId as string;
+  const { visibility } = req.body;
+  const post = await updatePostVisibility(postId, visibility);
   res.json(post);
 };
 
