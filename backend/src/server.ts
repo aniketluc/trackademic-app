@@ -85,6 +85,20 @@ app.use((req, res) => {
 // Global Error Handler
 app.use((err: any, req: any, res: any, next: any) => {
   console.error("Global Error Handler:", err);
+
+  if (err.name === "MulterError") {
+    if (err.code === "LIMIT_FILE_SIZE") {
+      return res.status(400).json({
+        message: "File size is too large. Max limit is 10MB.",
+        error: err.code,
+      });
+    }
+    return res.status(400).json({
+      message: `Upload error: ${err.message}`,
+      error: err.code,
+    });
+  }
+
   res.status(err.status || 500).json({
     message: err.message || "Internal Server Error",
     error: process.env.NODE_ENV === "development" ? err : {},

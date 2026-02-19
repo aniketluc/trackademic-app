@@ -40,6 +40,7 @@ import {
 } from "lucide-react";
 import { motion, type Variants } from "motion/react";
 import * as React from "react";
+import { useToast } from "@/components/ui/use-toast";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -90,6 +91,7 @@ export default function CreatePostDialog({
   const [isOpen, setIsOpen] = React.useState(false);
   const [files, setFiles] = React.useState<File[]>([]);
   const [fileError, setFileError] = React.useState<string | null>(null);
+  const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const {
@@ -149,6 +151,10 @@ export default function CreatePostDialog({
     },
     onSuccess: () => {
       setIsOpen(false);
+      toast({
+        title: post ? "Publication updated" : "Publication created",
+        description: "Your research index has been updated successfully.",
+      });
       // Invalidate all related queries to ensure the UI stays in sync
       queryClient.invalidateQueries({ queryKey: ["profile"] });
       queryClient.invalidateQueries({ queryKey: ["profile-posts"] });
@@ -156,7 +162,13 @@ export default function CreatePostDialog({
       queryClient.invalidateQueries({ queryKey: ["posts", "explore"] });
       queryClient.invalidateQueries({ queryKey: ["trending"] });
     },
-    onError: () => {
+    onError: (error: any) => {
+      const message = error.response?.data?.message || "Something went wrong. Please try again.";
+      toast({
+        variant: "destructive",
+        title: "Submission Error",
+        description: message,
+      });
       // If the mutation fails, invalidate to be safe and refetch from server
       queryClient.invalidateQueries({ queryKey: ["profile"] });
       queryClient.invalidateQueries({ queryKey: ["profile-posts"] });
@@ -192,6 +204,12 @@ export default function CreatePostDialog({
 
       if (images.length > 4) {
         setFileError("Maximum 4 images allowed.");
+        return;
+      }
+
+      const totalSize = allFiles.reduce((acc, f) => acc + f.size, 0);
+      if (totalSize > 10 * 1024 * 1024) {
+        setFileError("Total file size exceeds 10MB limit.");
         return;
       }
 
