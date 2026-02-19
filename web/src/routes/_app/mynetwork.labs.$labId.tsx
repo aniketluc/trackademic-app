@@ -9,7 +9,6 @@ import {
     FileText, 
     Upload, 
     ArrowLeft,
-    Shield,
     Calendar,
     MessageSquare,
     ExternalLink

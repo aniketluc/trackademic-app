@@ -111,6 +111,7 @@ export const getUserById = async (userId: string) => {
       image: usersTable.image,
       isEmailVerified: usersTable.isEmailVerified,
       isActive: usersTable.isActive,
+      isDeleted: usersTable.isDeleted,
       location: usersTable.location,
       createdAt: usersTable.createdAt,
       updatedAt: usersTable.updatedAt,

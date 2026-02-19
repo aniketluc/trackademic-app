@@ -17,7 +17,7 @@ import Select, { type SelectChangeEvent } from '@mui/material/Select';
 import ScienceIcon from '@mui/icons-material/Science';
 import DashboardLayout from '../dashboard/DashboardLayout';
 import ReviewDialog from '../dashboard/components/ReviewDialog';
-import { Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, TextField, Button, Card, CardContent } from '@mui/material';
+import { Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, TextField, Button } from '@mui/material';
 
 interface PendingPost {
   id: string;

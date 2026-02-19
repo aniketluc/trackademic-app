@@ -9,7 +9,6 @@ import { useNavigate } from "@tanstack/react-router";
 import { UserAvatar } from "@/components/user-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
 
 interface SearchResult {
   users: Array<{
