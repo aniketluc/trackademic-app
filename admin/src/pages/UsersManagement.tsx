@@ -53,7 +53,7 @@ const statusColors: Record<string, any> = {
 };
 
 function UserPostsDialog({ userId, open, onClose, userName }: { userId: string | null, open: boolean, onClose: () => void, userName: string }) {
-  const { data: posts, isLoading } = useQuery<Post[]>({
+  const { data: response, isLoading } = useQuery<{ data: Post[], total: number }>({
     queryKey: ['admin', 'users', userId, 'posts'],
     queryFn: async () => {
       const response = await api.get(`/api/admin/users/${userId}/posts`);
@@ -107,7 +107,7 @@ function UserPostsDialog({ userId, open, onClose, userName }: { userId: string |
       </DialogTitle>
       <DialogContent sx={{ p: 0, height: 500 }}>
         <DataGrid
-          rows={posts || []}
+          rows={response?.data || []}
           columns={columns}
           loading={isLoading}
           density="compact"
