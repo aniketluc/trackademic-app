@@ -2,8 +2,8 @@ import axios from "axios";
 
 export const api = axios.create({
   // baseURL: "https://api.trackademic.online/api",
-  // baseURL: "https://backend-536945476468.us-central1.run.app" + "/api",
-  baseURL: "http://localhost:5000/api",
+  baseURL: "https://backend-536945476468.us-central1.run.app" + "/api",
+  // baseURL: "http://localhost:5000/api",
   headers: {
     "Content-Type": "application/json",
   },
