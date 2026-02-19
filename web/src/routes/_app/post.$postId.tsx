@@ -17,17 +17,34 @@ import {
   Bookmark,
   Calendar,
   Clock,
-  Download,
   ExternalLink,
   Eye,
   FileText,
   Heart,
-  MessageSquare,
   ShieldX,
   Sparkles,
+  Image as ImageIcon,
 } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { 
+    Brain as Psychology 
+} from "lucide-react";
+import { useDispatch, useSelector } from "react-redux";
+import type { RootState } from "@/store";
+import {
+  initializePost,
+  toggleLike as toggleLikeAction,
+  toggleSave as toggleSaveAction,
+} from "@/store/interactions-slice";
+import { useEffect, useRef, useState } from "react";
 import { useToast } from "@/components/ui/use-toast";
+import { 
+    Dialog, 
+    DialogContent, 
+    DialogDescription, 
+    DialogHeader, 
+    DialogTitle, 
+    DialogTrigger 
+} from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/_app/post/$postId")({
   component: PostDetailComponent,
@@ -39,14 +56,8 @@ function PostDetailComponent() {
   const { data: currentUser } = useUser();
   const { toast } = useToast();
   const hasRecorded = useRef(false);
-
-  // Record view on mount
-  useEffect(() => {
-    if (postId && !hasRecorded.current) {
-      hasRecorded.current = true;
-      api.post(`/posts/${postId}/view`).catch(() => {});
-    }
-  }, [postId]);
+  const [peerReview, setPeerReview] = useState<any>(null);
+  const dispatch = useDispatch();
 
   const {
     data: post,
@@ -60,6 +71,57 @@ function PostDetailComponent() {
     },
   });
 
+  const interaction = useSelector((state: RootState) => state.interactions[postId ?? ""]);
+
+  // Record view on mount
+  useEffect(() => {
+    if (postId && !hasRecorded.current) {
+      hasRecorded.current = true;
+      api.post(`/posts/${postId}/view`).catch(() => {});
+    }
+  }, [postId]);
+
+  useEffect(() => {
+    if (post && postId) {
+      dispatch(
+        initializePost({
+          id: postId,
+          isLiked: post.isLiked || false,
+          isSaved: post.isSaved || false,
+          likes: post.stats?.likes || 0,
+          saves: post.stats?.saves || 0,
+          views: post.stats?.views || 0,
+        })
+      );
+    }
+  }, [dispatch, post, postId]);
+
+  const currentIsLiked = interaction?.isLiked ?? post?.isLiked ?? false;
+  const currentIsSaved = interaction?.isSaved ?? post?.isSaved ?? false;
+  const currentLikes = interaction?.likesCount ?? post?.stats?.likes ?? 0;
+  const currentSaves = interaction?.savesCount ?? post?.stats?.saves ?? 0;
+
+  const { mutate: mutatePeerReview, isPending: isReviewing } = useMutation({
+    mutationFn: async () => {
+        const response = await api.post(`/posts/${postId}/peer-review`);
+        return response.data;
+    },
+    onSuccess: (data) => {
+        setPeerReview(data);
+        toast({
+            title: "Peer Review Completed",
+            description: "AI has successfully simulated a professional review of your work."
+        });
+    },
+    onError: (err: any) => {
+        toast({
+            title: "Review Failed",
+            description: err.response?.data?.message || "Failed to generate AI peer review.",
+            variant: "destructive"
+        });
+    }
+  });
+
   useEffect(() => {
     if (post) {
       document.title = `${post.title} | Trackademic`;
@@ -71,11 +133,15 @@ function PostDetailComponent() {
       if (!currentUser) throw new Error("Unauthorized");
       return await api.post(`/actions/like/${postId}`);
     },
+    onMutate: () => {
+      if (postId) dispatch(toggleLikeAction(postId));
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["post", postId] });
       queryClient.invalidateQueries({ queryKey: ["posts"] });
     },
     onError: (err: any) => {
+        if (postId) dispatch(toggleLikeAction(postId)); // Rollback
         if (err.message === "Unauthorized") {
             toast({
                 title: "Authentication required",
@@ -91,11 +157,15 @@ function PostDetailComponent() {
         if (!currentUser) throw new Error("Unauthorized");
       return await api.post(`/actions/save/${postId}`);
     },
+    onMutate: () => {
+      if (postId) dispatch(toggleSaveAction(postId));
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["post", postId] });
       queryClient.invalidateQueries({ queryKey: ["posts"] });
     },
     onError: (err: any) => {
+        if (postId) dispatch(toggleSaveAction(postId)); // Rollback
         if (err.message === "Unauthorized") {
             toast({
                 title: "Authentication required",
@@ -282,7 +352,7 @@ function PostDetailComponent() {
                   variant="outline"
                   size="sm"
                   className={`gap-2 transition-all duration-300 ${
-                    post.isLiked ? "text-red-600 border-red-200 bg-red-50" : ""
+                    currentIsLiked ? "text-red-600 border-red-200 bg-red-50" : ""
                   }`}
                   onClick={() => toggleLike()}
                   disabled={isLiking}
@@ -290,16 +360,16 @@ function PostDetailComponent() {
                   <Heart
                     size={16}
                     className={`transition-all duration-300 ${
-                      post.isLiked ? "fill-current scale-110" : ""
+                      currentIsLiked ? "fill-current scale-110" : ""
                     }`}
                   />
-                  {post.stats?.likes || 0}
+                  {currentLikes}
                 </Button>
                 <Button
                   variant="outline"
                   size="sm"
                   className={`gap-2 transition-all duration-300 ${
-                    post.isSaved
+                    currentIsSaved
                       ? "text-blue-600 border-blue-200 bg-blue-50"
                       : ""
                   }`}
@@ -309,10 +379,10 @@ function PostDetailComponent() {
                   <Bookmark
                     size={16}
                     className={`transition-all duration-300 ${
-                      post.isSaved ? "fill-current scale-110" : ""
+                      currentIsSaved ? "fill-current scale-110" : ""
                     }`}
                   />
-                  {post.stats?.saves || 0}
+                  {currentSaves}
                 </Button>
               </div>
             </div>
@@ -418,82 +488,147 @@ function PostDetailComponent() {
 
             {/* Sidebar / Files */}
             <div className="md:col-span-4 space-y-6">
-              <section className="border border-zinc-200 p-4 rounded-sm space-y-4">
-                <h3 className="text-[10px] font-bold uppercase text-zinc-500 tracking-widest border-b border-zinc-100 pb-2">
-                  Artifacts ({post.files?.length || 0})
-                </h3>
+              <section className="border border-zinc-200 dark:border-zinc-800 p-4 rounded-sm space-y-4 bg-white/50 dark:bg-zinc-900/50 backdrop-blur-sm">
+                <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-2">
+                  <h3 className="text-[10px] font-bold uppercase text-zinc-500 tracking-widest">
+                    Shared Artifacts ({post.files?.length || 0})
+                  </h3>
+                </div>
 
                 {post.files && post.files.length > 0 ? (
                   <div className="space-y-3">
-                    {post.files.map((file) => (
-                      <div
-                        key={file.id}
-                        className="group p-3 bg-white border border-zinc-100 hover:border-zinc-300 transition-all rounded-sm"
-                      >
-                        <div className="flex items-start gap-3">
-                          <div className="size-8 bg-zinc-100 flex items-center justify-center rounded text-zinc-500">
-                            <FileText size={16} />
+                    {post.files.map((file) => {
+                      const isPdf = file.fileType === 'pdf';
+                      const isImage = file.fileType === 'image';
+                      return (
+                        <div
+                          key={file.id}
+                          onClick={() => window.open(file.fileUrl, '_blank')}
+                          className="group flex items-center gap-3 p-3 bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 hover:border-blue-200 dark:hover:border-blue-900 transition-all rounded-sm cursor-pointer shadow-sm hover:shadow-md"
+                        >
+                          <div className={`size-10 flex items-center justify-center rounded-sm transition-colors ${
+                              isPdf ? 'bg-red-50 text-red-600' : 
+                              isImage ? 'bg-blue-50 text-blue-600' : 
+                              'bg-zinc-50 text-zinc-500'
+                          }`}>
+                            {isPdf ? <FileText size={20} /> : isImage ? <ImageIcon size={20} /> : <FileText size={20} />}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="text-xs font-bold text-zinc-900 truncate uppercase tracking-tighter">
+                            <p className="text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate uppercase tracking-tighter group-hover:text-blue-600 transition-colors">
                               {file.fileUrl.split("/").pop() || "Resource File"}
                             </p>
-                            <p className="text-[10px] text-zinc-400 uppercase">
-                              {file.fileType}
+                            <p className="text-[9px] text-zinc-400 uppercase font-bold mt-0.5 tracking-widest">
+                              {file.fileType} • CLICK TO VIEW
                             </p>
                           </div>
+                          <ExternalLink size={12} className="text-zinc-300 group-hover:text-blue-600 transition-colors opacity-0 group-hover:opacity-100" />
                         </div>
-                        <div className="flex gap-2 mt-3 pt-3 border-t border-zinc-50 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-7 text-[9px] uppercase font-bold flex-1"
-                            asChild
-                          >
-                            <a
-                              href={file.fileUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              <ExternalLink size={10} className="mr-1" /> View
-                            </a>
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-7 text-[9px] uppercase font-bold flex-1"
-                          >
-                            <Download size={10} className="mr-1" /> Save
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : (
-                  <p className="text-xs text-zinc-400 italic">
+                  <p className="text-xs text-zinc-400 italic font-serif">
                     No files attached.
                   </p>
                 )}
               </section>
 
-              <section className="bg-zinc-900 text-zinc-100 p-6 space-y-4 rounded-sm shadow-xl shadow-zinc-200/50">
-                <Badge className="bg-amber-500 text-black hover:bg-amber-500 border-none text-[10px] font-bold uppercase px-2 h-4 rounded-full w-fit">
-                  Under Development
-                </Badge>
-                <div className="flex items-center gap-2">
-                  <MessageSquare size={16} className="text-zinc-400" />
-                  <h3 className="text-[10px] font-bold uppercase tracking-widest">
-                    Community Review
-                  </h3>
-                </div>
-                <p className="text-xs text-zinc-400 leading-relaxed">
-                  Join the discussion about this publication. Share your
-                  findings or ask the author for clarification.
-                </p>
-                <Button className="w-full bg-zinc-100 text-zinc-900 hover:bg-zinc-200 text-[10px] font-bold uppercase tracking-wide h-9">
-                  Open Discussion
-                </Button>
-              </section>
+              {post.type === 'research' && (
+                <section className="bg-zinc-900 text-zinc-100 p-6 space-y-4 rounded-sm shadow-xl shadow-zinc-200/50 relative overflow-hidden">
+                    <div className="absolute top-0 right-0 p-2 opacity-10">
+                        <Sparkles size={80} />
+                    </div>
+                    
+                    <div className="flex items-center gap-2 relative z-10">
+                    <Psychology className="size-4 text-blue-400" />
+                    <h3 className="text-[10px] font-bold uppercase tracking-widest">
+                        AI Peer Review Simulator
+                    </h3>
+                    </div>
+                    
+                    <p className="text-xs text-zinc-400 leading-relaxed relative z-10">
+                    Get a constructive, simulated peer review from an AI academic expert to improve your draft.
+                    </p>
+
+                    {peerReview ? (
+                        <div className="space-y-4 mt-4 animate-in fade-in slide-in-from-bottom-2 duration-500 relative z-10">
+                            <div className="flex justify-between items-end border-b border-zinc-800 pb-2">
+                                <div>
+                                    <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-tighter">Readiness Score</p>
+                                    <p className="text-2xl font-serif text-blue-400">{peerReview.readinessScore}%</p>
+                                </div>
+                                <div className="text-right">
+                                    <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-tighter">Clarity</p>
+                                    <p className="text-sm font-serif">{peerReview.clarityScore}%</p>
+                                </div>
+                            </div>
+
+                            <div className="space-y-2">
+                                <p className="text-[9px] font-bold text-zinc-500 uppercase">Predicted Impact</p>
+                                <p className="text-[11px] italic text-zinc-300 leading-relaxed">"{peerReview.academicImpact}"</p>
+                            </div>
+
+                            <Dialog>
+                                <DialogTrigger asChild>
+                                    <Button className="w-full bg-blue-600 text-white hover:bg-blue-700 text-[10px] font-bold uppercase tracking-wide h-9">
+                                        View Full Review
+                                    </Button>
+                                </DialogTrigger>
+                                <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+                                    <DialogHeader>
+                                        <DialogTitle className="font-serif text-2xl italic">Simulated Peer Review</DialogTitle>
+                                        <DialogDescription>
+                                            Professional feedback based on academic publishing standards.
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                    <div className="space-y-6 mt-4">
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <div className="p-4 bg-green-50/50 rounded-sm border border-green-100">
+                                                <h4 className="text-[10px] font-bold text-green-700 uppercase mb-2">Strengths</h4>
+                                                <ul className="text-xs space-y-1 text-green-900">
+                                                    {peerReview.strengths.map((s: string, i: number) => <li key={i}>• {s}</li>)}
+                                                </ul>
+                                            </div>
+                                            <div className="p-4 bg-red-50/50 rounded-sm border border-red-100">
+                                                <h4 className="text-[10px] font-bold text-red-700 uppercase mb-2">Weaknesses</h4>
+                                                <ul className="text-xs space-y-1 text-red-900">
+                                                    {peerReview.weaknesses.map((w: string, i: number) => <li key={i}>• {w}</li>)}
+                                                </ul>
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-2">
+                                            <h4 className="text-[10px] font-bold text-zinc-500 uppercase">Methodology Check</h4>
+                                            <p className="text-sm leading-relaxed">{peerReview.methodologyCheck}</p>
+                                        </div>
+
+                                        <div className="space-y-3 pt-4 border-t">
+                                            <h4 className="text-xs font-bold uppercase">Next Steps & Suggestions</h4>
+                                            <div className="space-y-2">
+                                                {peerReview.suggestions.map((s: string, i: number) => (
+                                                    <div key={i} className="flex gap-3 items-start p-3 bg-zinc-50 rounded-sm">
+                                                        <span className="bg-zinc-900 text-white size-5 flex items-center justify-center text-[10px] font-bold rounded-full flex-shrink-0">{i+1}</span>
+                                                        <p className="text-xs text-zinc-700">{s}</p>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </DialogContent>
+                            </Dialog>
+                        </div>
+                    ) : (
+                        <Button 
+                            className="w-full bg-zinc-100 text-zinc-900 hover:bg-zinc-200 text-[10px] font-bold uppercase tracking-wide h-9"
+                            onClick={() => mutatePeerReview()}
+                            disabled={isReviewing}
+                        >
+                            {isReviewing ? <InlineLoader className="mr-2" /> : <Sparkles className="size-3 mr-2" />}
+                            {isReviewing ? "Simulating Review..." : "Start AI Review"}
+                        </Button>
+                    )}
+                </section>
+              )}
             </div>
           </div>
         </article>

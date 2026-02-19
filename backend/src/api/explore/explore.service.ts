@@ -98,7 +98,10 @@ export const getExplorePosts = async (
 
     .groupBy(postsTable.id, usersTable.id)
 
-    .orderBy(desc(postsTable.createdAt))
+    .orderBy(
+      desc(sql`CASE WHEN ${postsTable.verificationStatus} = 'verified' THEN 1 ELSE 0 END`),
+      desc(postsTable.createdAt)
+    )
     .limit(limit)
     .offset(offset);
 
@@ -125,6 +128,61 @@ export const getExplorePosts = async (
       totalPosts,
     },
   };
+};
+
+export const getCollaboratorSuggestions = async (userId: string) => {
+    // 1. Get current user's discipline
+    const user = await db.query.usersTable.findFirst({
+        where: eq(usersTable.id, userId),
+        columns: { department: true }
+    });
+
+    const userDept = user?.department;
+
+    // 2. Find users who are NOT the current user and NOT already connected
+    // Rank them by department matching first, then by creation date
+    const suggestions = await db.select({
+        id: usersTable.id,
+        username: usersTable.username,
+        name: usersTable.name,
+        image: usersTable.image,
+        department: usersTable.department,
+        headline: usersTable.headline,
+        deptMatch: userDept ? sql<number>`CASE WHEN ${usersTable.department} = ${userDept} THEN 1 ELSE 0 END` : sql<number>`0`
+    })
+    .from(usersTable)
+    .where(
+        and(
+            eq(usersTable.isActive, true),
+            eq(usersTable.isDeleted, false),
+            sql`${usersTable.id} != ${userId}`,
+            // Not already connected/pending
+            sql`NOT EXISTS (
+                SELECT 1 FROM ${followsTable} f 
+                WHERE (
+                    (f.follower_id = ${userId} AND f.following_id = ${usersTable.id}) 
+                    OR 
+                    (f.follower_id = ${usersTable.id} AND f.following_id = ${userId})
+                )
+            )`
+        )
+    )
+    .orderBy(
+        desc(userDept ? sql`CASE WHEN ${usersTable.department} = ${userDept} THEN 1 ELSE 0 END` : sql`0`), 
+        desc(usersTable.createdAt)
+    )
+    .limit(5);
+
+    // Sign URLs
+    await Promise.all(
+        suggestions.map(async (s) => {
+            if (s.image) {
+                s.image = (await signUrl(s.image)) || s.image;
+            }
+        })
+    );
+
+    return suggestions;
 };
 
 export const getTrendingPost = async () => {

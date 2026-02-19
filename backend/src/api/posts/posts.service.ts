@@ -12,7 +12,7 @@ import { signUrl, uploadFileToS3, deleteFileFromS3 } from "../../utils/s3.js";
 import { getRedisClient } from "../../utils/redis.js";
 
 // AI imports
-import { generatePostInsights } from "../../utils/ai.service.js";
+import { generatePostInsights, generatePeerReview } from "../../utils/ai.service.js";
 import { extractTextFromFile, getFileBuffer } from "../../utils/file-parser.service.js";
 import { postInsightsTable } from "../../db/schema/post-insights.js";
 import { extractAcademicIdentifiers } from "../../utils/academic-identifiers.js";
@@ -623,3 +623,28 @@ export const generateAndStorePostInsights = async (postId: string, force = false
         throw error; // Re-throw to be caught by controller
     }
 }
+
+export const getPeerReview = async (postId: string) => {
+    const post = await db.query.postsTable.findFirst({
+        where: eq(postsTable.id, postId),
+        with: {
+            files: true
+        }
+    });
+
+    if (!post) throw new Error("Post not found");
+
+    let fileContent = "";
+    if (post.files && post.files.length > 0 && post.files[0]) {
+        // Extract text from the first file for simplicity
+        try {
+            const extracted = await extractTextFromFile(post.files[0].fileUrl, post.files[0].fileType);
+            fileContent = extracted || "";
+        } catch (err) {
+            console.error("Failed to extract text for peer review:", err);
+        }
+    }
+
+    const review = await generatePeerReview(post.title, post.description || "", fileContent);
+    return review;
+};

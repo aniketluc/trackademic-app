@@ -11,3 +11,4 @@ export * from "./post-views.js";
 export * from "./posts.js";
 export * from "./user-links.js";
 export * from "./users.js";
+export * from "./labs.js";

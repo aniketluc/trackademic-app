@@ -25,6 +25,7 @@ import { Route as authRegisterRouteImport } from './routes/(auth)/register'
 import { Route as authLoginRouteImport } from './routes/(auth)/login'
 import { Route as AppProfileUsernameRouteImport } from './routes/_app/profile.$username'
 import { Route as AppPostPostIdRouteImport } from './routes/_app/post.$postId'
+import { Route as AppMynetworkLabsLabIdRouteImport } from './routes/_app/mynetwork.labs.$labId'
 
 const VerifyEmailRoute = VerifyEmailRouteImport.update({
   id: '/verify-email',
@@ -105,6 +106,11 @@ const AppPostPostIdRoute = AppPostPostIdRouteImport.update({
   path: '/post/$postId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMynetworkLabsLabIdRoute = AppMynetworkLabsLabIdRouteImport.update({
+  id: '/labs/$labId',
+  path: '/labs/$labId',
+  getParentRoute: () => AppMynetworkRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
@@ -117,11 +123,12 @@ export interface FileRoutesByFullPath {
   '/explore': typeof AppExploreRoute
   '/library': typeof AppLibraryRoute
   '/messages': typeof AppMessagesRoute
-  '/mynetwork': typeof AppMynetworkRoute
+  '/mynetwork': typeof AppMynetworkRouteWithChildren
   '/notifications': typeof AppNotificationsRoute
   '/': typeof AppIndexRoute
   '/post/$postId': typeof AppPostPostIdRoute
   '/profile/$username': typeof AppProfileUsernameRoute
+  '/mynetwork/labs/$labId': typeof AppMynetworkLabsLabIdRoute
 }
 export interface FileRoutesByTo {
   '/about': typeof AboutRoute
@@ -134,11 +141,12 @@ export interface FileRoutesByTo {
   '/explore': typeof AppExploreRoute
   '/library': typeof AppLibraryRoute
   '/messages': typeof AppMessagesRoute
-  '/mynetwork': typeof AppMynetworkRoute
+  '/mynetwork': typeof AppMynetworkRouteWithChildren
   '/notifications': typeof AppNotificationsRoute
   '/': typeof AppIndexRoute
   '/post/$postId': typeof AppPostPostIdRoute
   '/profile/$username': typeof AppProfileUsernameRoute
+  '/mynetwork/labs/$labId': typeof AppMynetworkLabsLabIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -153,11 +161,12 @@ export interface FileRoutesById {
   '/_app/explore': typeof AppExploreRoute
   '/_app/library': typeof AppLibraryRoute
   '/_app/messages': typeof AppMessagesRoute
-  '/_app/mynetwork': typeof AppMynetworkRoute
+  '/_app/mynetwork': typeof AppMynetworkRouteWithChildren
   '/_app/notifications': typeof AppNotificationsRoute
   '/_app/': typeof AppIndexRoute
   '/_app/post/$postId': typeof AppPostPostIdRoute
   '/_app/profile/$username': typeof AppProfileUsernameRoute
+  '/_app/mynetwork/labs/$labId': typeof AppMynetworkLabsLabIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -177,6 +186,7 @@ export interface FileRouteTypes {
     | '/'
     | '/post/$postId'
     | '/profile/$username'
+    | '/mynetwork/labs/$labId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/about'
@@ -194,6 +204,7 @@ export interface FileRouteTypes {
     | '/'
     | '/post/$postId'
     | '/profile/$username'
+    | '/mynetwork/labs/$labId'
   id:
     | '__root__'
     | '/_app'
@@ -212,6 +223,7 @@ export interface FileRouteTypes {
     | '/_app/'
     | '/_app/post/$postId'
     | '/_app/profile/$username'
+    | '/_app/mynetwork/labs/$labId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -339,14 +351,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPostPostIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/mynetwork/labs/$labId': {
+      id: '/_app/mynetwork/labs/$labId'
+      path: '/labs/$labId'
+      fullPath: '/mynetwork/labs/$labId'
+      preLoaderRoute: typeof AppMynetworkLabsLabIdRouteImport
+      parentRoute: typeof AppMynetworkRoute
+    }
   }
 }
+
+interface AppMynetworkRouteChildren {
+  AppMynetworkLabsLabIdRoute: typeof AppMynetworkLabsLabIdRoute
+}
+
+const AppMynetworkRouteChildren: AppMynetworkRouteChildren = {
+  AppMynetworkLabsLabIdRoute: AppMynetworkLabsLabIdRoute,
+}
+
+const AppMynetworkRouteWithChildren = AppMynetworkRoute._addFileChildren(
+  AppMynetworkRouteChildren,
+)
 
 interface AppRouteChildren {
   AppExploreRoute: typeof AppExploreRoute
   AppLibraryRoute: typeof AppLibraryRoute
   AppMessagesRoute: typeof AppMessagesRoute
-  AppMynetworkRoute: typeof AppMynetworkRoute
+  AppMynetworkRoute: typeof AppMynetworkRouteWithChildren
   AppNotificationsRoute: typeof AppNotificationsRoute
   AppIndexRoute: typeof AppIndexRoute
   AppPostPostIdRoute: typeof AppPostPostIdRoute
@@ -357,7 +388,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppExploreRoute: AppExploreRoute,
   AppLibraryRoute: AppLibraryRoute,
   AppMessagesRoute: AppMessagesRoute,
-  AppMynetworkRoute: AppMynetworkRoute,
+  AppMynetworkRoute: AppMynetworkRouteWithChildren,
   AppNotificationsRoute: AppNotificationsRoute,
   AppIndexRoute: AppIndexRoute,
   AppPostPostIdRoute: AppPostPostIdRoute,

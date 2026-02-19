@@ -1,6 +1,6 @@
 import { Response } from "express";
 import { AuthRequest } from "../../middleware/auth.middleware.js";
-import { getExplorePosts, getTrendingPost, getExploreStats } from "./explore.service.js";
+import { getExplorePosts, getTrendingPost, getExploreStats, getCollaboratorSuggestions } from "./explore.service.js";
 
 export const explore = async (req: AuthRequest, res: Response) => {
   try {
@@ -18,6 +18,20 @@ export const explore = async (req: AuthRequest, res: Response) => {
     console.error("Explore error:", err);
     res.status(500).json({ message: err.message });
   }
+};
+
+export const getCollaborators = async (req: AuthRequest, res: Response) => {
+    try {
+        const userId = req.user?.id;
+        if (!userId) {
+            return res.status(401).json({ message: "Unauthorized" });
+        }
+        const collaborators = await getCollaboratorSuggestions(userId);
+        res.json(collaborators);
+    } catch (err: any) {
+        console.error("Collaborators error:", err);
+        res.status(500).json({ message: err.message });
+    }
 };
 
 export const getStats = async (req: AuthRequest, res: Response) => {

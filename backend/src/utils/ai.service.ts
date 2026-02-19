@@ -1,12 +1,12 @@
-import "dotenv/config";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import "dotenv/config";
 
 let genAI: GoogleGenerativeAI | null = null;
 
 const initializeAI = () => {
   if (!process.env.GEMINI_API_KEY) {
     console.warn(
-      "GEMINI_API_KEY environment variable is not set. AI features will be disabled."
+      "GEMINI_API_KEY environment variable is not set. AI features will be disabled.",
     );
     return null;
   }
@@ -16,7 +16,7 @@ const initializeAI = () => {
 // Initial module-level attempt
 genAI = initializeAI();
 
-const getModel = () => {
+export const getModel = () => {
   if (!genAI) {
     // Retry initialization in case env variables were loaded after the module
     genAI = initializeAI();
@@ -24,16 +24,16 @@ const getModel = () => {
 
   if (!genAI) {
     throw new Error(
-      "AI features are disabled. Please set GEMINI_API_KEY in your .env file."
+      "AI features are disabled. Please set GEMINI_API_KEY in your .env file.",
     );
   }
-  return genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+  return genAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
 };
 
 export const generatePostInsights = async (
   description: string,
   fileContent?: string,
-  fileData?: { buffer: Buffer; mimeType: string }
+  fileData?: { buffer: Buffer; mimeType: string },
 ) => {
   const context = `
     Post Description:
@@ -43,7 +43,7 @@ export const generatePostInsights = async (
       fileContent
         ? `Extracted Text Content (first 30k chars):\n${fileContent.substring(
             0,
-            30000
+            30000,
           )}`
         : ""
     }
@@ -72,16 +72,16 @@ export const generatePostInsights = async (
 
   try {
     const model = getModel();
-    
+
     // Prepare multi-modal parts
     const parts: any[] = [{ text: prompt }];
-    
+
     if (fileData) {
       parts.push({
         inlineData: {
           data: fileData.buffer.toString("base64"),
-          mimeType: fileData.mimeType
-        }
+          mimeType: fileData.mimeType,
+        },
       });
     }
 
@@ -115,7 +115,7 @@ export const generatePostInsights = async (
     if (error instanceof Error) {
       if (error.message.includes("API key")) {
         throw new Error(
-          "Invalid Gemini API key. Please check your GEMINI_API_KEY environment variable."
+          "Invalid Gemini API key. Please check your GEMINI_API_KEY environment variable.",
         );
       }
       if (error.message.includes("quota")) {
@@ -127,6 +127,47 @@ export const generatePostInsights = async (
     }
 
     throw new Error("Failed to generate AI insights. Please try again later.");
+  }
+};
+
+export const generatePeerReview = async (
+  title: string,
+  description: string,
+  fileContent?: string,
+) => {
+  const prompt = `
+    You are a Senior Academic Peer Reviewer for a top-tier international journal. 
+    Analyze the following research draft and provide a constructive "Simulated Peer Review".
+
+    Title: ${title}
+    Description: ${description}
+    ${fileContent ? `Extracted Content:\n${fileContent.substring(0, 20000)}` : ""}
+
+    Return ONLY a JSON object with:
+    1. "strengths": Array of 3 key positive aspects.
+    2. "weaknesses": Array of 3 areas for improvement.
+    3. "methodologyCheck": A brief analysis of the research approach.
+    4. "clarityScore": Number (0-100).
+    5. "academicImpact": A 2-sentence prediction of the work's potential impact.
+    6. "readinessScore": Number (0-100) representing how ready this is for actual publication.
+    7. "suggestions": Array of 3 actionable steps to take next.
+
+    Ensure the response is strictly valid JSON.
+  `;
+
+  try {
+    const model = getModel();
+    const result = await model.generateContent(prompt);
+    const response = result.response;
+    const text = response.text();
+
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    const jsonString = jsonMatch ? jsonMatch[0] : text;
+
+    return JSON.parse(jsonString);
+  } catch (error) {
+    console.error("Peer Review Error:", error);
+    throw new Error("Failed to generate AI Peer Review.");
   }
 };
 
@@ -162,11 +203,11 @@ export const generatePlatformInsights = async (stats: {
     const result = await model.generateContent(prompt);
     const response = result.response;
     const text = response.text();
-    
+
     // Robust JSON extraction
     const jsonMatch = text.match(/\{[\s\S]*\}/);
     const jsonString = jsonMatch ? jsonMatch[0] : text;
-    
+
     return JSON.parse(jsonString);
   } catch (error) {
     console.error("AI Platform Insight Error:", error);

@@ -5,6 +5,7 @@ import { usersTable } from "../../db/schema/users.js";
 import { postsTable } from "../../db/schema/posts.js";
 import { ilike, or, and, eq, desc } from "drizzle-orm";
 import { signUrl } from "../../utils/s3.js";
+import { getSemanticSearchResults } from "./search.service.js";
 
 export const search = async (req: AuthRequest, res: Response) => {
   try {
@@ -88,4 +89,17 @@ export const search = async (req: AuthRequest, res: Response) => {
     console.error("Search error:", error);
     res.status(500).json({ message: "Internal server error during search" });
   }
+};
+
+export const semanticSearch = async (req: AuthRequest, res: Response) => {
+    try {
+        const q = req.query.q as string;
+        if (!q) return res.status(400).json({ message: "Query is required" });
+
+        const results = await getSemanticSearchResults(q);
+        res.json(results);
+    } catch (error: any) {
+        console.error("Semantic search error:", error);
+        res.status(500).json({ message: error.message });
+    }
 };

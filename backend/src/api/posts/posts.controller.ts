@@ -7,6 +7,7 @@ import {
   createPost,
   deletePost,
   generateAndStorePostInsights,
+  getPeerReview,
   getPostById,
   getPosts,
   getPostStats,
@@ -23,6 +24,21 @@ export const list = async (req: Request, res: Response) => {
     const result = await getPosts(page, limit, userId);
     res.json(result);
   } catch (err: any) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+export const handlePeerReview = async (req: Request, res: Response) => {
+  try {
+    const { postId } = req.params;
+    if (!postId) {
+      return res.status(400).json({ message: "Post ID is required" });
+    }
+
+    const review = await getPeerReview(postId);
+    res.json(review);
+  } catch (err: any) {
+    console.error("Peer Review Controller Error:", err);
     res.status(500).json({ message: err.message });
   }
 };

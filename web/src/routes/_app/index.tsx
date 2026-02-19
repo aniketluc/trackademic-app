@@ -25,6 +25,7 @@ import {
   Heart,
   Plus,
   TrendingUp,
+  Users,
 } from "lucide-react";
 import { Loader } from "@/components/loader";
 import { motion } from "motion/react";
@@ -63,6 +64,15 @@ export default function HomeComponent() {
     initialPageParam: 1,
     refetchOnWindowFocus: false,
     staleTime: 1000 * 60 * 5, // 5 minutes
+  });
+
+  const { data: suggestedCollaborators } = useQuery<User[]>({
+    queryKey: ["collaborators", "suggestions"],
+    queryFn: async () => {
+        const response = await api.get("/explore/collaborators");
+        return response.data;
+    },
+    enabled: !!user,
   });
 
   const posts = useMemo(() => {
@@ -113,6 +123,38 @@ export default function HomeComponent() {
                 )}
               </div>
             </section>
+
+            {/* SUGGESTED COLLABORATORS */}
+            {suggestedCollaborators && suggestedCollaborators.length > 0 && (
+                <section className="bg-white border border-zinc-200 p-6 shadow-sm rounded-md">
+                    <div className="flex items-center gap-3 mb-4">
+                        <Users size={20} className="text-zinc-400" />
+                        <h3 className="text-[10px] font-bold uppercase text-zinc-500">
+                            Suggested Collaborators
+                        </h3>
+                    </div>
+                    <div className="space-y-4">
+                        {suggestedCollaborators.map((collab) => (
+                            <Link 
+                                key={collab.id} 
+                                to="/profile/$username" 
+                                params={{ username: collab.username }}
+                                className="flex items-start gap-3 group"
+                            >
+                                <UserAvatar 
+                                    name={collab.name} 
+                                    image={collab.image}
+                                    className="h-8 w-8 border border-zinc-100"
+                                />
+                                <div className="min-w-0">
+                                    <p className="text-xs font-bold text-zinc-900 group-hover:underline truncate">{collab.name}</p>
+                                    <p className="text-[10px] text-zinc-500 truncate">{collab.headline || "Researcher"}</p>
+                                </div>
+                            </Link>
+                        ))}
+                    </div>
+                </section>
+            )}
           </div>
 
           {/* CENTER: THE ARCHIVE FEED */}

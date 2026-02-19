@@ -1,5 +1,5 @@
 
-export const createCvDocumentDefinition = (data: any): any => {
+export const createCvDocumentDefinition = (data: any, qrCodeData?: string): any => {
   const { user, achievements, research } = data;
 
   // Helper for dates
@@ -114,6 +114,46 @@ export const createCvDocumentDefinition = (data: any): any => {
             ],
           }
         : "",
+
+      // Verification QR Code
+      qrCodeData
+        ? {
+            stack: [
+              {
+                canvas: [
+                  {
+                    type: "line",
+                    x1: 0,
+                    y1: 0,
+                    x2: 515,
+                    y2: 0,
+                    lineWidth: 0.5,
+                    lineColor: "#e5e7eb",
+                  },
+                ],
+                margin: [0, 40, 0, 20],
+              },
+              {
+                columns: [
+                  {
+                    image: qrCodeData,
+                    width: 60,
+                  },
+                  {
+                    stack: [
+                      { text: "VERIFIED PROFILE", style: "verificationTitle" },
+                      {
+                        text: "Scan this code to verify the authenticity of the research and achievements listed in this document on the Trackademic platform.",
+                        style: "verificationText",
+                      },
+                    ],
+                    margin: [10, 5, 0, 0],
+                  },
+                ],
+              },
+            ],
+          }
+        : "",
     ],
     footer: (currentPage: number, pageCount: number) => {
       return {
@@ -188,6 +228,19 @@ export const createCvDocumentDefinition = (data: any): any => {
         color: "#52525b",
         background: "#f4f4f5", // Backgrounds don't work on text directly in pdfmake nicely without table/stack background
         // Simplification: Just regular text
+      },
+      verificationTitle: {
+        font: "Helvetica",
+        fontSize: 8,
+        bold: true,
+        color: "#059669",
+        margin: [0, 0, 0, 2],
+      },
+      verificationText: {
+        font: "Helvetica",
+        fontSize: 7,
+        color: "#71717a",
+        lineHeight: 1.3,
       },
       footer: {
         font: "Helvetica",
