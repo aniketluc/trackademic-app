@@ -3,9 +3,10 @@ import { AuthRequest } from "../../middleware/auth.middleware.js";
 import { db } from "../../db/index.js";
 import { usersTable } from "../../db/schema/users.js";
 import { postsTable } from "../../db/schema/posts.js";
-import { ilike, or, and, eq, desc } from "drizzle-orm";
+import { ilike, or, and, eq, desc, sql } from "drizzle-orm";
 import { signUrl } from "../../utils/s3.js";
 import { getSemanticSearchResults } from "./search.service.js";
+import { followsTable } from "../../db/schema/follows.js";
 
 export const search = async (req: AuthRequest, res: Response) => {
   try {
@@ -25,6 +26,7 @@ export const search = async (req: AuthRequest, res: Response) => {
         name: usersTable.name,
         image: usersTable.image,
         headline: usersTable.headline,
+        connections: sql<number>`(SELECT COUNT(*) FROM ${followsTable} f WHERE (f.follower_id = ${usersTable.id} OR f.following_id = ${usersTable.id}) AND f.status = 'accepted')`,
       })
       .from(usersTable)
       .where(
@@ -47,6 +49,7 @@ export const search = async (req: AuthRequest, res: Response) => {
             username: usersTable.username,
             name: usersTable.name,
             image: usersTable.image,
+            connections: sql<number>`(SELECT COUNT(*) FROM ${followsTable} f WHERE (f.follower_id = ${usersTable.id} OR f.following_id = ${usersTable.id}) AND f.status = 'accepted')`,
         }
       })
       .from(postsTable)

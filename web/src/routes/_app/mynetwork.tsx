@@ -1,4 +1,17 @@
 import { Button } from "@/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import {
   Tooltip,
@@ -468,9 +481,54 @@ function RequestRow({
           fallbackClassName="text-xs"
         />
         <div className="min-w-0">
-          <h3 className="font-serif text-lg leading-tight group-hover:underline decoration-zinc-300 underline-offset-4 cursor-pointer truncate">
-            {user.name}
-          </h3>
+          <Popover>
+            <PopoverTrigger asChild>
+              <h3 className="font-serif text-lg leading-tight group-hover:underline decoration-zinc-300 underline-offset-4 cursor-pointer truncate">
+                {user.name}
+              </h3>
+            </PopoverTrigger>
+            <PopoverContent className="w-80" align="start">
+              <div className="flex gap-4">
+                <UserAvatar
+                  name={user.name}
+                  image={user.image}
+                  className="h-12 w-12 border border-zinc-200"
+                  fallbackClassName="text-sm"
+                />
+                <div className="space-y-1">
+                  <h4 className="text-sm font-semibold">{user.name}</h4>
+                  <p className="text-xs text-muted-foreground">
+                    @{user.username}
+                  </p>
+                  <div className="flex items-center pt-2">
+                    <span className="text-xs text-muted-foreground">
+                      <span className="font-bold text-foreground">
+                        {user.connections || 0}
+                      </span>{" "}
+                      Connections
+                    </span>
+                  </div>
+                  <div className="pt-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-7 text-xs w-full"
+                      asChild
+                    >
+                      <Link
+                        to="/profile/$username"
+                        params={{
+                          username: user.username || "unknown",
+                        }}
+                      >
+                        View Profile
+                      </Link>
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
           <p className="text-[10px] text-zinc-400 uppercase tracking-wide italic font-medium truncate">
             {user.location || "Unknown Institution"}
           </p>
@@ -530,9 +588,54 @@ function PeerRow({
           fallbackClassName="text-xs"
         />
         <div className="min-w-0">
-          <h3 className="font-serif text-lg leading-tight group-hover:underline decoration-zinc-300 underline-offset-4 cursor-pointer truncate">
-            {user.name}
-          </h3>
+          <Popover>
+            <PopoverTrigger asChild>
+              <h3 className="font-serif text-lg leading-tight group-hover:underline decoration-zinc-300 underline-offset-4 cursor-pointer truncate">
+                {user.name}
+              </h3>
+            </PopoverTrigger>
+            <PopoverContent className="w-80" align="start">
+              <div className="flex gap-4">
+                <UserAvatar
+                  name={user.name}
+                  image={user.image}
+                  className="h-12 w-12 border border-zinc-200"
+                  fallbackClassName="text-sm"
+                />
+                <div className="space-y-1">
+                  <h4 className="text-sm font-semibold">{user.name}</h4>
+                  <p className="text-xs text-muted-foreground">
+                    @{user.username}
+                  </p>
+                  <div className="flex items-center pt-2">
+                    <span className="text-xs text-muted-foreground">
+                      <span className="font-bold text-foreground">
+                        {user.connections || 0}
+                      </span>{" "}
+                      Connections
+                    </span>
+                  </div>
+                  <div className="pt-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-7 text-xs w-full"
+                      asChild
+                    >
+                      <Link
+                        to="/profile/$username"
+                        params={{
+                          username: user.username || "unknown",
+                        }}
+                      >
+                        View Profile
+                      </Link>
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
           <p className="text-[10px] text-zinc-400 uppercase tracking-wide italic font-medium truncate">
             {user.location || "Unknown Institution"}
           </p>

@@ -1,7 +1,8 @@
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { emailVerificationTokensTable } from "../../db/schema/email-verification.js";
 import { usersTable } from "../../db/schema/users.js";
+import { followsTable } from "../../db/schema/follows.js";
 import { generateEmailVerificationToken } from "../../utils/email-token.js";
 import { sendVerificationEmail } from "../../utils/email.js";
 import { comparePassword, hashPassword } from "../../utils/hash.js";
@@ -97,12 +98,27 @@ export const authenticateUser = async (email: string, password: string) => {
 };
 
 export const getUserById = async (userId: string) => {
-  const user = await db.query.usersTable.findFirst({
-    where: eq(usersTable.id, userId),
-    columns: {
-      passwordHash: false, // never expose
-    },
-  });
+  const [user] = await db
+    .select({
+      id: usersTable.id,
+      username: usersTable.username,
+      name: usersTable.name,
+      email: usersTable.email,
+      role: usersTable.role,
+      headline: usersTable.headline,
+      bio: usersTable.bio,
+      department: usersTable.department,
+      image: usersTable.image,
+      isEmailVerified: usersTable.isEmailVerified,
+      isActive: usersTable.isActive,
+      location: usersTable.location,
+      createdAt: usersTable.createdAt,
+      updatedAt: usersTable.updatedAt,
+      connections: sql<number>`(SELECT COUNT(*) FROM ${followsTable} f WHERE (f.follower_id = ${userId} OR f.following_id = ${userId}) AND f.status = 'accepted')`,
+    })
+    .from(usersTable)
+    .where(eq(usersTable.id, userId))
+    .limit(1);
 
   if (user && user.image) {
     user.image = await signUrl(user.image);

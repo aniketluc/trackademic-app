@@ -148,6 +148,7 @@ export const getCollaboratorSuggestions = async (userId: string) => {
         image: usersTable.image,
         department: usersTable.department,
         headline: usersTable.headline,
+        connections: sql<number>`(SELECT COUNT(*) FROM ${followsTable} f WHERE (f.follower_id = ${usersTable.id} OR f.following_id = ${usersTable.id}) AND f.status = 'accepted')`,
         deptMatch: userDept ? sql<number>`CASE WHEN ${usersTable.department} = ${userDept} THEN 1 ELSE 0 END` : sql<number>`0`
     })
     .from(usersTable)

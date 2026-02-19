@@ -35,6 +35,7 @@ export const getNetworkSuggestions = async (userId: string) => {
       name: usersTable.name,
       image: usersTable.image,
       location: usersTable.location,
+      connections: sql<number>`(SELECT COUNT(*) FROM ${followsTable} f WHERE (f.follower_id = ${usersTable.id} OR f.following_id = ${usersTable.id}) AND f.status = 'accepted')`,
     })
     .from(usersTable)
     .where(and(eq(usersTable.isActive, true), notInArray(usersTable.id, Array.from(excludedIds))))
@@ -45,6 +46,7 @@ export const getNetworkSuggestions = async (userId: string) => {
       if (user.image) {
         user.image = await signUrl(user.image);
       }
+      user.connections = Number(user.connections || 0);
     })
   );
 
@@ -61,6 +63,7 @@ export const getMyNetwork = async (userId: string) => {
       image: usersTable.image,
       location: usersTable.location,
       status: followsTable.status,
+      connections: sql<number>`(SELECT COUNT(*) FROM ${followsTable} f WHERE (f.follower_id = ${usersTable.id} OR f.following_id = ${usersTable.id}) AND f.status = 'accepted')`,
       // helper to identify relationship direction
       // if followerId == userId, I sent the request
       // if followingId == userId, I received the request
@@ -80,6 +83,7 @@ export const getMyNetwork = async (userId: string) => {
       if (user.image) {
         user.image = await signUrl(user.image);
       }
+      user.connections = Number(user.connections || 0);
     })
   );
 
