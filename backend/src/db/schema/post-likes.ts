@@ -11,11 +11,11 @@ export const postLikesTable = pgTable("post_likes", {
     .$defaultFn(() => generateId()),
 
   postId: varchar("post_id", { length: 21 })
-    .references(() => postsTable.id)
+    .references(() => postsTable.id, { onDelete: "cascade" })
     .notNull(),
 
   userId: varchar("user_id", { length: 21 })
-    .references(() => usersTable.id)
+    .references(() => usersTable.id, { onDelete: "cascade" })
     .notNull(),
 
   createdAt: timestamp("created_at").defaultNow().notNull(),

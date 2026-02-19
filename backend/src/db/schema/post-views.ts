@@ -10,10 +10,10 @@ export const postViewsTable = pgTable("post_views", {
     .$defaultFn(() => generateId()),
 
   postId: varchar("post_id", { length: 21 })
-    .references(() => postsTable.id)
+    .references(() => postsTable.id, { onDelete: "cascade" })
     .notNull(),
 
-  userId: varchar("user_id", { length: 21 }).references(() => usersTable.id),
+  userId: varchar("user_id", { length: 21 }).references(() => usersTable.id, { onDelete: "cascade" }),
 
   ipAddress: varchar("ip_address", { length: 64 }),
 

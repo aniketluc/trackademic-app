@@ -12,35 +12,7 @@ const transporter = nodemailer.createTransport({
 });
 
 export const sendVerificationEmail = async (email: string, token: string) => {
-  const frontendUrl = process.env.FRONTEND_URL?.replace(/\/$/, "");
-  const smtpHost = process.env.SMTP_HOST;
-  const smtpUser = process.env.SMTP_USER;
-
-  console.log("[EMAIL DEBUG] Configuration check:");
-  console.log(`- SMTP Host: ${smtpHost}`);
-  console.log(`- SMTP User: ${smtpUser ? smtpUser.substring(0, 3) + "***" : "N/A"}`);
-  console.log(`- Frontend URL: ${frontendUrl}`);
-
-  // Check if SMTP is properly configured
-  if (!smtpHost || !smtpUser) {
-    console.error(
-      "[EMAIL ERROR] SMTP configuration is incomplete in environment variables"
-    );
-    throw new Error("Email service not configured");
-  }
-
-  // Optional: Check for placeholder values if you have them, similar to the previous implementation
-  if (smtpHost === "smtp.example.com") {
-    console.log(
-      `[EMAIL DEBUG] Placeholder SMTP host detected. Skipping actual send.`
-    );
-    console.log(`[EMAIL DEBUG] Would send verification email to ${email}`);
-    console.log(
-      `[EMAIL DEBUG] Verification URL: ${frontendUrl}/verify-email?token=${token}`
-    );
-    return; // Skip sending email in development/test mode
-  }
-
+  const frontendUrl = (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/$/, "");
   const verifyUrl = `${frontendUrl}/verify-email?token=${token}`;
   console.log(`[EMAIL] Generated Verification URL: ${verifyUrl}`);
 

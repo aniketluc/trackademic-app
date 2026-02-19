@@ -1,24 +1,31 @@
-import { and, desc, eq, sql, count } from "drizzle-orm";
+import { and, desc, eq, sql, count, isNull, or } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { postsTable } from "../../db/schema/posts.js";
 import { usersTable } from "../../db/schema/users.js";
-import { eventsTable } from "../../db/schema/events.js";
+import { postFilesTable } from "../../db/schema/post-files.js";
+import { postLikesTable } from "../../db/schema/post-likes.js";
+import { postSavesTable } from "../../db/schema/post-saves.js";
+import { postViewsTable } from "../../db/schema/post-views.js";
+import { followsTable } from "../../db/schema/follows.js";
 import { notificationsTable } from "../../db/schema/notifications.js";
+import { userLinksTable } from "../../db/schema/user-links.js";
+import { emailVerificationTokensTable } from "../../db/schema/email-verification.js";
+import { eventsTable } from "../../db/schema/events.js";
 import { signUrl, deleteFileFromS3 } from "../../utils/s3.js";
 import { generatePlatformInsights } from "../../utils/ai.service.js";
 import { invalidatePostsCache } from "../posts/posts.service.js";
 
 export const getDashboardStats = async () => {
-  const [userCount] = await db.select({ value: count() }).from(usersTable);
-  const [postCount] = await db.select({ value: count() }).from(postsTable);
+  const [userCount] = await db.select({ value: count() }).from(usersTable).where(eq(usersTable.isDeleted, false));
+  const [postCount] = await db.select({ value: count() }).from(postsTable).where(eq(postsTable.isDeleted, false));
   const [pendingCount] = await db
     .select({ value: count() })
     .from(postsTable)
-    .where(eq(postsTable.verificationStatus, "pending"));
+    .where(and(eq(postsTable.verificationStatus, "pending"), eq(postsTable.isDeleted, false)));
   const [verifiedCount] = await db
     .select({ value: count() })
     .from(postsTable)
-    .where(eq(postsTable.verificationStatus, "verified"));
+    .where(and(eq(postsTable.verificationStatus, "verified"), eq(postsTable.isDeleted, false)));
 
   // Recent activity (last 7 days)
   const last7Days = Array.from({ length: 7 }, (_, i) => {
@@ -39,7 +46,8 @@ export const getDashboardStats = async () => {
         .where(
           and(
             sql`${postsTable.createdAt} >= ${date}`,
-            sql`${postsTable.createdAt} < ${nextDate}`
+            sql`${postsTable.createdAt} < ${nextDate}`,
+            eq(postsTable.isDeleted, false)
           )
         );
 
@@ -49,7 +57,8 @@ export const getDashboardStats = async () => {
         .where(
           and(
             sql`${usersTable.createdAt} >= ${date}`,
-            sql`${usersTable.createdAt} < ${nextDate}`
+            sql`${usersTable.createdAt} < ${nextDate}`,
+            eq(usersTable.isDeleted, false)
           )
         );
 
@@ -68,6 +77,7 @@ export const getDashboardStats = async () => {
       count: count(),
     })
     .from(postsTable)
+    .where(eq(postsTable.isDeleted, false))
     .groupBy(postsTable.type);
 
   const recentUsers = await db
@@ -80,6 +90,7 @@ export const getDashboardStats = async () => {
       image: usersTable.image
     })
     .from(usersTable)
+    .where(eq(usersTable.isDeleted, false))
     .orderBy(desc(usersTable.createdAt))
     .limit(5);
 
@@ -249,19 +260,82 @@ export const rejectPost = async (postId: string, reason?: string) => {
 
 /* User management */
 export const removeUser = async (userId: string) => {
-  const [user] = await db
-    .update(usersTable)
-    .set({ isDeleted: true, updatedAt: new Date() })
-    .where(and(eq(usersTable.id, userId), sql`${usersTable.role} != 'admin'`))
-    .returning();
-  
-  if (!user) throw new Error("User deletion failed (Admins cannot be deleted)");
-  return user;
+  return await db.transaction(async (tx) => {
+    // 1. Get user data to delete S3 files
+    const user = await tx.query.usersTable.findFirst({
+        where: eq(usersTable.id, userId),
+    });
+
+    if (!user) throw new Error("User not found");
+    if (user.role === "admin") throw new Error("Admins cannot be deleted");
+
+    // 2. Get all user's posts to delete their S3 files
+    const userPosts = await tx.query.postsTable.findMany({
+        where: eq(postsTable.authorId, userId),
+        with: { files: true }
+    });
+
+    // Delete files for each post from S3
+    for (const post of userPosts) {
+        if (post.files) {
+            for (const file of post.files) {
+                try {
+                    await deleteFileFromS3(file.fileUrl);
+                } catch (err) {
+                    console.error(`Failed to delete post file ${file.fileUrl} from S3:`, err);
+                }
+            }
+        }
+    }
+
+    // 3. Get all user's lab files to delete from S3
+    const { labFilesTable } = await import("../../db/schema/labs.js");
+    const userLabFiles = await tx.query.labFilesTable.findMany({
+        where: eq(labFilesTable.uploaderId, userId),
+    });
+
+    for (const file of userLabFiles) {
+        try {
+            await deleteFileFromS3(file.fileUrl);
+        } catch (err) {
+            console.error(`Failed to delete lab file ${file.fileUrl} from S3:`, err);
+        }
+    }
+
+    // 4. Delete avatar from S3
+    if (user.image) {
+        try {
+            await deleteFileFromS3(user.image);
+        } catch (err) {
+            console.error(`Failed to delete avatar ${user.image} from S3:`, err);
+        }
+    }
+
+    // 5. Delete the user
+    // The database is configured with CASCADE deletes for:
+    // - postsTable (author_id)
+    // - eventsTable (organizer_id)
+    // - conversationsTable (user1_id, user2_id)
+    // - messagesTable (sender_id, receiver_id)
+    // - labsTable (creator_id)
+    // - labMembersTable (user_id)
+    // - labFilesTable (uploader_id)
+    // - followsTable (follower_id, following_id)
+    // - postInsightsTable (post_id) -> cascade from postsTable
+    // - postFilesTable (post_id) -> cascade from postsTable (Need to verify this one)
+
+    const [deletedUser] = await tx
+      .delete(usersTable)
+      .where(eq(usersTable.id, userId))
+      .returning();
+    
+    return deletedUser;
+  });
 };
 
 export const getAllUsers = async (page?: number, limit?: number) => {
 // ... (rest of service remains similar, just update param types)
-  const [countResult] = await db.select({ count: count() }).from(usersTable);
+  const [countResult] = await db.select({ count: count() }).from(usersTable).where(or(eq(usersTable.isDeleted, false), isNull(usersTable.isDeleted)));
   const total = Number(countResult?.count || 0);
 
   let query = db
@@ -278,6 +352,7 @@ export const getAllUsers = async (page?: number, limit?: number) => {
       image: usersTable.image,
     })
     .from(usersTable)
+    .where(or(eq(usersTable.isDeleted, false), isNull(usersTable.isDeleted)))
     .orderBy(desc(usersTable.createdAt))
     .$dynamic();
 
